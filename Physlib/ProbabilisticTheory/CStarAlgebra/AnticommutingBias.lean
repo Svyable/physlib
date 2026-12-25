@@ -30,7 +30,8 @@ the bias vector, so its known positivity proves the bound.
 ## iv. References
 
 - S. Wehner and A. Winter, *Higher entropic uncertainty relations for
-  anti-commuting observables*, Journal of Mathematical Physics 49 (2008).
+  anti-commuting observables*, Journal of Mathematical Physics 49 (2008), Lemma 2.
+  [ref: wehner2008higher]
 -/
 
 @[expose] public section
