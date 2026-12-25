@@ -34,6 +34,7 @@ public import Physlib.ClassicalMechanics.HarmonicOscillator.WithDim
 public import Physlib.ClassicalMechanics.Kuramoto.Basic
 public import Physlib.ClassicalMechanics.Kuramoto.Triangle
 public import Physlib.ClassicalMechanics.Kuramoto.TriangleReturn
+public import Physlib.ClassicalMechanics.Kuramoto.TriangleReturnControls
 public import Physlib.ClassicalMechanics.Kuramoto.TriangleSlip
 public import Physlib.ClassicalMechanics.Lagrangian.Basic
 public import Physlib.ClassicalMechanics.Lagrangian.Chart
