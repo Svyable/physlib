@@ -2,6 +2,9 @@ name: Kuramoto cut replay
 on:
   push:
     branches: ['research/kuramoto-cut-capacity']
+  pull_request:
+    paths:
+      - 'Physlib/ClassicalMechanics/Kuramoto/Cut.lean'
   workflow_dispatch:
 permissions:
   contents: read
@@ -26,7 +29,7 @@ jobs:
           lake exe cache get
           lake build Physlib.ClassicalMechanics.Kuramoto.Cut
           lake env lean -DwarningAsError=true Physlib/ClassicalMechanics/Kuramoto/Cut.lean
-          ! grep -nE '\b(sorry|admit|native_decide)\b|^[[:space:]]*axiom ' Physlib/ClassicalMechanics/Kuramoto/Cut.lean
+          if grep -nE '\b(sorry|admit|native_decide)\b|^[[:space:]]*axiom ' Physlib/ClassicalMechanics/Kuramoto/Cut.lean; then exit 1; fi
       - name: Audit and replay actual public module
         run: |
           set -euxo pipefail

@@ -11,8 +11,27 @@ public import Mathlib.Algebra.Order.BigOperators.Group.Finset
 /-!
 # Cut obstructions to frequency locking
 
+A necessary condition for a finite network to rotate at a common frequency.
+
+## i. Overview
+
 Internal interactions cancel on any group of oscillators. Only edges crossing the
 cut can supply the group's net mismatch. The converse is not asserted.
+
+## ii. Key results
+
+- `cut_balance`: exact cancellation of internal flows.
+- `locked_cut_le`: capacity bound for any locked state.
+- `no_lock_of_overloaded_cut`: a phase-independent obstruction.
+
+## iii. Table of contents
+
+- A. Velocity and cut balance
+- B. Capacity obstruction
+
+## iv. References
+
+The model and normalization are those of `Physlib.ClassicalMechanics.Kuramoto.Basic`.
 -/
 
 @[expose] public section
@@ -20,6 +39,10 @@ cut can supply the group's net mismatch. The converse is not asserted.
 namespace ClassicalMechanics.KuramotoNetwork
 
 variable {ι : Type} [Fintype ι] (S : KuramotoNetwork ι)
+
+/-!
+## A. Velocity and cut balance
+-/
 
 /-- The common velocity of a locked configuration is fixed by the natural frequencies. -/
 lemma locked_frequency (θ : ι → ℝ) (Ω : ℝ) (h : ∀ i, S.phaseVelocity θ i = Ω) :
@@ -50,6 +73,10 @@ lemma cut_balance (θ : ι → ℝ) (A : Finset ι) :
       rw [Finset.sum_add_sum_compl A (f i)]
       simp only [phaseVelocity, add_sub_cancel_left, f]
     _ = _ := by rw [Finset.sum_add_distrib, hz, zero_add]
+
+/-!
+## B. Capacity obstruction
+-/
 
 /-- In any locked configuration the mismatch on every cut fits its coupling capacity. -/
 lemma locked_cut_le (θ : ι → ℝ) (Ω : ℝ) (h : ∀ i, S.phaseVelocity θ i = Ω)
