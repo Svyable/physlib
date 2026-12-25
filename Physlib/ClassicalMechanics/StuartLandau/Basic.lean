@@ -122,9 +122,8 @@ lemma critical_solution {β γ ω θ₀ r₀ t : ℝ}
   refine ⟨mul_pos hr₀ (inv_pos.2 hs), ?_, ?_⟩
   · convert HasDerivAt.const_mul r₀ ((hD.sqrt hd.ne').inv hs.ne') using 1
     · rfl
-    · simp only [criticalRadius, zero_mul, zero_sub, Pi.inv_apply]
+    · simp only [criticalRadius, zero_mul, zero_sub]
       field_simp [hs.ne']
-      ring
   · have hlin : HasDerivAt (fun s : ℝ => θ₀ + ω * s) ω t := by
       have hmul : HasDerivAt (fun s : ℝ => ω * s) ω t := by
         simpa only [id_eq,mul_one] using (hasDerivAt_id t).const_mul ω
@@ -132,8 +131,8 @@ lemma critical_solution {β γ ω θ₀ r₀ t : ℝ}
     convert hlin.add (HasDerivAt.const_mul (γ / (2 * β)) (hD.log hd.ne')) using 1
     · rfl
     · simp only [criticalRadius]
-      rw [← Real.sq_sqrt hd.le]
-      field_simp [hs.ne',hβ.ne']
+      field_simp [hs.ne',hd.ne',hβ.ne']
+      rw [Real.sq_sqrt hd.le]
       ring
 
 end StuartLandau
