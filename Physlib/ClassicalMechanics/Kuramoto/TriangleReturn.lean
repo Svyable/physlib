@@ -311,10 +311,12 @@ lemma nonlinearIntegrand_continuous (b h ρ T : ℝ) (hρ : 0<ρ) (hT : 0≤T)
     {m : ℝ→ℝ} (hm : ContinuousOn m (Icc 0 T)) :
     Continuous (nonlinearIntegrand b h ρ T m) := by
   have hc : Continuous (fun t => m (turnClip T t)) := by
-    apply continuous_iff_continuousOn_univ.mpr
+    rw [← continuousOn_univ]
     exact hm.comp (by unfold turnClip; fun_prop) (fun t _ => turnClip_mem T t hT)
   unfold nonlinearIntegrand protectedDen fullSlipDrift
-  apply Real.continuous_cos.div (by fun_prop)
+  have hd : Continuous (fun t => b - Real.sin t*(Real.cos (3*m (turnClip T t))+h*Real.cos t)) := by
+    fun_prop
+  apply Real.continuous_cos.div (continuous_const.max hd)
   intro t
   exact (hρ.trans_le (le_max_left _ _)).ne'
 
@@ -352,12 +354,12 @@ lemma nonlinear_tan_derivative (b h ρ δ T : ℝ) (hρ : 0<ρ) (hδ : δ<Real.p
   convert hd using 1
   · rfl
   · rw [nonlinearIntegrand_eq_on b h ρ δ T hstrip hbase m hms t ht,Real.tan_eq_sin_div_cos]
-    unfold transverseField
+    change -3*(Real.cos t/fullSlipDrift b h (m t) t) *
+        (Real.sin ((3/2)*m t)/Real.cos ((3/2)*m t)) =
+      1/Real.cos ((3/2)*m t)^2 *
+        ((3/2)*(-Real.cos t*Real.sin (3*m t)/fullSlipDrift b h (m t) t))
     rw [show 3*m t=2*((3/2)*m t) by ring,Real.sin_two_mul]
-    have hz : b-Real.sin t*(Real.cos (3*m t)+h*Real.cos t) ≠ 0 := hden.ne'
-    rw [show 3*m t=2*((3/2)*m t) by ring] at hz
-    field_simp [hc.ne',hden.ne',hz]
-    ring
+    field_simp [hc.ne',hden.ne']
 
 /-- The actual nonlinear tangent displacement satisfies an exact one-turn integrating-factor
 identity with the coefficient evaluated along its own path. -/
@@ -380,9 +382,8 @@ lemma nonlinear_tan_return (b h ρ δ T : ℝ) (hρ : 0<ρ) (hT : 0≤T) (hδ : 
     have hy := nonlinear_tan_derivative b h ρ δ T hρ hδ hstrip hbase m hms hm t ht
     have he := (((hJ t).const_mul (3:ℝ)).exp).hasDerivWithinAt (s:=Icc 0 T)
     convert hy.mul he using 1
-    · rfl
-    · dsimp [F,J,Y]
-      ring
+    dsimp [F]
+    ring
   have hconst := constant_of_has_deriv_right_zero
     (fun t ht => (hP t ht).continuousWithinAt)
     (fun t ht => derivWithinAt_right_of_mem_Ico ht (hP t ⟨ht.1,ht.2.le⟩))
@@ -401,13 +402,13 @@ lemma nonlinear_tan_return (b h ρ δ T : ℝ) (hρ : 0<ρ) (hT : 0≤T) (hδ : 
 reflection across the midpoint of the first angular semicircle. -/
 lemma transverseField_reflect_zero (b m d : ℝ) :
     transverseField b 0 m (Real.pi-d) = -transverseField b 0 m d := by
-  simp [transverseField,Real.sin_pi_sub,Real.cos_pi_sub]
+  simp [transverseField,Real.sin_pi_sub,Real.cos_pi_sub,neg_div]
 
 /-- The analogous reversal across the midpoint of the second angular semicircle. -/
 lemma transverseField_reflect_zero_second (b m d : ℝ) :
     transverseField b 0 m (3*Real.pi-d) = -transverseField b 0 m d := by
   rw [show 3*Real.pi-d=(Real.pi-d)+2*Real.pi by ring]
-  simp [transverseField,Real.sin_add_two_pi,Real.cos_add_two_pi,Real.sin_pi_sub,Real.cos_pi_sub]
+  simp [transverseField,Real.sin_add_two_pi,Real.cos_add_two_pi,Real.sin_pi_sub,Real.cos_pi_sub,neg_div]
 
 /-- The nonlinear path's coefficient differs uniformly from the symmetric circle's
 coefficient. The regularized denominator is inactive throughout the strip. -/
@@ -432,11 +433,13 @@ lemma nonlinearIntegrand_diff_le (b h ρ δ T : ℝ) (hρ : 0<ρ) (hδ : 0≤δ)
     rw [abs_sub_comm]
     exact hd.trans (mul_le_mul_of_nonneg_left (hms t ht) (by norm_num))
   change |Real.cos t/A-Real.cos t/B|≤3*δ/(2*ρ^2)
-  rw [show Real.cos t/A-Real.cos t/B=Real.cos t*(B-A)/(A*B) by
-    field_simp [hAp.ne',hBp.ne']; ring,abs_div,abs_mul,abs_of_pos (mul_pos hAp hBp)]
-  exact (div_le_div_of_nonneg_right
-    (by simpa only [one_mul] using mul_le_mul (Real.abs_cos_le_one t) hD (abs_nonneg _)
-      (by norm_num : (0:ℝ)≤1)) (mul_pos hAp hBp).le).trans
+  have hk : Real.cos t/A-Real.cos t/B=Real.cos t*(B-A)/(A*B) := by
+    field_simp [hAp.ne',hBp.ne']
+  rw [hk,abs_div,abs_mul,abs_of_pos (mul_pos hAp hBp)]
+  have hn : |Real.cos t| * |B-A| ≤ 3*δ := by
+    have hh := mul_le_mul (Real.abs_cos_le_one t) hD (abs_nonneg _) (by norm_num : (0:ℝ)≤1)
+    simpa only [one_mul] using hh
+  exact (div_le_div_of_nonneg_right hn (mul_pos hAp hBp).le).trans
     (div_le_div_of_nonneg_left (by positivity) (by positivity) hab)
 
 /-- The quantitative strip requirement ensures that at most half of the
