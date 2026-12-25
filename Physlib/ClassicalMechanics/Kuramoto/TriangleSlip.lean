@@ -357,6 +357,7 @@ lemma transverseField_hasDerivAt_zero (b h d : ℝ) (hd : 0 < slipDrift b h d) :
       b - Real.sin d*(Real.cos (3*m)+h*Real.cos d)) 0 0 := by
     convert (hasDerivAt_const (0:ℝ) b).sub
       ((hc.add_const (h*Real.cos d)).const_mul (Real.sin d)) using 1
+    simp
   have hne : b - Real.sin d*(Real.cos (3*0)+h*Real.cos d) ≠ 0 := by
     simpa [slipDrift] using hd.ne'
   have hh := hn.div hden hne
