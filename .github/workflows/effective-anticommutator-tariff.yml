@@ -1,0 +1,62 @@
+name: Effective anticommutator focused replay
+on:
+  push:
+    branches: ['research/effective-anticommutator-tariff']
+  pull_request:
+    paths:
+      - 'Physlib/ProbabilisticTheory/CStarAlgebra/EffectiveAnticommutator.lean'
+      - 'Physlib/QuantumMechanics/HilbertSpaces/DensityOperatorBias.lean'
+      - '.github/workflows/effective-anticommutator-tariff.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  source-and-kernel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Exact head and Lean toolchain
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "${{ github.event.pull_request.head.sha || github.sha }}"
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Source and warning-fatal audit
+        run: |
+          set -euxo pipefail
+          lake exe cache get
+          lake build Physlib.QuantumMechanics.HilbertSpaces.DensityOperatorBias
+          lake env lean -DwarningAsError=true Physlib/ProbabilisticTheory/CStarAlgebra/EffectiveAnticommutator.lean
+          lake env lean -DwarningAsError=true Physlib/QuantumMechanics/HilbertSpaces/DensityOperatorBias.lean
+          ! grep -nE '\b(sorry|admit|native_decide)\b|^[[:space:]]*axiom ' Physlib/ProbabilisticTheory/CStarAlgebra/EffectiveAnticommutator.lean Physlib/QuantumMechanics/HilbertSpaces/DensityOperatorBias.lean
+          cat > AuditEffectiveAnticommutator.lean <<'LEAN'
+          import Physlib.QuantumMechanics.HilbertSpaces.DensityOperatorBias
+          #print axioms ProbabilisticTheory.State.effectiveGram_comm
+          #print axioms ProbabilisticTheory.State.effectiveGram_eq_anticommutator
+          #print axioms ProbabilisticTheory.State.covarianceMatrix_eq_effectiveGram_sub
+          #print axioms ProbabilisticTheory.State.weighted_bias_sq_le_effectiveGram
+          #print axioms ProbabilisticTheory.State.sum_sq_le_of_effectiveGram_quadratic
+          #print axioms ProbabilisticTheory.State.sum_sq_le_of_effectiveGram_cap
+          #print axioms ProbabilisticTheory.State.sum_sq_le_of_effectiveGram_rowSum
+          #print axioms ProbabilisticTheory.State.effectiveGram_repeated_identity
+          #print axioms ProbabilisticTheory.State.effectiveGram_diagonal_only_false
+          #print axioms QuantumMechanics.density_bias_of_rowSum
+          LEAN
+          lake env lean -DwarningAsError=true AuditEffectiveAnticommutator.lean | tee audit.log
+          python3 - <<'PY'
+          import re
+          rows = re.findall(r"'((?:ProbabilisticTheory\.State|QuantumMechanics)\.[^']+)' (?:depends on axioms: \[([^\]]*)\]|does not depend on any axioms)", open('audit.log').read())
+          assert len(rows) == 10, rows
+          for name, ax in rows:
+              assert set(filter(None,map(str.strip,ax.split(',')))) <= {'propext','Classical.choice','Quot.sound'}, (name,ax)
+          print("10 named standard-only audits")
+          PY
+      - name: Independent Lean kernel replay
+        run: |
+          set -euo pipefail
+          lake env leanchecker --verbose Physlib.ProbabilisticTheory.CStarAlgebra.EffectiveAnticommutator
+          lake env leanchecker --verbose Physlib.QuantumMechanics.HilbertSpaces.DensityOperatorBias
