@@ -8,6 +8,8 @@ module
 public import Physlib.SpaceAndTime.Time.Derivatives
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import Mathlib.Algebra.BigOperators.Ring.Finset
+public import Mathlib.Tactic.Ring
+public import Mathlib.Tactic.Linarith
 
 /-!
 # The Kuramoto model on a finite network
@@ -76,7 +78,9 @@ lemma sum_phaseVelocity (θ : ι → ℝ) :
         intro j _
         apply Finset.sum_congr rfl
         intro i _
-        rw [S.coupling_symm i j, ← Real.sin_neg, neg_sub]
+        have hs : Real.sin (θ j-θ i) = -Real.sin (θ i-θ j) := by
+          rw [← Real.sin_neg, neg_sub]
+        rw [S.coupling_symm i j, hs]
         ring
       _ = -z := by simp [z, Finset.sum_neg_distrib]
   have hz : z = 0 := by linarith
