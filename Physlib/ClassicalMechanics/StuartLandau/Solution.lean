@@ -11,14 +11,34 @@ public import Mathlib.Analysis.SpecialFunctions.Exp
 /-!
 # Critical phase drift and sign control
 
+## i. Overview
+
 The critical solution gives an exact logarithmic phase delay or advance.
 A family of explicit times certifies its unbounded magnitude when the
 amplitude-dependent angular velocity is nonzero.
+
+## ii. Key results
+
+- `critical_phase_at_exp_time`: exact phase shift at an explicit time.
+- `critical_phase_unbounded`: unbounded magnitude of the nonlinear phase displacement.
+- `opposite_sign_control`: sign-sensitive derivative regression example.
+
+## iii. Table of contents
+
+- A. Exact critical phase displacement
+
+## iv. References
+
+- See `StuartLandau.Basic` for the normal-form convention.
 -/
 
 @[expose] public section
 
 namespace StuartLandau
+
+/-!
+## A. Exact critical phase displacement
+-/
 
 /-- At an explicitly specified time the nonlinear phase shift is exactly
 `γ * z / (2*β)`, for any nonnegative real `z`. -/

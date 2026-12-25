@@ -12,19 +12,37 @@ public import Mathlib.Analysis.SpecialFunctions.Sqrt
 /-!
 # Stuart–Landau oscillator in polar coordinates
 
+## i. Overview
+
 For positive radius, consider the deterministic normal form
 `r' = μ*r - β*r^3`, `θ' = ω + γ*r^2` with `β > 0`.
 The logarithmic phase coordinate decouples exactly, including at the critical
 value `μ = 0`. Angles here are real lifts, not classes modulo `2π`.
 
-This is the classical Stuart–Landau phase-amplitude reduction; compare
-Rosenblum and Pikovsky, *Nonlinear phase coupling functions: a numerical study*
-(2019), using the opposite sign convention for the cubic imaginary term.
+## ii. Key results
+
+- `hasDerivAt_isochronPhase`: exact constant phase speed.
+- `hasDerivAt_invRadiusSq`: the reciprocal squared radius satisfies a linear equation.
+- `critical_solution`: explicit positive-radius solution at the critical parameter.
+
+## iii. Table of contents
+
+- A. Normal form and phase coordinates
+- B. Critical solution
+
+## iv. References
+
+- Rosenblum and Pikovsky, *Nonlinear phase coupling functions: a numerical study*
+  (2019), opposite sign convention for the cubic imaginary term.
 -/
 
 @[expose] public section
 
 namespace StuartLandau
+
+/-!
+## A. Normal form and phase coordinates
+-/
 
 /-- The normal-form polar evolution at one instant of a real time parametrization. -/
 def IsPolarSolutionAt (μ β ω γ : ℝ) (r θ : ℝ → ℝ) (t : ℝ) : Prop :=
@@ -63,6 +81,10 @@ lemma hasDerivAt_invRadiusSq {μ β ω γ t : ℝ} {r θ : ℝ → ℝ}
   simp only [Pi.inv_apply, Nat.reduceSub, pow_one, Nat.cast_ofNat]
   field_simp [hr.ne']
   ring
+
+/-!
+## B. Critical solution
+-/
 
 /-- The exact dimensionless denominator at the critical parameter μ = 0. -/
 def criticalDenom (β r₀ t : ℝ) : ℝ := 1 + 2 * β * r₀ ^ 2 * t
