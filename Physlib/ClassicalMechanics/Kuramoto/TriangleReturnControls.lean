@@ -64,7 +64,7 @@ lemma reversible_closed_return (v : ℝ → ℝ → ℝ) (K : ℝ≥0) (l u : �
     have hd := (hmAt (l+u-t) ht').comp t ((hasDerivAt_id t).const_sub (l+u))
     convert hd using 1
     · rfl
-    · change v t (m (l+u-t)) = v (l+u-t) (m (l+u-t)) * (0-1)
+    · change v t (m (l+u-t)) = v (l+u-t) (m (l+u-t)) * (-1)
       rw [hrev]
       ring
   have hmid : (l+u)/2∈Ioo l u := ⟨by linarith,by linarith⟩
@@ -75,7 +75,7 @@ lemma reversible_closed_return (v : ℝ → ℝ → ℝ) (K : ℝ≥0) (l u : �
   have heq := ODE_solution_unique_of_mem_Icc (s:=fun _ => (univ : Set ℝ))
     (fun t _ => (hlip t).lipschitzOnWith) hmid hmc hmAt (fun _ _ => mem_univ _)
     hnc hnAt (fun _ _ => mem_univ _) heq0
-  have hh := heq u ⟨hlu.le,le_rfl⟩
+  have hh := heq (show u∈Icc l u from ⟨hlu.le,le_rfl⟩)
   change m u=m (l+u-u) at hh
   rwa [add_sub_cancel_right] at hh
 
