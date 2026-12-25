@@ -1,0 +1,61 @@
+name: Kuramoto triangle slip replay
+on:
+  push:
+    branches: ['research/kuramoto-triangle-slip']
+  pull_request:
+    paths:
+      - 'Physlib/ClassicalMechanics/Kuramoto/TriangleSlip.lean'
+      - '.github/workflows/kuramoto-slip-replay.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  kernel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Exact head and toolchain
+        run: |
+          set -euxo pipefail
+          test "$(git rev-parse HEAD)" = "${{ github.event.pull_request.head.sha || github.sha }}"
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Build actual Physlib module
+        run: |
+          set -euxo pipefail
+          lake exe cache get
+          lake build Physlib.ClassicalMechanics.Kuramoto.TriangleSlip
+          lake env lean -DwarningAsError=true Physlib/ClassicalMechanics/Kuramoto/TriangleSlip.lean
+          ! grep -nE '\b(sorry|admit|native_decide)\b|^[[:space:]]*axiom ' Physlib/ClassicalMechanics/Kuramoto/TriangleSlip.lean
+      - name: Audit and replay actual public module
+        run: |
+          set -euxo pipefail
+          cat > /tmp/KuramotoAudit.lean <<'LEAN'
+          import Physlib.ClassicalMechanics.Kuramoto.TriangleSlip
+          open ClassicalMechanics.KuramotoTriangle
+          #print axioms weighted_velocity
+          #print axioms zero_outer_edge
+          #print axioms foldedKernel_eq
+          #print axioms foldedKernel_lower
+          #print axioms fold_transverse_lower
+          #print axioms transverseIntegral_fold
+          #print axioms integral_sin_sq_cos_sq
+          #print axioms transverseIntegral_lower
+          #print axioms linearMultiplier_lt_one
+          #print axioms linearMultiplier_zero
+          LEAN
+          lake env lean -DwarningAsError=true /tmp/KuramotoAudit.lean | tee audit.log
+          python3 - <<'PY'
+          import re
+          s=open("audit.log").read()
+          rows=re.findall(r"'([^']+)' (?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)",s)
+          assert len(rows)==10,rows
+          for n,a in rows:
+              assert set(filter(None,map(str.strip,a.split(",")))) <= {"propext","Classical.choice","Quot.sound"},(n,a)
+          PY
+          lake env leanchecker --verbose Physlib.ClassicalMechanics.Kuramoto.TriangleSlip
+          grep -F 'public import Physlib.ClassicalMechanics.Kuramoto.TriangleSlip' Physlib.lean
