@@ -35,6 +35,7 @@ this linear contraction. No nonlinear return-map assertion is made.
 - A. Centered phase coordinates
 - B. Four-quadrant cancellation and comparison
 - C. The one-turn integral
+- D. Actual transverse linear equation
 
 ## iv. References
 
@@ -74,7 +75,7 @@ lemma weighted_velocity (b h m d : ℝ) (hh : 0 ≤ h) :
       -b + h/2*Real.sin (2*d) + Real.sin (d-3*m) := by
     simp [weightedNetwork, KuramotoNetwork.phaseVelocity, Fin.sum_univ_three, centeredPhases,
       show m + d - (m - d) = 2*d by ring]
-    ring
+    ring_nf
   have h1 : (weightedNetwork b h hh).phaseVelocity (centeredPhases m d) 1 =
       b - h/2*Real.sin (2*d) - Real.sin (d+3*m) := by
     simp [weightedNetwork, KuramotoNetwork.phaseVelocity, Fin.sum_univ_three, centeredPhases,
@@ -318,8 +319,8 @@ lemma equal_triangle_positive (b : ℝ) (hb : lockAmplitude < b) (t : ℝ) :
     simpa [abs_mul] using abs_add_le (1:ℝ) (2*Real.cos t)
   have hz : Real.sin t*(1+2*Real.cos t) ≤ lockAmplitude := calc
     _ ≤ |Real.sin t*(1+2*Real.cos t)| := le_abs_self _
-    _ = |Real.sin t|*|1+2*Real.cos t| := abs_mul _ _
-    _ ≤ |Real.sin t|*(1+2*|Real.cos t|) :=
+    _ = |Real.sin t| * |1+2*Real.cos t| := abs_mul _ _
+    _ ≤ |Real.sin t| * (1+2*|Real.cos t|) :=
       mul_le_mul_of_nonneg_left hcos (abs_nonneg _)
     _ ≤ lockAmplitude := trig_amplitude_le t
   unfold slipDrift
@@ -331,5 +332,72 @@ lemma equal_triangle_linearMultiplier_lt_one (b : ℝ) (hb : lockAmplitude < b) 
   have z := linearMultiplier_lt_one b 2 (lockAmplitude_nonneg.trans_lt hb) (by norm_num)
     (equal_triangle_positive b hb)
   exact z.2.1.trans_lt z.2.2
+
+/-!
+## D. Actual transverse linear equation
+-/
+
+/-- Dividing the centered mean velocity by the centered half-difference velocity
+gives the local equation with the slipping angle as independent variable. -/
+noncomputable def transverseField (b h m d : ℝ) : ℝ :=
+  (-Real.cos d * Real.sin (3*m)) / (b-Real.sin d*(Real.cos (3*m)+h*Real.cos d))
+
+/-- Linearizing the actual centered quotient at the symmetric circle produces
+the coefficient that was integrated above. -/
+lemma transverseField_hasDerivAt_zero (b h d : ℝ) (hd : 0 < slipDrift b h d) :
+    HasDerivAt (fun m => transverseField b h m d) (-3 * transverseIntegrand b h d) 0 := by
+  have hs : HasDerivAt (fun m : ℝ => Real.sin (3*m)) 3 0 := by
+    simpa using (Real.hasDerivAt_sin (3*0)).comp (0:ℝ)
+      ((hasDerivAt_id (0:ℝ)).const_mul (3:ℝ))
+  have hc : HasDerivAt (fun m : ℝ => Real.cos (3*m)) 0 0 := by
+    simpa using (Real.hasDerivAt_cos (3*0)).comp (0:ℝ)
+      ((hasDerivAt_id (0:ℝ)).const_mul (3:ℝ))
+  have hn := hs.const_mul (-Real.cos d)
+  have hden : HasDerivAt (fun m : ℝ =>
+      b - Real.sin d*(Real.cos (3*m)+h*Real.cos d)) 0 0 := by
+    simpa using (hasDerivAt_const (0:ℝ) b).sub
+      ((hc.add_const (h*Real.cos d)).const_mul (Real.sin d))
+  have hne : b - Real.sin d*(Real.cos (3*0)+h*Real.cos d) ≠ 0 := by
+    simpa [slipDrift] using hd.ne'
+  have hh := hn.div hden hne
+  convert hh using 1
+  · rfl
+  · simp only [transverseIntegrand, slipDrift, mul_zero, Real.sin_zero, Real.cos_zero,
+      zero_mul, sub_zero]
+    have hz : b - Real.sin d*(1+h*Real.cos d) ≠ 0 := hd.ne'
+    field_simp [hz]
+    ring
+
+/-- The explicit solution of the scalar transverse first-variation equation. -/
+noncomputable def transverseLinearSolution (b h z d : ℝ) : ℝ :=
+  z * Real.exp (-3 * ∫ t in 0..d, transverseIntegrand b h t)
+
+lemma transverseLinearSolution_hasDerivAt (b h z d : ℝ) (hd : ∀ t, 0 < slipDrift b h t) :
+    HasDerivAt (transverseLinearSolution b h z)
+      ((-3 * transverseIntegrand b h d) * transverseLinearSolution b h z d) d := by
+  have hc := transverseIntegrand_continuous b h hd
+  have hi := intervalIntegral.integral_hasDerivAt_right (hc.intervalIntegrable 0 d)
+    hc.aestronglyMeasurable.stronglyMeasurableAtFilter hc.continuousAt
+  have hh := ((hi.const_mul (-3:ℝ)).exp).const_mul z
+  convert hh using 1
+  · rfl
+  · unfold transverseLinearSolution
+    ring
+
+lemma transverseLinearSolution_initial (b h z : ℝ) : transverseLinearSolution b h z 0 = z := by
+  simp [transverseLinearSolution]
+
+lemma transverseLinearSolution_turn (b h z : ℝ) :
+    transverseLinearSolution b h z (2*Real.pi) = z * linearMultiplier b h := rfl
+
+/-- One full angular turn shrinks every scalar linearized transverse displacement by
+at least the certified factor. The statement is not a nonlinear attraction theorem. -/
+lemma transverseLinearSolution_turn_bound (b h z : ℝ) (hb : 0 < b) (hh : 0 < h)
+    (hd : ∀ t, 0 < slipDrift b h t) :
+    |transverseLinearSolution b h z (2*Real.pi)| ≤
+      |z| * Real.exp (-3*h*Real.pi/(2*b^3)) := by
+  have hz := linearMultiplier_lt_one b h hb hh hd
+  rw [transverseLinearSolution_turn, abs_mul, abs_of_pos hz.1]
+  exact mul_le_mul_of_nonneg_left hz.2.1 (abs_nonneg _)
 
 end ClassicalMechanics.KuramotoTriangle
