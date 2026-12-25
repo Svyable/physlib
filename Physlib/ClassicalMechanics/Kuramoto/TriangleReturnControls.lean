@@ -149,9 +149,9 @@ lemma abs_le_of_tan_abs_le (x y δ : ℝ) (hδ : δ<Real.pi/6)
   by_contra! hh
   have hlt := mul_lt_mul_of_pos_left hh (by norm_num : (0:ℝ)<3/2)
   have hxmem : (3/2)*|x| ∈ Ioo (-(Real.pi/2)) (Real.pi/2) :=
-    ⟨by positivity,by linarith [hx,Real.pi_pos]⟩
+    ⟨by linarith [abs_nonneg x,Real.pi_pos],by linarith [hx,Real.pi_pos]⟩
   have hymem : (3/2)*|y| ∈ Ioo (-(Real.pi/2)) (Real.pi/2) :=
-    ⟨by positivity,by linarith [hy,Real.pi_pos]⟩
+    ⟨by linarith [abs_nonneg y,Real.pi_pos],by linarith [hy,Real.pi_pos]⟩
   exact (not_lt_of_ge h) (Real.strictMonoOn_tan hymem hxmem hlt)
 
 /-- Above the exact equal-edge locking threshold, a whole neighborhood of
@@ -186,7 +186,9 @@ lemma equal_triangle_localReturn (b : ℝ) (hb : lockAmplitude < b) :
   have hr : 0<r := by dsimp [r]; positivity
   have he : Real.exp (-(3/ρ)*(2*Real.pi))≤1 := by
     rw [←Real.exp_zero]
-    exact Real.exp_le_exp.mpr (by positivity)
+    apply Real.exp_le_exp.mpr
+    have hp : 0≤(3/ρ)*(2*Real.pi) := by positivity
+    linarith
   have hrδ : r≤δ := by
     dsimp [r]
     simpa only [mul_one] using mul_le_mul_of_nonneg_left he hδ.le
@@ -195,10 +197,11 @@ lemma equal_triangle_localReturn (b : ℝ) (hb : lockAmplitude < b) :
     hδ.le hδsmall hstrip hbudget hbase m₀ hm₀
   have hc' : |Real.tan ((3/2)*m (2*Real.pi))| ≤
       |Real.tan ((3/2)*m₀)| * Real.exp (-3*Real.pi/(2*b^3)) := by
-    convert hc using 2 <;> ring
+    rw [show -3*(2:ℝ)*Real.pi/(4*b^3)=-3*Real.pi/(2*b^3) by ring] at hc
+    exact hc
   have he' : Real.exp (-3*Real.pi/(2*b^3))≤1 := by
     rw [←Real.exp_zero]
-    exact Real.exp_le_exp.mpr (by positivity)
+    exact Real.exp_le_exp.mpr (div_nonpos_of_nonpos_of_nonneg (by linarith [Real.pi_pos]) (by positivity))
   have htan : |Real.tan ((3/2)*m (2*Real.pi))|≤|Real.tan ((3/2)*m₀)| :=
     hc'.trans (by simpa only [mul_one] using mul_le_mul_of_nonneg_left he' (abs_nonneg _))
   refine ⟨m,h0,hs,hm,?_ ,hc'⟩
