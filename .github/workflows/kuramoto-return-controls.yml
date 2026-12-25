@@ -1,0 +1,57 @@
+name: Kuramoto nonlinear return controls
+on:
+  push:
+    branches: ['research/kuramoto-return-controls']
+  pull_request:
+    paths:
+      - 'Physlib/ClassicalMechanics/Kuramoto/TriangleReturnControls.lean'
+      - '.github/workflows/kuramoto-return-controls.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  kernel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Exact head and toolchain
+        run: |
+          set -euxo pipefail
+          test "$(git rev-parse HEAD)" = "${{ github.event.pull_request.head.sha || github.sha }}"
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Build actual Physlib module
+        run: |
+          set -euxo pipefail
+          lake exe cache get
+          lake build Physlib.ClassicalMechanics.Kuramoto.TriangleReturnControls
+          lake env lean -DwarningAsError=true Physlib/ClassicalMechanics/Kuramoto/TriangleReturnControls.lean
+          ! grep -nE '\b(sorry|admit|native_decide)\b|^[[:space:]]*axiom ' Physlib/ClassicalMechanics/Kuramoto/TriangleReturnControls.lean
+      - name: Audit and replay actual public module
+        run: |
+          set -euxo pipefail
+          cat > /tmp/KuramotoAudit.lean <<'LEAN'
+          import Physlib.ClassicalMechanics.Kuramoto.TriangleReturnControls
+          open ClassicalMechanics.KuramotoTriangle
+          #print axioms reversible_closed_return
+          #print axioms protectedField_reflect_zero
+          #print axioms protectedField_reflect_zero_second
+          #print axioms localReturn_zero_identity
+          #print axioms abs_le_of_tan_abs_le
+          #print axioms equal_triangle_localReturn
+          LEAN
+          lake env lean -DwarningAsError=true /tmp/KuramotoAudit.lean | tee audit.log
+          python3 - <<'PY'
+          import re
+          s=open("audit.log").read()
+          rows=re.findall(r"'([^']+)' (?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)",s)
+          assert len(rows)==6,rows
+          for n,a in rows:
+              assert set(filter(None,map(str.strip,a.split(",")))) <= {"propext","Classical.choice","Quot.sound"},(n,a)
+          PY
+          lake env leanchecker --verbose Physlib.ClassicalMechanics.Kuramoto.TriangleReturnControls
+          grep -F 'public import Physlib.ClassicalMechanics.Kuramoto.TriangleReturnControls' Physlib.lean
