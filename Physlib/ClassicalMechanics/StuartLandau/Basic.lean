@@ -34,6 +34,7 @@ value `μ = 0`. Angles here are real lifts, not classes modulo `2π`.
 
 - Rosenblum and Pikovsky, *Nonlinear phase coupling functions: a numerical study*
   (2019), opposite sign convention for the cubic imaginary term.
+  [ref: rosenblum2019nonlinear]
 -/
 
 @[expose] public section
