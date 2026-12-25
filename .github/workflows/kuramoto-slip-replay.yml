@@ -47,13 +47,18 @@ jobs:
           #print axioms transverseIntegral_lower
           #print axioms linearMultiplier_lt_one
           #print axioms linearMultiplier_zero
+          #print axioms equal_triangle_positive
+          #print axioms equal_triangle_linearMultiplier_lt_one
+          #print axioms transverseField_hasDerivAt_zero
+          #print axioms transverseLinearSolution_hasDerivAt
+          #print axioms transverseLinearSolution_turn_bound
           LEAN
           lake env lean -DwarningAsError=true /tmp/KuramotoAudit.lean | tee audit.log
           python3 - <<'PY'
           import re
           s=open("audit.log").read()
           rows=re.findall(r"'([^']+)' (?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)",s)
-          assert len(rows)==10,rows
+          assert len(rows)==15,rows
           for n,a in rows:
               assert set(filter(None,map(str.strip,a.split(",")))) <= {"propext","Classical.choice","Quot.sound"},(n,a)
           PY
