@@ -106,6 +106,8 @@ lemma sum_sq_le_one_of_anticommuting (ω : (ofCStarAlgebra 𝒜).State)
   have he : (∑ i : ι, v i * (v i - v i * S)) = S - S * S := by
     simp only [mul_sub, ← mul_assoc, ← pow_two]
     rw [Finset.sum_sub_distrib, ← Finset.sum_mul]
+    change S - S * S = S - S ^ 2
+    ring
   rw [he] at hp
   have hS : 0 ≤ S := Finset.sum_nonneg fun i _ => sq_nonneg (v i)
   change S ≤ 1
