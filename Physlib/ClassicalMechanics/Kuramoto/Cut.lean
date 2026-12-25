@@ -63,4 +63,17 @@ lemma locked_cut_le (θ : ι → ℝ) (Ω : ℝ) (h : ∀ i, S.phaseVelocity θ 
   rw [abs_mul, abs_of_nonneg (S.coupling_nonneg i j)]
   exact mul_le_of_le_one_right (S.coupling_nonneg i j) (Real.abs_sin_le_one _)
 
+/-- A single overloaded cut rules out a common velocity at every phase configuration. -/
+lemma no_lock_of_overloaded_cut [Nonempty ι] (A : Finset ι)
+    (hover : (∑ i ∈ A, ∑ j ∈ Aᶜ, S.coupling i j) <
+      |∑ i ∈ A, ((∑ k, S.frequency k) / (Fintype.card ι : ℝ) - S.frequency i)|) :
+    ¬ ∃ (θ : ι → ℝ) (Ω : ℝ), ∀ i, S.phaseVelocity θ i = Ω := by
+  rintro ⟨θ, Ω, h⟩
+  have hc : (Fintype.card ι : ℝ) ≠ 0 := by exact_mod_cast Fintype.card_ne_zero
+  have he : (∑ k, S.frequency k) / (Fintype.card ι : ℝ) = Ω := by
+    apply (div_eq_iff hc).2
+    rw [mul_comm Ω, S.locked_frequency θ Ω h]
+  rw [he] at hover
+  exact (not_lt_of_ge (S.locked_cut_le θ Ω h A)) hover
+
 end ClassicalMechanics.KuramotoNetwork
