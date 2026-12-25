@@ -14,11 +14,24 @@ public import Mathlib.Tactic.Linarith
 /-!
 # The Kuramoto model on a finite network
 
+## i. Overview
+
 The Kuramoto model describes a population of phase oscillators with sine coupling.
 We use real lifts of angular phases, in radians, and symmetric nonnegative coupling weights.
 This model describes phase dynamics, not mechanical positions or collision avoidance.
 
-## References
+## ii. Key results
+
+- `phaseVelocity_shift`: common-origin invariance of the vector field.
+- `sum_phaseVelocity`: cancellation of symmetric pair interactions.
+- `totalPhase_deriv`: the exact total-phase law for differentiable trajectories.
+
+## iii. Table of contents
+
+- A. Model data and equation of motion
+- B. Angular velocity conservation
+
+## iv. References
 
 * Dörfler, Chertkov and Bullo, Synchronization in complex oscillator networks and smart grids,
   PNAS 110 (2013), 2005–2010, [arXiv:1208.0045](https://arxiv.org/abs/1208.0045).
@@ -30,6 +43,10 @@ namespace ClassicalMechanics
 
 open Time
 open scoped BigOperators
+
+/-!
+## A. Model data and equation of motion
+-/
 
 /-- The natural angular frequencies and symmetric nonnegative pair coupling
 of a population of phase oscillators. Couplings are not normalized by the
@@ -56,6 +73,10 @@ noncomputable def phaseVelocity (θ : ι → ℝ) (i : ι) : ℝ :=
 def EquationOfMotion (θ : Time → ι → ℝ) : Prop :=
   ∀ t i, DifferentiableAt ℝ (fun s => θ s i) t ∧
     ∂ₜ (fun s => θ s i) t = S.phaseVelocity (θ t) i
+
+/-!
+## B. Angular velocity conservation
+-/
 
 /-- Changing the common phase origin does not change the velocity. -/
 lemma phaseVelocity_shift (θ : ι → ℝ) (c : ℝ) (i : ι) :
