@@ -347,26 +347,26 @@ the coefficient that was integrated above. -/
 lemma transverseField_hasDerivAt_zero (b h d : ℝ) (hd : 0 < slipDrift b h d) :
     HasDerivAt (fun m => transverseField b h m d) (-3 * transverseIntegrand b h d) 0 := by
   have hs : HasDerivAt (fun m : ℝ => Real.sin (3*m)) 3 0 := by
-    simpa using (Real.hasDerivAt_sin (3*0)).comp (0:ℝ)
+    simpa [Function.comp_def] using (Real.hasDerivAt_sin (3*0)).comp (0:ℝ)
       ((hasDerivAt_id (0:ℝ)).const_mul (3:ℝ))
   have hc : HasDerivAt (fun m : ℝ => Real.cos (3*m)) 0 0 := by
-    simpa using (Real.hasDerivAt_cos (3*0)).comp (0:ℝ)
+    simpa [Function.comp_def] using (Real.hasDerivAt_cos (3*0)).comp (0:ℝ)
       ((hasDerivAt_id (0:ℝ)).const_mul (3:ℝ))
   have hn := hs.const_mul (-Real.cos d)
   have hden : HasDerivAt (fun m : ℝ =>
       b - Real.sin d*(Real.cos (3*m)+h*Real.cos d)) 0 0 := by
-    simpa using (hasDerivAt_const (0:ℝ) b).sub
-      ((hc.add_const (h*Real.cos d)).const_mul (Real.sin d))
+    convert (hasDerivAt_const (0:ℝ) b).sub
+      ((hc.add_const (h*Real.cos d)).const_mul (Real.sin d)) using 1
+    all_goals first | rfl | norm_num
   have hne : b - Real.sin d*(Real.cos (3*0)+h*Real.cos d) ≠ 0 := by
     simpa [slipDrift] using hd.ne'
   have hh := hn.div hden hne
   convert hh using 1
   · rfl
   · simp only [transverseIntegrand, slipDrift, mul_zero, Real.sin_zero, Real.cos_zero,
-      zero_mul, sub_zero]
+      sub_zero]
     have hz : b - Real.sin d*(1+h*Real.cos d) ≠ 0 := hd.ne'
     field_simp [hz]
-    ring
 
 /-- The explicit solution of the scalar transverse first-variation equation. -/
 noncomputable def transverseLinearSolution (b h z d : ℝ) : ℝ :=
