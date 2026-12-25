@@ -42,8 +42,9 @@ lemma hasDerivAt_isochronPhase {μ β ω γ t : ℝ} {r θ : ℝ → ℝ}
   obtain ⟨hr, hrad, hθ⟩ := h
   have hh := hθ.add (HasDerivAt.const_mul (γ / β) (hrad.log hr.ne'))
   convert hh using 1
-  field_simp [hβ.ne', hr.ne']
-  ring
+  · rfl
+  · field_simp [hβ.ne', hr.ne']
+    ring
 
 /-- The corresponding intrinsic Time derivative, using Physlib's existing bridge. -/
 lemma timeDeriv_isochronPhase {μ β ω γ : ℝ} {r θ : ℝ → ℝ} (t : Time)
@@ -59,6 +60,7 @@ lemma hasDerivAt_invRadiusSq {μ β ω γ t : ℝ} {r θ : ℝ → ℝ}
   obtain ⟨hr, hrad, _⟩ := h
   have hh := (hrad.inv hr.ne').pow 2
   convert hh using 1
+  simp only [Pi.inv_apply, Nat.reduceSub, pow_one, Nat.cast_ofNat]
   field_simp [hr.ne']
   ring
 
@@ -92,19 +94,24 @@ lemma critical_solution {β γ ω θ₀ r₀ t : ℝ}
   have hd := criticalDenom_pos (r₀ := r₀) hβ ht
   have hs := Real.sqrt_pos.2 hd
   have hD : HasDerivAt (criticalDenom β r₀) (2 * β * r₀ ^ 2) t := by
-    simpa [criticalDenom] using
-      ((hasDerivAt_id t).const_mul (2 * β * r₀ ^ 2)).const_add 1
+    have hmul : HasDerivAt (fun s : ℝ => (2 * β * r₀ ^ 2) * s) (2 * β * r₀ ^ 2) t := by
+      simpa only [id_eq, mul_one] using (hasDerivAt_id t).const_mul (2 * β * r₀ ^ 2)
+    exact hmul.const_add 1
   refine ⟨mul_pos hr₀ (inv_pos.2 hs), ?_, ?_⟩
   · convert HasDerivAt.const_mul r₀ ((hD.sqrt hd.ne').inv hs.ne') using 1
-    simp only [criticalRadius, zero_mul, zero_sub]
-    field_simp [hs.ne']
-    ring
+    · rfl
+    · simp only [criticalRadius, zero_mul, zero_sub, Pi.inv_apply]
+      field_simp [hs.ne']
+      ring
   · have hlin : HasDerivAt (fun s : ℝ => θ₀ + ω * s) ω t := by
-      simpa using ((hasDerivAt_id t).const_mul ω).const_add θ₀
+      have hmul : HasDerivAt (fun s : ℝ => ω * s) ω t := by
+        simpa only [id_eq,mul_one] using (hasDerivAt_id t).const_mul ω
+      exact hmul.const_add θ₀
     convert hlin.add (HasDerivAt.const_mul (γ / (2 * β)) (hD.log hd.ne')) using 1
-    simp only [criticalRadius]
-    rw [← Real.sq_sqrt hd.le]
-    field_simp [hs.ne',hβ.ne']
-    ring
+    · rfl
+    · simp only [criticalRadius]
+      rw [← Real.sq_sqrt hd.le]
+      field_simp [hs.ne',hβ.ne']
+      ring
 
 end StuartLandau
