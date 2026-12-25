@@ -1,0 +1,66 @@
+/-
+Copyright (c) 2026 Sven Hardy Benson. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Sven Hardy Benson
+-/
+module
+
+public import Physlib.ClassicalMechanics.Kuramoto.Basic
+public import Mathlib.Algebra.Order.BigOperators.Group.Finset
+
+/-!
+# Cut obstructions to frequency locking
+
+Internal interactions cancel on any group of oscillators. Only edges crossing the
+cut can supply the group's net mismatch. The converse is not asserted.
+-/
+
+@[expose] public section
+
+namespace ClassicalMechanics.KuramotoNetwork
+
+variable {ι : Type} [Fintype ι] (S : KuramotoNetwork ι)
+
+/-- The common velocity of a locked configuration is fixed by the natural frequencies. -/
+lemma locked_frequency (θ : ι → ℝ) (Ω : ℝ) (h : ∀ i, S.phaseVelocity θ i = Ω) :
+    (Fintype.card ι : ℝ) * Ω = ∑ i, S.frequency i := by
+  simpa only [h, Finset.sum_const, Finset.card_univ, nsmul_eq_mul] using S.sum_phaseVelocity θ
+
+variable [DecidableEq ι]
+
+/-- Net inflow across a cut equals the sum of the individual velocity corrections. -/
+lemma cut_balance (θ : ι → ℝ) (A : Finset ι) :
+    ∑ i ∈ A, (S.phaseVelocity θ i - S.frequency i) =
+      ∑ i ∈ A, ∑ j ∈ Aᶜ, S.coupling i j * Real.sin (θ j - θ i) := by
+  let f := fun i j => S.coupling i j * Real.sin (θ j - θ i)
+  have hskew (i j : ι) : f i j = -f j i := by
+    dsimp [f]
+    rw [S.coupling_symm i j, ← neg_sub (θ i) (θ j), Real.sin_neg, mul_neg]
+  have hz : ∑ i ∈ A, ∑ j ∈ A, f i j = 0 := by
+    have he : (∑ i ∈ A, ∑ j ∈ A, f i j) = -(∑ i ∈ A, ∑ j ∈ A, f i j) := by
+      calc
+        _ = ∑ i ∈ A, ∑ j ∈ A, f j i := Finset.sum_comm
+        _ = ∑ i ∈ A, ∑ j ∈ A, -f i j :=
+          Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => hskew j i
+        _ = _ := by simp only [Finset.sum_neg_distrib]
+    linarith
+  calc
+    _ = ∑ i ∈ A, ((∑ j ∈ A, f i j) + ∑ j ∈ Aᶜ, f i j) := by
+      refine Finset.sum_congr rfl fun i _ => ?_
+      rw [Finset.sum_add_sum_compl A (f i)]
+      simp only [phaseVelocity, add_sub_cancel_left, f]
+    _ = _ := by rw [Finset.sum_add_distrib, hz, zero_add]
+
+/-- In any locked configuration the mismatch on every cut fits its coupling capacity. -/
+lemma locked_cut_le (θ : ι → ℝ) (Ω : ℝ) (h : ∀ i, S.phaseVelocity θ i = Ω)
+    (A : Finset ι) :
+    |∑ i ∈ A, (Ω - S.frequency i)| ≤ ∑ i ∈ A, ∑ j ∈ Aᶜ, S.coupling i j := by
+  have hb := S.cut_balance θ A
+  simp only [h] at hb
+  rw [hb]
+  refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun i _ => ?_)
+  refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun j _ => ?_)
+  rw [abs_mul, abs_of_nonneg (S.coupling_nonneg i j)]
+  exact mul_le_of_le_one_right (S.coupling_nonneg i j) (Real.abs_sin_le_one _)
+
+end ClassicalMechanics.KuramotoNetwork
