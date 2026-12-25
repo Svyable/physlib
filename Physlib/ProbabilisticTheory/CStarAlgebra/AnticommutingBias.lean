@@ -48,8 +48,7 @@ variable {𝒜 : Type*} [CStarAlgebra 𝒜] [PartialOrder 𝒜] [StarOrderedRing
 lemma covariance_eq_re_sub_mul (ω : (ofCStarAlgebra 𝒜).State) (a b : selfAdjoint 𝒜) :
     ω.covariance a b = (ω.extend ((a : 𝒜) * b)).re - ω a * ω b := by
   rw [covariance, coe_centered, coe_centered]
-  simp [sub_mul, mul_sub, smul_mul_assoc, mul_smul_comm, extend_apply]
-  ring
+  simp [sub_mul, mul_sub, extend_apply]
 
 /-- Anticommutation kills the real part of the mixed second moment. -/
 lemma re_extend_mul_eq_zero_of_anticommuting (ω : (ofCStarAlgebra 𝒜).State)
@@ -57,7 +56,9 @@ lemma re_extend_mul_eq_zero_of_anticommuting (ω : (ofCStarAlgebra 𝒜).State)
     (ω.extend ((a : 𝒜) * b)).re = 0 := by
   have hh := congrArg (fun x : 𝒜 => (ω.extend x).re) h
   simp only [map_add, map_zero, Complex.add_re, Complex.zero_re] at hh
-  rw [extend_mul_swap, Complex.star_def, Complex.conj_re] at hh
+  have hs := congrArg Complex.re (extend_mul_swap ω a b)
+  simp only [Complex.star_def, Complex.conj_re] at hs
+  rw [hs] at hh
   linarith
 
 /-- For unit-square, pairwise anticommuting observables the covariance is
@@ -72,8 +73,8 @@ lemma covarianceMatrix_anticommuting (ω : (ofCStarAlgebra 𝒜).State)
   simp only [covarianceMatrix, Matrix.of_apply, covariance_eq_re_sub_mul]
   by_cases hij : i=j
   · subst j
-    rw [hsq, extend_one, Complex.one_re, if_pos rfl]
-  · rw [re_extend_mul_eq_zero_of_anticommuting ω _ _ (hanti i j hij), if_neg hij]
+    rw [hsq, extend_one, Complex.one_re, ite_eq_left rfl]
+  · rw [re_extend_mul_eq_zero_of_anticommuting ω _ _ (hanti i j hij), ite_eq_right hij]
 
 /-! ## B. Bias bound -/
 
@@ -103,9 +104,8 @@ lemma sum_sq_le_one_of_anticommuting (ω : (ofCStarAlgebra 𝒜).State)
   have hp := (ω.posSemidef_covarianceMatrix a).dotProduct_mulVec_nonneg v
   simp only [star_trivial, dotProduct, hrow] at hp
   have he : (∑ i : ι, v i * (v i - v i * S)) = S - S * S := by
-    simp only [mul_sub]
+    simp only [mul_sub, ← mul_assoc, ← pow_two]
     rw [Finset.sum_sub_distrib, ← Finset.sum_mul]
-    congr 1 <;> exact Finset.sum_congr rfl fun i _ => by ring
   rw [he] at hp
   have hS : 0 ≤ S := Finset.sum_nonneg fun i _ => sq_nonneg (v i)
   change S ≤ 1
