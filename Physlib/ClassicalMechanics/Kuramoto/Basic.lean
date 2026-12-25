@@ -35,6 +35,7 @@ This model describes phase dynamics, not mechanical positions or collision avoid
 
 * Dörfler, Chertkov and Bullo, Synchronization in complex oscillator networks and smart grids,
   PNAS 110 (2013), 2005–2010, [arXiv:1208.0045](https://arxiv.org/abs/1208.0045).
+  [ref: dorfler2013synchronization]
 -/
 
 @[expose] public section
