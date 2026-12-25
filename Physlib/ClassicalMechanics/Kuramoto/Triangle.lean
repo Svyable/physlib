@@ -7,7 +7,7 @@ module
 
 public import Physlib.ClassicalMechanics.Kuramoto.Basic
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Inverse
-public import Mathlib.Data.Matrix.Notation
+public import Mathlib.Data.Fin.VecNotation
 public import Mathlib.Tactic.FinCases
 public import Mathlib.Tactic.Positivity
 public import Mathlib.Tactic.NormNum
