@@ -139,6 +139,7 @@ lemma protectedField_lipschitz (b h ρ d : ℝ) (hρ : 0<ρ) :
       _ ≤ 1*1 := mul_le_mul (Real.abs_cos_le_one _) (Real.abs_sin_le_one _) (abs_nonneg _) (by norm_num)
       _ = 1 := by norm_num
   have key : U/A-V/B=(U-V)/A+V*(B-A)/(A*B) := by field_simp [hAp.ne',hBp.ne']; ring
+  rw [Real.dist_eq,Real.dist_eq]
   change |U/A-V/B| ≤ (3/ρ+3/ρ^2)*|x-y|
   rw [key]
   calc
@@ -186,8 +187,7 @@ lemma protected_exists (b h ρ T m₀ : ℝ) (hρ : 0<ρ) (hT : 0≤T) :
       exact protectedField_bounded b h ρ t x hρ
     · change (1/ρ)*max (T-0) (0-0) ≤ (1/ρ*T+|m₀|)-|m₀|
       rw [sub_zero,sub_self,max_eq_left hT]
-      ring_nf
-      rfl
+      ring
   have hx : m₀ ∈ closedBall (0:ℝ) r := by simp [Metric.mem_closedBall, Real.dist_eq,r]
   exact hf.exists_eq_forall_mem_Icc_hasDerivWithinAt hx
 
@@ -233,7 +233,8 @@ lemma localReturn_exists (b h ρ δ : ℝ) (hρ : 0<ρ) (hδ : 0≤δ)
         mul_le_mul hsmall (Real.exp_le_exp.mpr (mul_le_mul_of_nonneg_left ht.2 (by positivity)))
           (Real.exp_pos _).le (by positivity)
       _ = δ := by
-        rw [mul_assoc,←Real.exp_add,neg_add_cancel_of_add_comm,Real.exp_zero,mul_one]
+        rw [mul_assoc,←Real.exp_add,
+          show -(3/ρ)*(2*Real.pi)+(3/ρ)*(2*Real.pi)=0 by ring,Real.exp_zero,mul_one]
   refine ⟨m,h0,hs,fun t ht => ?_⟩
   have hh := (fullSlipDrift_lipschitz b h t).dist_le_mul (m t) 0
   simp only [Real.dist_eq,sub_zero,fullSlipDrift_zero,NNReal.coe_ofNat] at hh
