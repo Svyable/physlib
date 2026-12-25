@@ -73,14 +73,14 @@ lemma weighted_velocity (b h m d : ℝ) (hh : 0 ≤ h) :
   have h0 : (weightedNetwork b h hh).phaseVelocity (centeredPhases m d) 0 =
       -b + h/2*Real.sin (2*d) + Real.sin (d-3*m) := by
     simp [weightedNetwork, KuramotoNetwork.phaseVelocity, Fin.sum_univ_three, centeredPhases,
-      show m + d - (m - d) = 2*d by ring,
-      show -2*m - (m-d) = d-3*m by ring]
+      show m + d - (m - d) = 2*d by ring]
     ring
   have h1 : (weightedNetwork b h hh).phaseVelocity (centeredPhases m d) 1 =
       b - h/2*Real.sin (2*d) - Real.sin (d+3*m) := by
     simp [weightedNetwork, KuramotoNetwork.phaseVelocity, Fin.sum_univ_three, centeredPhases,
-      show m-d-(m+d) = -(2*d) by ring,
-      show -2*m-(m+d) = -(d+3*m) by ring, Real.sin_neg]
+      show m-d-(m+d) = -(2*d) by ring, Real.sin_neg]
+    ring_nf
+    rw [show -d-m*3 = -(d+m*3) by ring, Real.sin_neg]
     ring
   rw [h0,h1,Real.sin_two_mul,Real.sin_sub,Real.sin_add]
   constructor <;> ring
@@ -117,10 +117,13 @@ lemma foldedKernel_eq (b h s c : ℝ)
       8*h*b*s^2*c^2 / (((b-s)^2-h^2*s^2*c^2)*((b+s)^2-h^2*s^2*c^2)) := by
   have hp : (b-s)^2-h^2*s^2*c^2 = (b-s*(1+h*c))*(b-s*(1-h*c)) := by ring
   have hm : (b+s)^2-h^2*s^2*c^2 = (b+s*(1-h*c))*(b+s*(1+h*c)) := by ring
-  rw [hp,hm]
+  have key (u v w z : ℝ) (hu : u ≠ 0) (hv : v ≠ 0) (hw : w ≠ 0) (hz : z ≠ 0) :
+      c/u-c/v-c/w+c/z = c*(v*w*z-u*w*z-u*v*z+u*v*w)/(u*v*w*z) := by
+    field_simp [hu,hv,hw,hz]
+    ring
   unfold foldedKernel
-  field_simp
-  ring
+  rw [key _ _ _ _ h₁ h₂ h₃ h₄,hp,hm]
+  congr 1 <;> ring
 
 /-- The positive four drift denominators justify the tariff comparison. -/
 lemma foldedKernel_lower (b h s c : ℝ) (hb : 0 < b) (hh : 0 ≤ h)
@@ -147,7 +150,7 @@ lemma foldedKernel_lower (b h s c : ℝ) (hb : 0 < b) (hh : 0 ≤ h)
   rw [foldedKernel_eq b h s c h₁.ne' h₂.ne' h₃.ne' h₄.ne']
   change 8*h*s^2*c^2/b^3 ≤ 8*h*b*s^2*c^2/(P*Q)
   calc
-    _ = 8*h*b*s^2*c^2/b^4 := by field_simp; ring
+    _ = 8*h*b*s^2*c^2/b^4 := by field_simp
     _ ≤ _ := div_le_div_of_nonneg_left (by positivity) (mul_pos hp0 hq0) hPQ
 
 /-- Evaluate each quadrant with the same sine and cosine data. -/
@@ -155,9 +158,10 @@ lemma fold_transverse (b h t : ℝ) :
     transverseIntegrand b h t + transverseIntegrand b h (Real.pi-t) +
       transverseIntegrand b h (t+Real.pi) + transverseIntegrand b h (2*Real.pi-t) =
       foldedKernel b h (Real.sin t) (Real.cos t) := by
-  simp [transverseIntegrand, slipDrift, foldedKernel, Real.sin_pi_sub, Real.cos_pi_sub,
-    Real.sin_add_pi, Real.cos_add_pi, Real.sin_two_pi_sub, Real.cos_two_pi_sub,
-    mul_neg, neg_mul, sub_eq_add_neg]
+  unfold transverseIntegrand slipDrift foldedKernel
+  rw [Real.sin_pi_sub, Real.cos_pi_sub, Real.sin_add_pi, Real.cos_add_pi,
+    Real.sin_two_pi_sub, Real.cos_two_pi_sub]
+  simp only [sub_eq_add_neg, mul_neg, neg_mul, neg_neg, neg_div]
 
 lemma fold_transverse_lower (b h t : ℝ) (hb : 0 < b) (hh : 0 ≤ h)
     (hd : ∀ u, 0 < slipDrift b h u) :
@@ -167,12 +171,18 @@ lemma fold_transverse_lower (b h t : ℝ) (hb : 0 < b) (hh : 0 ≤ h)
   rw [fold_transverse]
   apply foldedKernel_lower b h _ _ hb hh
   · exact hd t
-  · simpa [slipDrift, Real.sin_pi_sub, Real.cos_pi_sub, mul_neg, add_neg_eq_sub] using
-      hd (Real.pi-t)
-  · simpa [slipDrift, Real.sin_add_pi, Real.cos_add_pi, mul_neg, neg_mul, sub_neg_eq_add,
-      add_neg_eq_sub] using hd (t+Real.pi)
-  · simpa [slipDrift, Real.sin_two_pi_sub, Real.cos_two_pi_sub, neg_mul, sub_neg_eq_add] using
-      hd (2*Real.pi-t)
+  · have hz := hd (Real.pi-t)
+    unfold slipDrift at hz
+    rw [Real.sin_pi_sub,Real.cos_pi_sub] at hz
+    convert hz using 1 <;> ring
+  · have hz := hd (t+Real.pi)
+    unfold slipDrift at hz
+    rw [Real.sin_add_pi,Real.cos_add_pi] at hz
+    convert hz using 1 <;> ring
+  · have hz := hd (2*Real.pi-t)
+    unfold slipDrift at hz
+    rw [Real.sin_two_pi_sub,Real.cos_two_pi_sub] at hz
+    convert hz using 1 <;> ring
 
 /-!
 ## C. The one-turn integral
@@ -201,17 +211,17 @@ lemma transverseIntegral_fold (b h : ℝ) (hd : ∀ u, 0 < slipDrift b h u) :
   have hc₃ : Continuous (fun t => f (2*Real.pi-t)) := hc.comp (by fun_prop)
   change (∫ t in 0..2*Real.pi, f t) = ∫ t in 0..Real.pi/2,
     (f t + f (Real.pi-t) + f (t+Real.pi) + f (2*Real.pi-t))
-  rw [intervalIntegral.integral_add ((hc.add hc₁).add hc₂).intervalIntegrable hc₃.intervalIntegrable,
-    intervalIntegral.integral_add (hc.add hc₁).intervalIntegrable hc₂.intervalIntegrable,
-    intervalIntegral.integral_add hc.intervalIntegrable hc₁.intervalIntegrable]
+  rw [intervalIntegral.integral_add (((hc.add hc₁).add hc₂).intervalIntegrable _ _) (hc₃.intervalIntegrable _ _),
+    intervalIntegral.integral_add ((hc.add hc₁).intervalIntegrable _ _) (hc₂.intervalIntegrable _ _),
+    intervalIntegral.integral_add (hc.intervalIntegrable _ _) (hc₁.intervalIntegrable _ _)]
   rw [intervalIntegral.integral_comp_sub_left, intervalIntegral.integral_comp_sub_left,
     intervalIntegral.integral_comp_add_right]
   rw [show Real.pi-Real.pi/2=Real.pi/2 by ring, sub_zero,
     show 2*Real.pi-Real.pi/2=3*Real.pi/2 by ring, sub_zero,
     zero_add, show Real.pi/2+Real.pi=3*Real.pi/2 by ring]
-  rw [intervalIntegral.integral_add_adjacent_intervals hc.intervalIntegrable hc.intervalIntegrable,
-    intervalIntegral.integral_add_adjacent_intervals hc.intervalIntegrable hc.intervalIntegrable,
-    intervalIntegral.integral_add_adjacent_intervals hc.intervalIntegrable hc.intervalIntegrable]
+  rw [intervalIntegral.integral_add_adjacent_intervals (hc.intervalIntegrable _ _) (hc.intervalIntegrable _ _),
+    intervalIntegral.integral_add_adjacent_intervals (hc.intervalIntegrable _ _) (hc.intervalIntegrable _ _),
+    intervalIntegral.integral_add_adjacent_intervals (hc.intervalIntegrable _ _) (hc.intervalIntegrable _ _)]
 
 lemma integral_sin_sq_cos_sq :
     (∫ t in 0..Real.pi/2, Real.sin t^2*Real.cos t^2) = Real.pi/16 := by
@@ -223,11 +233,10 @@ lemma integral_sin_sq_cos_sq :
     · funext x
       simp only [Function.comp_apply, id_eq, Pi.sub_apply]
       ring
-    · simp only [Function.comp_apply, id_eq]
-      rw [show 4*t=2*(2*t) by ring, Real.cos_two_mul, Real.cos_two_mul]
+    · rw [show 4*t=2*(2*t) by ring, Real.cos_two_mul, Real.cos_two_mul]
       nlinarith [congrArg (fun z : ℝ => z*Real.cos t^2) (Real.sin_sq_add_cos_sq t)]
   have hc : Continuous (fun t : ℝ => Real.sin t^2*Real.cos t^2) := by fun_prop
-  rw [intervalIntegral.integral_eq_sub_of_hasDerivAt (fun t _ => hd t) hc.intervalIntegrable]
+  rw [intervalIntegral.integral_eq_sub_of_hasDerivAt (fun t _ => hd t) (hc.intervalIntegrable _ _)]
   rw [show 4*(Real.pi/2)=2*Real.pi by ring, Real.sin_two_pi]
   simp
   ring
@@ -245,10 +254,9 @@ lemma transverseIntegral_lower (b h : ℝ) (hb : 0 < b) (hh : 0 ≤ h)
       transverseIntegrand b h (2*Real.pi-t)) :=
     ((hc.add (hc.comp (by fun_prop))).add (hc.comp (by fun_prop))).add (hc.comp (by fun_prop))
   have hi := intervalIntegral.integral_mono_on (by positivity : 0 ≤ Real.pi/2)
-    hfc.intervalIntegrable hgc.intervalIntegrable (fun t _ => by
+    (hfc.intervalIntegrable _ _) (hgc.intervalIntegrable _ _) (fun t _ => by
       have z := fold_transverse_lower b h t hb hh hd
-      convert z using 1
-      ring)
+      convert z using 1 <;> ring)
   rw [intervalIntegral.integral_const_mul, integral_sin_sq_cos_sq] at hi
   convert hi using 1
   ring
@@ -263,11 +271,12 @@ lemma linearMultiplier_lt_one (b h : ℝ) (hb : 0 < b) (hh : 0 < h)
   unfold linearMultiplier
   refine ⟨Real.exp_pos _,Real.exp_le_exp.mpr ?_,?_⟩
   · have z := transverseIntegral_lower b h hb hh.le hd
-    linarith
+    have hz := mul_le_mul_of_nonpos_left z (by norm_num : (-3:ℝ) ≤ 0)
+    convert hz using 1 <;> ring
   · rw [← Real.exp_zero]
     apply Real.exp_lt_exp.mpr
     have z : 0 < 3*h*Real.pi/(2*b^3) := by positivity
-    linarith
+    convert neg_neg_of_pos z using 1 <;> ring
 
 /-- Removing the outer edge annuls the folded coefficient even though both
 spokes remain: strict linear contraction cannot follow from connectivity alone. -/
