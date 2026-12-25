@@ -314,8 +314,10 @@ lemma nonlinearIntegrand_continuous (b h ρ T : ℝ) (hρ : 0<ρ) (hT : 0≤T)
     rw [← continuousOn_univ]
     exact hm.comp (by unfold turnClip; fun_prop) (fun t _ => turnClip_mem T t hT)
   unfold nonlinearIntegrand protectedDen fullSlipDrift
-  have hd : Continuous (fun t => b - Real.sin t*(Real.cos (3*m (turnClip T t))+h*Real.cos t)) := by
-    fun_prop
+  have h3 : Continuous (fun t : ℝ => 3*m (turnClip T t)) := continuous_const.mul hc
+  have hd : Continuous (fun t => b - Real.sin t*(Real.cos (3*m (turnClip T t))+h*Real.cos t)) :=
+    continuous_const.sub (Real.continuous_sin.mul
+      ((Real.continuous_cos.comp h3).add (continuous_const.mul Real.continuous_cos)))
   apply Real.continuous_cos.div (continuous_const.max hd)
   intro t
   exact (hρ.trans_le (le_max_left _ _)).ne'
