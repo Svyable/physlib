@@ -120,7 +120,6 @@ lemma foldedKernel_eq (b h s c : ℝ)
   have key (u v w z : ℝ) (hu : u ≠ 0) (hv : v ≠ 0) (hw : w ≠ 0) (hz : z ≠ 0) :
       c/u-c/v-c/w+c/z = c*(v*w*z-u*w*z-u*v*z+u*v*w)/(u*v*w*z) := by
     field_simp [hu,hv,hw,hz]
-    ring
   unfold foldedKernel
   rw [key _ _ _ _ h₁ h₂ h₃ h₄,hp,hm]
   congr 1 <;> ring
@@ -174,15 +173,18 @@ lemma fold_transverse_lower (b h t : ℝ) (hb : 0 < b) (hh : 0 ≤ h)
   · have hz := hd (Real.pi-t)
     unfold slipDrift at hz
     rw [Real.sin_pi_sub,Real.cos_pi_sub] at hz
-    convert hz using 1 <;> ring
+    convert hz using 1
+    ring
   · have hz := hd (t+Real.pi)
     unfold slipDrift at hz
     rw [Real.sin_add_pi,Real.cos_add_pi] at hz
-    convert hz using 1 <;> ring
+    convert hz using 1
+    ring
   · have hz := hd (2*Real.pi-t)
     unfold slipDrift at hz
     rw [Real.sin_two_pi_sub,Real.cos_two_pi_sub] at hz
-    convert hz using 1 <;> ring
+    convert hz using 1
+    ring
 
 /-!
 ## C. The one-turn integral
@@ -211,9 +213,19 @@ lemma transverseIntegral_fold (b h : ℝ) (hd : ∀ u, 0 < slipDrift b h u) :
   have hc₃ : Continuous (fun t => f (2*Real.pi-t)) := hc.comp (by fun_prop)
   change (∫ t in 0..2*Real.pi, f t) = ∫ t in 0..Real.pi/2,
     (f t + f (Real.pi-t) + f (t+Real.pi) + f (2*Real.pi-t))
-  rw [intervalIntegral.integral_add (((hc.add hc₁).add hc₂).intervalIntegrable _ _) (hc₃.intervalIntegrable _ _),
-    intervalIntegral.integral_add ((hc.add hc₁).intervalIntegrable _ _) (hc₂.intervalIntegrable _ _),
-    intervalIntegral.integral_add (hc.intervalIntegrable _ _) (hc₁.intervalIntegrable _ _)]
+  have hi₀ : IntervalIntegrable f volume 0 (Real.pi/2) := hc.intervalIntegrable _ _
+  have hi₁ : IntervalIntegrable (fun t => f (Real.pi-t)) volume 0 (Real.pi/2) :=
+    hc₁.intervalIntegrable _ _
+  have hi₂ : IntervalIntegrable (fun t => f (t+Real.pi)) volume 0 (Real.pi/2) :=
+    hc₂.intervalIntegrable _ _
+  have hi₃ : IntervalIntegrable (fun t => f (2*Real.pi-t)) volume 0 (Real.pi/2) :=
+    hc₃.intervalIntegrable _ _
+  have hi₀₁ : IntervalIntegrable (fun t => f t + f (Real.pi-t)) volume 0 (Real.pi/2) :=
+    hi₀.add hi₁
+  have hi₀₁₂ : IntervalIntegrable (fun t => f t + f (Real.pi-t) + f (t+Real.pi)) volume
+      0 (Real.pi/2) := hi₀₁.add hi₂
+  rw [intervalIntegral.integral_add hi₀₁₂ hi₃,
+    intervalIntegral.integral_add hi₀₁ hi₂, intervalIntegral.integral_add hi₀ hi₁]
   rw [intervalIntegral.integral_comp_sub_left, intervalIntegral.integral_comp_sub_left,
     intervalIntegral.integral_comp_add_right]
   rw [show Real.pi-Real.pi/2=Real.pi/2 by ring, sub_zero,
@@ -253,10 +265,17 @@ lemma transverseIntegral_lower (b h : ℝ) (hb : 0 < b) (hh : 0 ≤ h)
       transverseIntegrand b h (Real.pi-t) + transverseIntegrand b h (t+Real.pi) +
       transverseIntegrand b h (2*Real.pi-t)) :=
     ((hc.add (hc.comp (by fun_prop))).add (hc.comp (by fun_prop))).add (hc.comp (by fun_prop))
-  have hi := intervalIntegral.integral_mono_on (by positivity : 0 ≤ Real.pi/2)
-    (hfc.intervalIntegrable _ _) (hgc.intervalIntegrable _ _) (fun t _ => by
+  have hfi : IntervalIntegrable
+      (fun t : ℝ => (8*h/b^3)*(Real.sin t^2*Real.cos t^2)) volume 0 (Real.pi/2) :=
+    hfc.intervalIntegrable _ _
+  have hgi : IntervalIntegrable (fun t : ℝ => transverseIntegrand b h t +
+      transverseIntegrand b h (Real.pi-t) + transverseIntegrand b h (t+Real.pi) +
+      transverseIntegrand b h (2*Real.pi-t)) volume 0 (Real.pi/2) := hgc.intervalIntegrable _ _
+  have hi := intervalIntegral.integral_mono_on (by positivity : 0 ≤ Real.pi/2) hfi hgi
+    (fun t _ => by
       have z := fold_transverse_lower b h t hb hh hd
-      convert z using 1 <;> ring)
+      convert z using 1
+      ring)
   rw [intervalIntegral.integral_const_mul, integral_sin_sq_cos_sq] at hi
   convert hi using 1
   ring
@@ -272,11 +291,13 @@ lemma linearMultiplier_lt_one (b h : ℝ) (hb : 0 < b) (hh : 0 < h)
   refine ⟨Real.exp_pos _,Real.exp_le_exp.mpr ?_,?_⟩
   · have z := transverseIntegral_lower b h hb hh.le hd
     have hz := mul_le_mul_of_nonpos_left z (by norm_num : (-3:ℝ) ≤ 0)
-    convert hz using 1 <;> ring
+    convert hz using 1
+    ring
   · rw [← Real.exp_zero]
     apply Real.exp_lt_exp.mpr
     have z : 0 < 3*h*Real.pi/(2*b^3) := by positivity
-    convert neg_neg_of_pos z using 1 <;> ring
+    convert neg_neg_of_pos z using 1
+    ring
 
 /-- Removing the outer edge annuls the folded coefficient even though both
 spokes remain: strict linear contraction cannot follow from connectivity alone. -/
@@ -288,5 +309,27 @@ lemma linearMultiplier_zero (b : ℝ) (hd : ∀ u, 0 < slipDrift b 0 u) :
   rw [transverseIntegral_fold b 0 hd]
   simp_rw [fold_transverse,hfold]
   simp
+
+/-- The actual equal-edge triangle has positive angular drift above its already
+certified exact stationary threshold. -/
+lemma equal_triangle_positive (b : ℝ) (hb : lockAmplitude < b) (t : ℝ) :
+    0 < slipDrift b 2 t := by
+  have hcos : |1+2*Real.cos t| ≤ 1+2*|Real.cos t| := by
+    simpa [abs_mul] using abs_add_le (1:ℝ) (2*Real.cos t)
+  have hz : Real.sin t*(1+2*Real.cos t) ≤ lockAmplitude := calc
+    _ ≤ |Real.sin t*(1+2*Real.cos t)| := le_abs_self _
+    _ = |Real.sin t|*|1+2*Real.cos t| := abs_mul _ _
+    _ ≤ |Real.sin t|*(1+2*|Real.cos t|) :=
+      mul_le_mul_of_nonneg_left hcos (abs_nonneg _)
+    _ ≤ lockAmplitude := trig_amplitude_le t
+  unfold slipDrift
+  linarith
+
+/-- Strict linear contraction immediately above the exact equal-edge locking threshold. -/
+lemma equal_triangle_linearMultiplier_lt_one (b : ℝ) (hb : lockAmplitude < b) :
+    linearMultiplier b 2 < 1 := by
+  have z := linearMultiplier_lt_one b 2 (lockAmplitude_nonneg.trans_lt hb) (by norm_num)
+    (equal_triangle_positive b hb)
+  exact z.2.1.trans_lt z.2.2
 
 end ClassicalMechanics.KuramotoTriangle
