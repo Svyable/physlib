@@ -89,7 +89,7 @@ lemma weighted_bias_sq_le_effectiveGram (ω : (ofCStarAlgebra 𝒜).State)
     exact Finset.sum_congr rfl fun j _ => by ring
   have houter : x ⬝ᵥ (Matrix.of (fun i j => v i * v j) *ᵥ x) = (x ⬝ᵥ v) ^ 2 := by
     simp only [dotProduct, hrow, ← mul_assoc, ← Finset.sum_mul]
-    rw [show (�� j, v j * x j) = ∑ j, x j * v j from Finset.sum_congr rfl fun j _ => mul_comm _ _]
+    rw [show (∑ j, v j * x j) = ∑ j, x j * v j from Finset.sum_congr rfl fun j _ => mul_comm _ _]
     ring
   have hp := (ω.posSemidef_covarianceMatrix a).dotProduct_mulVec_nonneg x
   rw [star_trivial, covarianceMatrix_eq_effectiveGram_sub, Matrix.sub_mulVec,
@@ -133,10 +133,10 @@ private lemma mul_mul_le_abs_sq (x y z : ℝ) :
     x * z * y ≤ |z| * (x^2 + y^2) / 2 := by
   calc
     _ ≤ |x*z*y| := le_abs_self _
-    _ = |z| * (|x|*|y|) := by rw [abs_mul, abs_mul]; ring
+    _ = |z| * (|x| * |y|) := by rw [abs_mul, abs_mul]; ring
     _ ≤ _ := by
-      have h : |x|*|y| ≤ (x^2+y^2)/2 := by
-        nlinarith [sq_nonneg (|x|-|y|), sq_abs x, sq_abs y]
+      have h : |x| * |y| ≤ (x^2+y^2)/2 := by
+        nlinarith [sq_nonneg (|x| - |y|), sq_abs x, sq_abs y]
       rw [mul_div_assoc]
       exact mul_le_mul_of_nonneg_left h (abs_nonneg z)
 
@@ -147,24 +147,24 @@ private lemma quadratic_le_rowSum {ι : Type*} [Fintype ι] (G : Matrix ι ι �
     x ⬝ᵥ (G *ᵥ x) ≤ c * ∑ i, x i ^ 2 := by
   classical
   have hpair (i j : ι) :
-      x i * (G i j * x j) ≤ (|G i j|*x i^2 + |G j i|*x j^2)/2 := by
+      x i * (G i j * x j) ≤ (|G i j| * x i^2 + |G j i| * x j^2)/2 := by
     rw [← hsym i j, ← mul_add, ← mul_assoc]
     exact mul_mul_le_abs_sq _ _ _
-  have hsum : (∑ i, ∑ j, (|G i j|*x i^2 + |G j i|*x j^2)/2) =
+  have hsum : (∑ i, ∑ j, (|G i j| * x i^2 + |G j i| * x j^2)/2) =
       ∑ i, (∑ j, |G i j|) * x i^2 := by
-    have hh : (∑ i, ∑ j, |G j i|*x j^2) = ∑ i, ∑ j, |G i j|*x i^2 :=
+    have hh : (∑ i, ∑ j, |G j i| * x j^2) = ∑ i, ∑ j, |G i j| * x i^2 :=
       Finset.sum_comm
     calc
-      _ = (∑ i, ∑ j, (|G i j|*x i^2 + |G j i|*x j^2))/2 := by
+      _ = (∑ i, ∑ j, (|G i j| * x i^2 + |G j i| * x j^2))/2 := by
         rw [Finset.sum_div]
         exact Finset.sum_congr rfl fun i _ => by rw [Finset.sum_div]
-      _ = ((∑ i, ∑ j, |G i j|*x i^2) + (∑ i, ∑ j, |G j i|*x j^2))/2 := by
+      _ = ((∑ i, ∑ j, |G i j| * x i^2) + (∑ i, ∑ j, |G j i| * x j^2))/2 := by
         simp only [Finset.sum_add_distrib]
-      _ = ∑ i, ∑ j, |G i j|*x i^2 := by rw [hh]; ring
+      _ = ∑ i, ∑ j, |G i j| * x i^2 := by rw [hh]; ring
       _ = _ := Finset.sum_congr rfl fun i _ => by rw [Finset.sum_mul]
   calc
     _ = ∑ i, ∑ j, x i * (G i j * x j) := by simp [dotProduct, Matrix.mulVec, Finset.mul_sum]
-    _ ≤ ∑ i, ∑ j, (|G i j|*x i^2 + |G j i|*x j^2)/2 :=
+    _ ≤ ∑ i, ∑ j, (|G i j| * x i^2 + |G j i| * x j^2)/2 :=
       Finset.sum_le_sum fun i _ => Finset.sum_le_sum fun j _ => hpair i j
     _ = _ := hsum
     _ ≤ _ := by
@@ -187,7 +187,7 @@ lemma effectiveGram_repeated_identity (ω : (ofCStarAlgebra 𝒜).State)
     {ι : Type*} [Fintype ι] :
     (∀ i j : ι, ω.effectiveGram (fun _ : ι => (1 : selfAdjoint 𝒜)) i j = 1) ∧
     (∀ i : ι, ∑ j : ι, |ω.effectiveGram (fun _ : ι => (1 : selfAdjoint 𝒜)) i j| =
-      Fintype.card ι) ∧ (∑ i : ι, (ω (1 : selfAdjoint 𝒜))^2) = Fintype.card ι := by
+      Fintype.card ι) ∧ (∑ _i : ι, (ω (1 : selfAdjoint 𝒜))^2) = Fintype.card ι := by
   simp [effectiveGram]
 
 /-- Retaining only the unit diagonal is insufficient: two repeated identity
