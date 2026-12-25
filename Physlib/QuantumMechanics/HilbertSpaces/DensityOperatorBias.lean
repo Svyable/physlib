@@ -44,11 +44,13 @@ variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteS
 effective second-moment row bound, no exact anticommutation required. -/
 lemma density_bias_of_rowSum (ρ : DensityOperator H)
     {ι : Type*} [Fintype ι] (a : ι → selfAdjoint (𝓑(H))) (c : ℝ) (hc : 0 ≤ c)
-    (hcap : ∀ i, ∑ j, |(ρ.val.mulRight ((a i : 𝓑(H)) * a j)).trace.re| ≤ c) :
+    (hcap : ∀ i, ∑ j, |(ρ.val.mulRight ((a i : 𝓑(H)) * (a j : 𝓑(H)))).trace.re| ≤ c) :
     ∑ i, ((ρ.val.mulRight (a i : 𝓑(H))).trace.re)^2 ≤ c := by
   have h := ρ.toState.sum_sq_le_of_effectiveGram_rowSum a c hc (by
     intro i
     simpa only [State.effectiveGram, Matrix.of_apply, DensityOperator.extend_toState] using hcap i)
-  simpa only [DensityOperator.toState_apply] using h
+  have hm (i : ι) : ρ.toState (a i) = (ρ.val.mulRight (a i : 𝓑(H))).trace.re :=
+    DensityOperator.toState_apply ρ (a i)
+  simpa only [hm] using h
 
 end QuantumMechanics
