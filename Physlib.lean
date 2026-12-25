@@ -364,6 +364,7 @@ public import Physlib.ProbabilisticTheory.CStarAlgebra.Channel
 public import Physlib.ProbabilisticTheory.CStarAlgebra.Commutator
 public import Physlib.ProbabilisticTheory.CStarAlgebra.CompletelyPositive
 public import Physlib.ProbabilisticTheory.CStarAlgebra.Effect
+public import Physlib.ProbabilisticTheory.CStarAlgebra.EffectiveAnticommutator
 public import Physlib.ProbabilisticTheory.CStarAlgebra.Moment
 public import Physlib.ProbabilisticTheory.CStarAlgebra.Reversible
 public import Physlib.ProbabilisticTheory.CStarAlgebra.State
@@ -506,6 +507,7 @@ public import Physlib.QuantumMechanics.HarmonicOscillator.OneDimension.Examples
 public import Physlib.QuantumMechanics.HarmonicOscillator.OneDimension.TISE
 public import Physlib.QuantumMechanics.HilbertSpaces.Basic
 public import Physlib.QuantumMechanics.HilbertSpaces.DensityOperator
+public import Physlib.QuantumMechanics.HilbertSpaces.DensityOperatorBias
 public import Physlib.QuantumMechanics.HilbertSpaces.Effect
 public import Physlib.QuantumMechanics.HilbertSpaces.FiniteTarget.Basic
 public import Physlib.QuantumMechanics.HilbertSpaces.FiniteTarget.Operators
