@@ -76,7 +76,9 @@ noncomputable def protectedField (b h ρ d m : ℝ) : ℝ :=
 
 lemma protectedField_eq (b h ρ d m : ℝ) (hm : ρ ≤ fullSlipDrift b h m d) :
     protectedField b h ρ d m = transverseField b h m d := by
-  simp [protectedField, protectedDen,max_eq_right hm,transverseField,fullSlipDrift]
+  unfold protectedField protectedDen
+  rw [max_eq_right hm]
+  rfl
 
 lemma protectedDen_lipschitz (b h ρ d : ℝ) :
     LipschitzWith 3 (protectedDen b h ρ d) :=
@@ -129,7 +131,9 @@ lemma protectedField_lipschitz (b h ρ d : ℝ) (hρ : 0<ρ) :
   have hBp : 0 < B := hρ.trans_le hB
   have hab : ρ^2 ≤ A*B := by rw [pow_two]; exact mul_le_mul hA hB hρ.le hAp.le
   have huv : |U-V| ≤ 3*|x-y| := by
-    simpa [U,V,Real.dist_eq] using (protectedNum_lipschitz d).dist_le_mul x y
+    have hh := (protectedNum_lipschitz d).dist_le_mul x y
+    rw [Real.dist_eq,Real.dist_eq] at hh
+    exact hh
   have hd : |B-A| ≤ 3*|x-y| := by
     simpa [A,B,Real.dist_eq,abs_sub_comm] using (protectedDen_lipschitz b h ρ d).dist_le_mul y x
   have hv : |V|≤1 := by
@@ -144,7 +148,7 @@ lemma protectedField_lipschitz (b h ρ d : ℝ) (hρ : 0<ρ) :
   rw [key]
   calc
     _ ≤ |(U-V)/A|+|V*(B-A)/(A*B)| := abs_add_le _ _
-    _ = |U-V|/A+|V|*|B-A|/(A*B) := by
+    _ = |U-V| / A+|V| * |B-A| / (A*B) := by
       rw [abs_div,abs_of_pos hAp,abs_div,abs_mul,abs_of_pos (mul_pos hAp hBp)]
     _ ≤ (3*|x-y|)/ρ+(3*|x-y|)/ρ^2 := by
       apply add_le_add
@@ -187,8 +191,11 @@ lemma protected_exists (b h ρ T m₀ : ℝ) (hρ : 0<ρ) (hT : 0≤T) :
       exact protectedField_bounded b h ρ t x hρ
     · change (1/ρ)*max (T-0) (0-0) ≤ (1/ρ*T+|m₀|)-|m₀|
       rw [sub_zero,sub_self,max_eq_left hT]
-      ring
-  have hx : m₀ ∈ closedBall (0:ℝ) r := by simp [Metric.mem_closedBall, Real.dist_eq,r]
+      ring_nf
+      exact le_rfl
+  have hx : m₀ ∈ closedBall (0:ℝ) r := by
+    change dist m₀ 0 ≤ |m₀|
+    rw [Real.dist_eq,sub_zero]
   exact hf.exists_eq_forall_mem_Icc_hasDerivWithinAt hx
 
 lemma derivWithinAt_right_of_mem_Ico {m : ℝ → ℝ} {T t v : ℝ}
@@ -204,12 +211,12 @@ lemma derivWithinAt_right_of_mem_Ico {m : ℝ → ℝ} {T t v : ℝ}
 lemma protected_growth_bound (b h ρ T : ℝ) (hρ : 0<ρ) {m : ℝ → ℝ}
     (hm : ∀ t∈Icc 0 T, HasDerivWithinAt m (protectedField b h ρ t (m t)) (Icc 0 T) t)
     (t : ℝ) (ht : t∈Icc 0 T) :
-    |m t| ≤ |m 0|*Real.exp ((3/ρ)*t) := by
+    |m t| ≤ |m 0| * Real.exp ((3/ρ)*t) := by
   have hc : ContinuousOn m (Icc 0 T) := fun t ht => (hm t ht).continuousWithinAt
   have hright (d : ℝ) (hd : d∈Ico 0 T) :
       HasDerivWithinAt m (protectedField b h ρ d (m d)) (Ici d) d :=
     derivWithinAt_right_of_mem_Ico hd (hm d ⟨hd.1,hd.2.le⟩)
-  have hg := norm_le_gronwallBound_of_norm_deriv_right_le hc hright
+  have hg := norm_le_gronwallBound_of_norm_deriv_right_le (K:=3/ρ) (ε:=0) hc hright
     (le_refl ‖m 0‖) (fun d hd => by
       simpa using protectedField_growth b h ρ d (m d) hρ) t ht
   simpa [gronwallBound_ε0,Real.norm_eq_abs] using hg
@@ -228,7 +235,7 @@ lemma localReturn_exists (b h ρ δ : ℝ) (hρ : 0<ρ) (hδ : 0≤δ)
     have hg := protected_growth_bound b h ρ (2*Real.pi) hρ hm t ht
     rw [h0] at hg
     calc
-      _ ≤ |m₀|*Real.exp ((3/ρ)*t) := hg
+      _ ≤ |m₀| * Real.exp ((3/ρ)*t) := hg
       _ ≤ (δ*Real.exp (-(3/ρ)*(2*Real.pi)))*Real.exp ((3/ρ)*(2*Real.pi)) :=
         mul_le_mul hsmall (Real.exp_le_exp.mpr (mul_le_mul_of_nonneg_left ht.2 (by positivity)))
           (Real.exp_pos _).le (by positivity)
