@@ -48,7 +48,6 @@ private lemma curvature (hu : 0 < u) (t : ℝ) (hx : 0 < x) :
   have hl := (hi.div_const u).log (div_pos hx hu).ne'
   have hr := (((hi.inv hx.ne').const_mul u).const_sub 1).sub_const t
   have hd := (hl.const_mul (1-t)).add hr
-  simp only [← div_eq_mul_inv] at hd
   convert hd using 1
   · funext z
     simp [slope,div_eq_mul_inv]
@@ -101,7 +100,7 @@ private lemma no_double (hu : 0 < u) (hx : 0 < x) (hl : u < (t-1)*x)
     have h2 := (hasDerivAt_id' z).const_sub x
     have hd := ((term_deriv hu t (show 0 < x+z by linarith [hz.1])).comp z h1).add
       ((term_deriv hu t (show 0 < x-z by linarith [hz.2])).comp z h2)
-    simpa only [mul_one,mul_neg,sub_eq_add_neg] using hd
+    simpa only [mul_one,mul_neg,sub_eq_add_neg] using! hd
   have ht : 0 < t-1 := pos_of_mul_pos_left (hu.trans hl) hx.le
   have hf : StrictAntiOn f (Set.Icc 0 a) := by
     apply strictAntiOn_of_deriv_neg (convex_Icc _ _)

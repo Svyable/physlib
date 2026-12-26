@@ -598,6 +598,7 @@ public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.EntropyProb
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.EntropySwap
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.EntropyTests
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ExactEntropyTest
+public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.GenericProbes
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.Hamiltonian
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.LindbladEntropy
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.LindbladEvolution

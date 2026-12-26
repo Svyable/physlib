@@ -21,14 +21,14 @@ jobs:
         run: |
           set -euo pipefail
           lake exe cache get
-          if grep -nE '\b(sorry|admit|native_decide)\b|^[[:space:]]*axiom ' PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/ResetVariation.lean PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/ResetShape.lean PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/ResetRay.lean; then exit 1; fi
-          if ! lake build PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ResetVariation PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ResetShape PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ResetRay; then
+          if grep -nE '\b(sorry|admit|native_decide)\b|^[[:space:]]*axiom ' PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/ResetVariation.lean PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/ResetShape.lean PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/ResetRay.lean PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/GenericProbes.lean; then exit 1; fi
+          if ! lake build PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ResetVariation PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ResetShape PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ResetRay PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.GenericProbes; then
             {
               echo 'import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ResetThreshold'
               echo 'import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.EntropyExtremizers'
-              for src in PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/ResetVariation.lean PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/ResetCompactness.lean PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/ResetSharpWidth.lean PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/ResetShape.lean PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/ResetRay.lean; do
+              for src in PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/ResetVariation.lean PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/ResetCompactness.lean PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/ResetSharpWidth.lean PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/ResetShape.lean PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/ResetRay.lean PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/GenericProbes.lean; do
                 sed '1,/^@\[expose\] public section/d' "$src"
-                echo end
+                if grep -q '^noncomputable section' "$src"; then echo end; fi
               done
             } > /tmp/WidthDiagnostics.lean
             lake env lean /tmp/WidthDiagnostics.lean
@@ -37,6 +37,7 @@ jobs:
           lake env lean -DwarningAsError=true PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/ResetVariation.lean
           lake env lean -DwarningAsError=true PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/ResetShape.lean
           lake env lean -DwarningAsError=true PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/ResetRay.lean
+          lake env lean -DwarningAsError=true PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/GenericProbes.lean
           cat > /tmp/Regression.lean <<'LEAN'
           import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ResetRay
           open QuantumRelaxation.UniformReset
@@ -51,6 +52,7 @@ jobs:
           import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ResetVariation
           import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ResetShape
           import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ResetRay
+          import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.GenericProbes
           #print axioms QuantumRelaxation.UniformReset.term_deriv
           #print axioms QuantumRelaxation.UniformReset.slack_sum
           #print axioms QuantumRelaxation.UniformReset.pair_min
@@ -60,15 +62,17 @@ jobs:
           #print axioms QuantumRelaxation.UniformReset.attained_shape
           #print axioms QuantumRelaxation.UniformReset.ray_complete
           #print axioms QuantumRelaxation.UniformReset.ray_levels
+          #print axioms QuantumRelaxation.Grid.perturb_limit
+          #print axioms QuantumRelaxation.Grid.generic_complete
           LEAN
           lake env lean /tmp/Audit.lean | tee audit.log
           python3 - <<'PY'
           import re
           rows = re.findall(r"depends on axioms:\s*\[([^\]]*)\]", open("audit.log").read())
-          assert len(rows) == 9, rows
+          assert len(rows) == 11, rows
           for row in rows:
               assert set(map(str.strip, row.split(","))) <= {"propext", "Classical.choice", "Quot.sound"}
           PY
-          for mod in PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ResetVariation PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ResetShape PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ResetRay; do
+          for mod in PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ResetVariation PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ResetShape PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ResetRay PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.GenericProbes; do
             lake env leanchecker --verbose "$mod"
           done

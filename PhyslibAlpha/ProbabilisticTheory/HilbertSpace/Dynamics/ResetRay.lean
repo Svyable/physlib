@@ -81,7 +81,7 @@ lemma ray_complete (hc : 2 < Fintype.card ι) (i : ι) {u : ℝ}
   let σ := Equiv.swap i j
   let q := p ∘ σ
   have hq (k) : 0 < q k := hp _
-  have h2 : ∑ k, q k = 1 := (σ.sum_comp p).trans h1
+  have h2 : ∑ k, q k = 1 := (Equiv.sum_comp σ p).trans h1
   have h3 : y < q i := by simpa [q,σ] using hlo.trans hhi
   have h4 (k) (hk : k ≠ i) : q k = y := by
     apply hs
@@ -94,8 +94,8 @@ lemma ray_complete (hc : 2 < Fintype.card ι) (i : ι) {u : ℝ}
       (dissipation_limit hx (fun _ => hu) hq) (ha.mono fun n h' => h _ h')
   obtain ⟨hf,hg⟩ := spectral e hu hn ρ hq
   rw [hf,hg] at ht
-  have hf' : entropy u ρ.p = entropy u p := σ.sum_comp (fun k => p k * Real.log (p k/u))
-  have hg' : loss u ρ.p = loss u p := σ.sum_comp (fun k => (p k-u) * Real.log (p k/u))
+  have hf' : entropy u ρ.p = entropy u p := Equiv.sum_comp σ (fun k => p k * Real.log (p k/u))
+  have hg' : loss u ρ.p = loss u p := Equiv.sum_comp σ (fun k => (p k-u) * Real.log (p k/u))
   rw [hf',hg',he] at ht
   have hl := le_of_mul_le_mul_right ht hd
   have hr := reset_network hu (fun _ : ι => le_rfl) hn
