@@ -945,6 +945,7 @@ public import PhyslibAlpha.Relativity.General.Metrics.Linearized.VacuumEvolution
 public import PhyslibAlpha.Relativity.General.Metrics.Linearized.VacuumFrame
 public import PhyslibAlpha.Relativity.General.Metrics.Linearized.VacuumMinimax
 public import PhyslibAlpha.Relativity.General.Metrics.Linearized.VacuumPairs
+public import PhyslibAlpha.Relativity.General.Metrics.Linearized.VacuumRadiation
 public import PhyslibAlpha.Relativity.General.Metrics.Linearized.VacuumRealization
 public import PhyslibAlpha.Relativity.General.Metrics.Linearized.VacuumRecovery
 public import PhyslibAlpha.Relativity.General.Metrics.Linearized.VacuumSensing
