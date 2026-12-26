@@ -79,7 +79,7 @@ variable {A B D : Type*} [Fintype A] [Fintype B] [Fintype D]
 
 /-- The reduced state of the untouched subsystem is invariant under any local channel. -/
 lemma CPTPMap.traceLeft_prod_id (Λ : CPTPMap A B) (ρ : MState (A × D)) :
-    ((Λ ⊗ᶜᵖ CPTPMap.id) ρ).traceLeft = ρ.traceLeft := by
+    ((Λ ⊗ᶜᵖ CPTPMap.id (dIn := D)) ρ).traceLeft = ρ.traceLeft := by
   apply MState.ext_m
   exact Λ.IsTracePreserving.traceLeft_kron_id ρ.m
 
@@ -93,7 +93,7 @@ variable {I O : Type*} [Fintype O] (E : POVM O D)
 /-- Classical channel from the first laboratory's choice to the second laboratory's
 measurement outcome, with the first output discarded. -/
 def remoteChannel : DMChannel I O where
-  symb_dist i := E.measure (((Λ i) ⊗ᶜᵖ CPTPMap.id) ρ).traceLeft
+  symb_dist i := E.measure (((Λ i) ⊗ᶜᵖ CPTPMap.id (dIn := D)) ρ).traceLeft
 
 /-- The observed outcome has the same law as in the absence of a remote operation. -/
 lemma remoteChannel_symb_dist (i : I) :

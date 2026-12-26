@@ -12,11 +12,11 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
-          ref: 70add00d4906992dc2a88ae861754944b57f7756
+          ref: 3f00284ec81d6b2cda4382acd4c1526e142530a7
       - name: Check research head and install the pinned toolchain
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "70add00d4906992dc2a88ae861754944b57f7756"
+          test "$(git rev-parse HEAD)" = "3f00284ec81d6b2cda4382acd4c1526e142530a7"
           curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
           ./scripts/lint/required/lint-style.sh
@@ -63,4 +63,5 @@ jobs:
           LEAN
           lake env lean -DwarningAsError=true /tmp/Audit.lean | tee audit.log
           test "$(grep -cF 'depends on axioms: [propext, Classical.choice, Quot.sound]' audit.log)" -eq 11
-          lake env leanchecker --verbose QuantumInfo.ClassicalInfo.Guessing QuantumInfo.Measurements.NoSignalling
+          lake env leanchecker --verbose QuantumInfo.ClassicalInfo.Guessing
+          lake env leanchecker --verbose QuantumInfo.Measurements.NoSignalling
