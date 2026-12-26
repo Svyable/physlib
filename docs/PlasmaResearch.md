@@ -1,4 +1,41 @@
-# Plasma physics in Lean
+# Stellarator confinement and collisionless kinetic theory
+
+[All Svyable Physlib flagship programs](FlagshipPrograms.md)
+
+**Central question.** Which properties of the magnetic geometry actually constrain
+particle loss? The first task is to connect a section map to an ensemble of particles.
+The long-term target is a bound on the mass escaping a specified region over a
+specified time. Each step must distinguish angular recurrence from radial confinement.
+
+## From a section map to a distribution
+
+| Stage | Starting point | What to check |
+| --- | --- | --- |
+| Magnetic geometry | [#25](https://github.com/Svyable/physlib/pull/25) and [#34](https://github.com/Svyable/physlib/pull/34) | Determine the ideal advance and the minimum error allowing a return. |
+| Collisionless transport | [#89](https://github.com/Svyable/physlib/pull/89) | Preserve phase volume and particle number. Determine when sampled invariance forces angular uniformity. |
+| Particle inventory | Next proof | For an invertible measure-preserving step, split the change of inventory into entering and leaving mass. Check a periodic domain and an absorbing boundary separately. |
+| Charged trajectories | Next model | Replace constant angular velocity with Lorentz characteristics. Prove the phase-volume assumption and quantify any reduction to a guiding centre. |
+| Confinement | Long-term test | Add a radial coordinate and a physical loss boundary. Derive a finite-time escape estimate with explicit dependence on orbit error. |
+
+[Lean source at 9912245](https://github.com/Svyable/physlib/blob/9912245e47f4a50569e156be9d0b429a3de6a3eb/PhyslibAlpha/Plasma/FreeStreaming.lean)
+· [Pinned build, axiom audit, regression tests and independent replay](https://github.com/Svyable/physlib/actions/runs/51895058939)
+
+### Why continuity in velocity matters
+
+In [periodic free streaming](https://github.com/Svyable/physlib/blob/research/stellarator-collisionless-streaming/PhyslibAlpha/Plasma/FreeStreaming.lean),
+a particle at velocity $v$ advances $tv$ turns in time $t$. For $t\ne0$, choose
+$v=4\alpha/t$ to reproduce the angular map of the figure eight. An irrational tilt
+forces a continuous invariant to be uniform on that slice. If a distribution is
+fixed after one nonzero interval at all velocities, continuity in velocity extends
+the conclusion to periodic slices and the stationary slice at zero.
+
+For a counterexample without velocity continuity, put a nonconstant angular profile
+at zero velocity and set every other slice to zero. The profile never moves.
+This is a pointwise counterexample. Its support has zero Lebesgue velocity measure,
+but it can carry mass under a velocity measure with an atom at zero.
+
+The free-streaming result concerns a prescribed one-dimensional flow. The magnetic
+force, self-consistent fields and radial escape require additional dynamics.
 
 ## Why start with the stellarator?
 
@@ -12,7 +49,7 @@ transform. The two-reflection model comes from [Braams and Stott, box 2.4, print
 This record establishes the history of the device. The deductions below use public
 mathematics. There is no claim that these particular lemmas were classified.
 
-## Two models to test
+## Geometry and wave models
 
 ### A field line crossing the same section repeatedly
 
@@ -72,12 +109,12 @@ For $a>0$, saturation is equivalent to the absence of that component. At $a=0$
 both sides vanish for all states. See [Fitzpatrick on MHD waves](https://farside.ph.utexas.edu/teaching/plasma/Plasmahtml/node107.html)
 and [Chandran on the sign convention](https://www.bu.edu/csp/pss2012/Chandran.pdf#page=53).
 
-## Priorities for new work
+## Further work with the other programs
 
 These are proposed results. Links to fork PRs identify work in progress. The
 [upstream module index](https://github.com/leanprover-community/physlib/blob/2fd49f9c6e67515d2f5cb3c760a4374ffb4fd429/PhyslibAlpha.lean)
 and open contributions were checked for overlap. [Upstream #2507](https://github.com/leanprover-community/physlib/pull/2507)
-already covers species and characteristic plasma scales.
+proposes species and characteristic plasma scales.
 
 | Priority | Physical question | First proof and limits |
 | --- | --- | --- |
