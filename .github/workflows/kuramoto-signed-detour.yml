@@ -42,6 +42,9 @@ jobs:
           #print axioms KuramotoNetwork.signedEnergy_eq_negative_linearized_form
           #print axioms KuramotoNetwork.single_negative_detour_le
           #print axioms KuramotoNetwork.backboneEnergy_pos_of_edge_diff
+          #print axioms KuramotoNetwork.tree_potential_of_skew
+          #print axioms KuramotoNetwork.tree_detour_attains
+          #print axioms KuramotoNetwork.tree_detour_exact_cutoff
           #print axioms KuramotoNetwork.regression_locked
           #print axioms KuramotoNetwork.regression_stiffness
           #print axioms KuramotoNetwork.regression_detour_bound
@@ -54,7 +57,7 @@ jobs:
           import re
           s=open("audit.log").read()
           rows=re.findall(r"'([^']+)' (?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)",s)
-          assert len(rows)==10,rows
+          assert len(rows)==13,rows
           for n,a in rows:
               assert set(filter(None,map(str.strip,a.split(",")))) <= {"propext","Classical.choice","Quot.sound"},(n,a)
           PY

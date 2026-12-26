@@ -5,7 +5,7 @@ Authors: Sven Hardy Benson
 -/
 module
 
-public import Physlib.ClassicalMechanics.Kuramoto.Basic
+public import Physlib.ClassicalMechanics.Kuramoto.RootedFlow
 public import Mathlib.Combinatorics.SimpleGraph.Walk.Basic
 public import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
@@ -28,11 +28,13 @@ bounds the negative term by the detour resistance times positive energy.
 - `hasDerivAt_phaseVelocity_perturb`: actual directional derivative.
 - `signedEnergy_eq_negative_linearized_form`: negative Jacobian pairing.
 - `single_negative_detour_le`: simple positive detour certificate.
+- `tree_detour_exact_cutoff`: exact threshold on a positive tree.
 
 ## iii. Table of contents
 
 - A. Physical stiffness and directional derivatives
 - B. Signed energy and detour bound
+- C. Exact cutoff for a positive tree
 
 ## iv. References
 
@@ -294,5 +296,234 @@ lemma backboneEnergy_pos_of_edge_diff (θ x : ι → ℝ) (bad e : ι × ι)
     (Finset.single_le_sum (f := fun q ↦
       S.stiffness θ q.1 q.2 * (x q.1 - x q.2)^2)
       (fun q hq ↦ mul_nonneg (hgood q hq) (sq_nonneg _)) he)
+
+/-!
+## C. Exact cutoff for a positive tree
+-/
+
+/-- Integrate prescribed child-to-parent potential differences. -/
+private noncomputable def integrateTreePotential (parent : ι → ι) (rank : ι → ℕ)
+    (hdepth : ∀ i, parent i ≠ i → rank (parent i) < rank i)
+    (δ : ι → ℝ) (i : ι) : ℝ :=
+  if _h : parent i = i then 0 else
+    integrateTreePotential parent rank hdepth δ (parent i) + δ i
+termination_by rank i
+decreasing_by exact hdepth i _h
+
+omit [Fintype ι] in
+private lemma integrateTreePotential_sub (parent : ι → ι) (rank : ι → ℕ)
+    (hdepth : ∀ i, parent i ≠ i → rank (parent i) < rank i)
+    (δ : ι → ℝ) (i : ι) (hi : parent i ≠ i) :
+    integrateTreePotential parent rank hdepth δ i -
+      integrateTreePotential parent rank hdepth δ (parent i) = δ i := by
+  have h : integrateTreePotential parent rank hdepth δ i =
+      integrateTreePotential parent rank hdepth δ (parent i) + δ i := by
+    rw [integrateTreePotential, dite_eq_right hi]
+  rw [h]
+  ring
+
+/-- Antisymmetric prescribed differences are realized by a potential
+on a tree, via the native decreasing-parent support. -/
+lemma tree_potential_of_skew (G : SimpleGraph ι) (hG : G.IsTree) (root : ι)
+    (δ : ι → ι → ℝ) (hs : ∀ i j, δ i j = -δ j i) :
+    ∃ x : ι → ℝ, ∀ i j, G.Adj i j → x i - x j = δ i j := by
+  classical
+  let T : KuramotoNetwork ι :=
+    { frequency := fun _ ↦ 0
+      coupling := fun i j ↦ if G.Adj i j then 1 else 0
+      coupling_nonneg := by intro i j; split_ifs <;> norm_num
+      coupling_symm := by intro i j; simp only [G.adj_comm] }
+  have hT : ∀ i j, i ≠ j → T.coupling i j ≠ 0 → G.Adj i j := by
+    intro i j _ h
+    by_contra hn
+    simp [T, hn] at h
+  obtain ⟨parent, hroot⟩ := T.exists_rootedSupport_of_isTree G hG hT root
+  let x := integrateTreePotential parent (G.dist root) hroot.decreases
+    (fun i ↦ δ i (parent i))
+  refine ⟨x, fun i j hij ↦ ?_⟩
+  have hcouple : T.coupling i j ≠ 0 := by simp [T, hij]
+  rcases hroot.edge i j hij.ne hcouple with h | h
+  · have he := integrateTreePotential_sub parent (G.dist root) hroot.decreases
+      (fun i ↦ δ i (parent i)) j (by simpa only [h] using hij.ne.symm)
+    change x j - x (parent j) = δ j (parent j) at he
+    rw [h] at he
+    rw [hs i j]
+    linarith
+  · have he := integrateTreePotential_sub parent (G.dist root) hroot.decreases
+      (fun i ↦ δ i (parent i)) i (by simpa only [h] using hij.ne)
+    change x i - x (parent i) = δ i (parent i) at he
+    rwa [h] at he
+
+omit [Fintype ι] in
+private lemma edgeRep_comm (i j : ι) : edgeRep i j = edgeRep j i := by
+  unfold edgeRep
+  rcases lt_trichotomy i j with h | rfl | h
+  · simp [h, not_lt_of_ge h.le]
+  · simp
+  · simp [h, not_lt_of_ge h.le]
+
+/-- On a positive tree, the detour energy bound is exact. There is a
+potential whose drop across the closing edge is the detour resistance
+and whose positive-backbone energy equals that resistance.
+
+The supplied tree contains exactly the positive backbone connections.
+Zero-stiffness pairs do not contribute and need not be tree edges. -/
+lemma tree_detour_attains (θ : ι → ℝ) {G : SimpleGraph ι} (hG : G.IsTree)
+    {u v : ι} (p : G.Walk u v) (huv : u < v)
+    (hgood : ∀ e ∈ (orientedPairs ι).erase (u,v), 0 ≤ S.stiffness θ e.1 e.2)
+    (hpos : ∀ d ∈ p.darts, 0 < S.stiffness θ d.fst d.snd)
+    (hinside : ∀ d ∈ p.darts, edgeRep d.fst d.snd ∈ (orientedPairs ι).erase (u,v))
+    (honce : (p.darts.map fun d ↦ edgeRep d.fst d.snd).Nodup)
+    (hbackbone : ∀ e ∈ (orientedPairs ι).erase (u,v),
+      0 < S.stiffness θ e.1 e.2 → G.Adj e.1 e.2) :
+    ∃ x : ι → ℝ,
+      x u - x v = S.detourResistance θ p ∧
+      S.backboneEnergy θ x (u,v) = S.detourResistance θ p := by
+  classical
+  let L := p.darts.map fun d ↦ edgeRep d.fst d.snd
+  let D := p.darts.map fun d ↦ (d.fst,d.snd)
+  let δ (i j : ι) := (if (i,j) ∈ D then (S.stiffness θ i j)⁻¹ else 0) -
+    (if (j,i) ∈ D then (S.stiffness θ i j)⁻¹ else 0)
+  have hskew (i j : ι) : δ i j = -δ j i := by
+    dsimp [δ]
+    rw [S.stiffness_symm θ j i]
+    ring
+  obtain ⟨x, hx⟩ := tree_potential_of_skew G hG u δ hskew
+  have hreverse (d : G.Dart) (hd : d ∈ p.darts) : (d.snd,d.fst) ∉ D := by
+    intro h
+    obtain ⟨e, he, hr⟩ := List.mem_map.mp h
+    have h1 := congrArg Prod.fst hr
+    have h2 := congrArg Prod.snd hr
+    change e.fst = d.snd at h1
+    change e.snd = d.fst at h2
+    have hre : edgeRep e.fst e.snd = edgeRep d.fst d.snd := by
+      rw [h1, h2, edgeRep_comm]
+    have heq := List.inj_on_of_nodup_map honce he hd hre
+    rw [heq] at h1
+    exact d.fst_ne_snd h1
+  have hdrop (d : G.Dart) (hd : d ∈ p.darts) :
+      x d.fst - x d.snd = (S.stiffness θ d.fst d.snd)⁻¹ := by
+    rw [hx _ _ d.adj]
+    unfold δ
+    have hf : (d.fst,d.snd) ∈ D := List.mem_map.mpr ⟨d,hd,rfl⟩
+    rw [ite_eq_left hf, ite_eq_right (hreverse d hd), sub_zero]
+  have hsumdrop :
+      (p.darts.map fun d ↦ x d.fst - x d.snd).sum =
+        (p.darts.map fun d ↦ (S.stiffness θ d.fst d.snd)⁻¹).sum := by
+    congr 1
+    exact List.map_congr_left hdrop
+  refine ⟨x, ?_, ?_⟩
+  · rw [← walk_sum_darts_sub p x, hsumdrop]
+    rfl
+  · let f : ι × ι → ℝ := fun e ↦ S.stiffness θ e.1 e.2 * (x e.1 - x e.2)^2
+    let w : ι × ι → ℝ := fun e ↦ (S.stiffness θ e.1 e.2)⁻¹
+    have hsub : L.toFinset ⊆ (orientedPairs ι).erase (u,v) := by
+      intro e he
+      obtain ⟨d, hd, rfl⟩ := List.mem_map.mp (List.mem_toFinset.mp he)
+      exact hinside d hd
+    have hL (e : ι × ι) (he : e ∈ L.toFinset) : f e = w e := by
+      obtain ⟨d, hd, rfl⟩ := List.mem_map.mp (List.mem_toFinset.mp he)
+      dsimp [f,w]
+      rw [S.rep_energy, S.rep_stiffness, hdrop d hd]
+      field_simp [(hpos d hd).ne']
+    have hzero (e : ι × ι) (he : e ∈ (orientedPairs ι).erase (u,v))
+        (hn : e ∉ L.toFinset) : f e = 0 := by
+      by_cases hz : S.stiffness θ e.1 e.2 = 0
+      · simp [f,hz]
+      have hpos' : 0 < S.stiffness θ e.1 e.2 :=
+        lt_of_le_of_ne (hgood e he) (Ne.symm hz)
+      have hlt : e.1 < e.2 := (Finset.mem_filter.mp (Finset.mem_of_mem_erase he)).2
+      have hf : (e.1,e.2) ∉ D := by
+        intro hh
+        obtain ⟨d,hd,hr⟩ := List.mem_map.mp hh
+        apply hn
+        apply List.mem_toFinset.mpr
+        refine List.mem_map.mpr ⟨d,hd,?_⟩
+        have h1 := congrArg Prod.fst hr
+        have h2 := congrArg Prod.snd hr
+        change d.fst = e.1 at h1
+        change d.snd = e.2 at h2
+        rw [h1,h2]
+        simp [edgeRep,hlt]
+      have hr : (e.2,e.1) ∉ D := by
+        intro hh
+        obtain ⟨d,hd,hr⟩ := List.mem_map.mp hh
+        apply hn
+        apply List.mem_toFinset.mpr
+        refine List.mem_map.mpr ⟨d,hd,?_⟩
+        have h1 := congrArg Prod.fst hr
+        have h2 := congrArg Prod.snd hr
+        change d.fst = e.2 at h1
+        change d.snd = e.1 at h2
+        rw [h1,h2,edgeRep_comm]
+        simp [edgeRep,hlt]
+      have hx' := hx e.1 e.2 (hbackbone e he hpos')
+      rw [show δ e.1 e.2 = 0 by simp [δ,hf,hr]] at hx'
+      simp [f,hx']
+    calc
+      _ = ∑ e ∈ (orientedPairs ι).erase (u,v), f e := rfl
+      _ = ∑ e ∈ L.toFinset, f e :=
+        (Finset.sum_subset hsub (fun e he hn ↦ hzero e he hn)).symm
+      _ = ∑ e ∈ L.toFinset, w e := Finset.sum_congr rfl hL
+      _ = (L.map w).sum := (list_sum_eq_finset_sum L honce w).symm
+      _ = _ := by
+        unfold detourResistance
+        congr 1
+        simp only [L, List.map_map]
+        congr 1
+        funext d
+        exact congrArg (fun z : ℝ ↦ z⁻¹) (S.rep_stiffness θ d.fst d.snd)
+
+/-- Exact one-edge signed-energy cutoff on a positive tree backbone.
+The detour resistance is a true sharp threshold, not just a sufficient
+bound. No nonlinear stability conclusion is asserted. -/
+lemma tree_detour_exact_cutoff (θ : ι → ℝ) {G : SimpleGraph ι} (hG : G.IsTree)
+    {u v : ι} (p : G.Walk u v) (huv : u < v) (κ : ℝ) (hκ : 0 ≤ κ)
+    (hbad : S.stiffness θ u v = -κ)
+    (hgood : ∀ e ∈ (orientedPairs ι).erase (u,v), 0 ≤ S.stiffness θ e.1 e.2)
+    (hpos : ∀ d ∈ p.darts, 0 < S.stiffness θ d.fst d.snd)
+    (hinside : ∀ d ∈ p.darts, edgeRep d.fst d.snd ∈ (orientedPairs ι).erase (u,v))
+    (honce : (p.darts.map fun d ↦ edgeRep d.fst d.snd).Nodup)
+    (hbackbone : ∀ e ∈ (orientedPairs ι).erase (u,v),
+      0 < S.stiffness θ e.1 e.2 → G.Adj e.1 e.2) :
+    (∀ x : ι → ℝ, 0 ≤ S.signedEnergy θ x) ↔
+      κ * S.detourResistance θ p ≤ 1 := by
+  classical
+  constructor
+  · intro h
+    obtain ⟨x, hx, hE⟩ := S.tree_detour_attains θ hG p huv hgood hpos hinside honce hbackbone
+    let f : ι × ι → ℝ := fun e ↦ S.stiffness θ e.1 e.2 * (x e.1 - x e.2)^2
+    have hb : (u,v) ∈ orientedPairs ι := by simp [orientedPairs, huv]
+    have hsplit : S.signedEnergy θ x =
+        S.backboneEnergy θ x (u,v) - κ * (x u - x v)^2 := by
+      unfold signedEnergy backboneEnergy
+      have he := Finset.sum_erase_add (orientedPairs ι) f hb
+      change (∑ e ∈ (orientedPairs ι).erase (u,v), f e) + f (u,v) =
+        ∑ e ∈ orientedPairs ι, f e at he
+      rw [← he]
+      dsimp [f]
+      rw [hbad]
+      ring
+    have hR : 0 < S.detourResistance θ p := by
+      have hn : p.darts ≠ [] := by
+        cases p with
+        | nil => exact (lt_irrefl _ huv).elim
+        | cons h p => simp [SimpleGraph.Walk.darts_cons]
+      unfold detourResistance
+      apply List.sum_pos
+      · intro a ha
+        obtain ⟨d,hd,rfl⟩ := List.mem_map.mp ha
+        exact inv_pos.mpr (hpos d hd)
+      · simpa using hn
+    have he := h x
+    rw [hsplit, hx, hE] at he
+    have hh : 0 ≤ (1 - κ * S.detourResistance θ p) * S.detourResistance θ p := by
+      nlinarith
+    exact sub_nonneg.mp (nonneg_of_mul_nonneg_right hh hR)
+  · intro h x
+    have hE : 0 ≤ S.backboneEnergy θ x (u,v) :=
+      Finset.sum_nonneg fun e he ↦ mul_nonneg (hgood e he) (sq_nonneg _)
+    exact (mul_nonneg (sub_nonneg.mpr h) hE).trans
+      (S.single_negative_detour_le θ x p huv κ hκ hbad hgood hpos hinside honce)
 
 end ClassicalMechanics.KuramotoNetwork
