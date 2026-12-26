@@ -102,6 +102,7 @@ lemma stokes_spatial_sq_le_intensity_sq (C : CoherencyMatrix) :
       (2 * (C.mat 0 1).re) ^ 2 + (-2 * (C.mat 0 1).im) ^ 2 ≤
       ((C.mat 0 0).re + (C.mat 1 1).re) ^ 2 := by
   have h := (RCLike.nonneg_iff.mp C.posSemidef.det_nonneg).1
+  change 0 ≤ C.mat.det.re at h
   linarith only [h, C.stokes_defect_eq_four_det_re]
 
 /-- Zero intensity is precisely the dark coherency state. -/
@@ -170,7 +171,7 @@ private lemma pivotJones_mat (a : ℝ) (z : ℂ) (ha : 0 < a) :
     rw [Complex.star_def, Complex.mul_conj, hnorm]
   · change (Real.sqrt a : ℂ) * star (star z / (Real.sqrt a : ℂ)) = z
     have hconj : star (star z / (Real.sqrt a : ℂ)) = z / (Real.sqrt a : ℂ) := by
-      simp [Complex.star_def]
+      simp
     rw [hconj]
     field_simp [hs]
   · change star z / (Real.sqrt a : ℂ) * star (Real.sqrt a : ℂ) = star z
@@ -281,7 +282,8 @@ lemma JonesMatrix.exists_jones_actCoherencyMatrix_of_det_zero
     (J : JonesMatrix) (C : CoherencyMatrix) (hJ : J.mat.det = 0) :
     ∃ v : JonesVector, v.toCoherencyMatrix = J.actCoherencyMatrix C := by
   apply (CoherencyMatrix.exists_jones_iff_det_zero _).mpr
-  simp [J.det_actCoherencyMatrix, hJ]
+  rw [J.det_actCoherencyMatrix, hJ]
+  simp
 
 /-- The identity coherency matrix, an equally weighted diagonal mixture, is not
 the outer product of one Jones field. -/
