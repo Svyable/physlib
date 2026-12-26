@@ -1,0 +1,62 @@
+name: MagneticShear kernel replay
+on:
+  push:
+    branches: ['verify/stellarator-shear-invariant']
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          ref: 7db0e237d1e566ee0982bc626f8bc4daa0a50a38
+      - name: Verify source revision and install elan
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = 7db0e237d1e566ee0982bc626f8bc4daa0a50a38
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Compile with warnings as errors
+        run: |
+          set -euo pipefail
+          lake exe cache get Mathlib.Analysis.Calculus.Deriv.Comp Mathlib.Analysis.Calculus.Deriv.Mul Mathlib.Analysis.Calculus.Deriv.Prod Mathlib.Tactic.Module Mathlib.Tactic.Ring Mathlib.Tactic.FieldSimp Mathlib.Tactic.FinCases Mathlib.Analysis.Calculus.MeanValue Mathlib.Tactic.Linarith Mathlib.Analysis.Calculus.ContDiff.Operations Mathlib.Analysis.Normed.Group.Bounded Mathlib.Analysis.Normed.Module.FiniteDimension Mathlib.Tactic.NormNum Mathlib.Analysis.Calculus.FDeriv.Mul Mathlib.Tactic.FunProp Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv Mathlib.Tactic.LinearCombination Mathlib.LinearAlgebra.CrossProduct Mathlib.Analysis.Calculus.Deriv.Comp Mathlib.Analysis.Calculus.Deriv.Mul Mathlib.Analysis.Calculus.Deriv.Prod Mathlib.Analysis.Calculus.FDeriv.Mul Mathlib.Tactic.Abel Mathlib.Tactic.FinCases Mathlib.Tactic.Ring Mathlib.Analysis.ODE.Gronwall Mathlib.Tactic.Linarith Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv Mathlib.Tactic.FieldSimp Mathlib.MeasureTheory.Measure.WithDensity Mathlib.Analysis.Complex.Isometry Mathlib.MeasureTheory.Measure.Lebesgue.Complex Mathlib.Analysis.Calculus.MeanValue Mathlib.Analysis.Complex.RealDeriv Mathlib.Analysis.SpecialFunctions.ExpDeriv Mathlib.Analysis.Calculus.Deriv.Comp Mathlib.Analysis.Calculus.Deriv.Prod Mathlib.Analysis.Calculus.Deriv.Add Mathlib.Analysis.Calculus.Deriv.Mul Mathlib.Tactic.FunProp Mathlib.Tactic.Ring Mathlib.Analysis.SpecialFunctions.Complex.Arg Mathlib.Algebra.Order.ToIntervalMod Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds Mathlib.Tactic.Linarith Mathlib.Analysis.InnerProductSpace.Calculus Mathlib.Analysis.SpecialFunctions.Complex.Arg Mathlib.Analysis.SpecialFunctions.Trigonometric.Inverse Mathlib.Tactic.FieldSimp Mathlib.Analysis.Calculus.Deriv.Mul Mathlib.Analysis.Calculus.Deriv.Inverse Mathlib.Analysis.Calculus.Deriv.MeanValue Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus Mathlib.MeasureTheory.Group.AddCircle Mathlib.MeasureTheory.Measure.Prod Mathlib.MeasureTheory.Integral.Lebesgue.Map Mathlib.Topology.Instances.Irrational Mathlib.Tactic.FieldSimp Mathlib.Tactic.FunProp Mathlib.Analysis.Normed.Group.AddCircle Mathlib.Topology.Instances.AddCircle.DenseSubgroup Mathlib.Algebra.Ring.Periodic Mathlib.Topology.DenseEmbedding Mathlib.Tactic.Abel Mathlib.Tactic.NormNum
+          src=PhyslibAlpha/Plasma/MagneticShear.lean
+          if grep -nE '\b(sorry|admit|native_decide|axiom)\b' "$src"; then exit 1; fi
+          lake build PhyslibAlpha.Plasma.MagneticShear
+          lake env lean -DwarningAsError=true "$src"
+      - name: Audit public lemmas and test boundary cases
+        run: |
+          set -euo pipefail
+          cat > /tmp/StreamingTest.lean <<'EOF'
+          import PhyslibAlpha.Plasma.MagneticShear
+          import Mathlib.Tactic.NormNum
+          #print axioms Plasma.Gyro.shear_invariant
+          #print axioms Plasma.Gyro.shear_moment_eq
+          #print axioms Plasma.Gyro.shear_stability
+          open Plasma.Gyro Matrix
+          example {x v : ℝ → Vec} (h : Motion (shear (1 / 100)) (fun _ => 1) x v)
+              (hv : v 0 ⬝ᵥ v 0 ≤ 1) (t : ℝ) :
+              |moment (shear (1 / 100)) (fun _ => 1) (x t) (v t) -
+                moment (shear (1 / 100)) (fun _ => 1) (x 0) (v 0)| ≤ 1 / 200 := by
+            exact (shear_stability h (V := 1) zero_le_one (by simpa using hv) t 0).trans_eq
+              (by norm_num)
+          example {x v : ℝ → Vec} (h : Motion (shear 0) (fun _ => 1) x v) (t s : ℝ) :
+              pitchSpeed 0 x v t = pitchSpeed 0 x v s := by simpa using shear_invariant h t s
+          EOF
+          lake env lean -DwarningAsError=true /tmp/StreamingTest.lean | tee /tmp/audit.log
+          python3 - <<'PY'
+          import re
+          rows = re.findall(r"'([^']+)' (?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)", open('/tmp/audit.log').read())
+          assert len(rows) == 3, rows
+          for name, ax in rows:
+              assert set(filter(None, map(str.strip, ax.split(',')))) <= {'propext','Quot.sound','Classical.choice'}, (name, ax)
+          PY
+      - name: Replay module independently
+        run: lake env leanchecker --verbose PhyslibAlpha.Plasma.MagneticShear
+      - name: Alpha style and module documentation
+        run: |
+          ./scripts/lint/required/alpha/alphaPythonLinters.sh
+          lake exe module_doc_lint
