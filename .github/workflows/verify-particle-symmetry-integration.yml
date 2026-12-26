@@ -1,0 +1,133 @@
+name: Integrated charged-particle audit
+on:
+  push:
+    branches: ['verify/particle-symmetry-integration']
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      LAKE_CACHE_DIR: .lake/cache
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+          ref: ${{ github.sha }}
+      - name: Verify source revision and install elan
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = ${{ github.sha }}
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Fetch the Mathlib cache
+        run: lake exe cache get
+      - name: Restore public Physlib artifacts
+        env:
+          LAKE_CONFIG: ${{ github.workspace }}/lake-cache.toml
+        run: |
+          scope="physlib-master/$(tr '/:' '--' < lean-toolchain | tr -d '[:space:]')"
+          lake cache get --scope="$scope/physlib" || echo "Building dependencies locally"
+          rm -rf "$LAKE_CACHE_DIR/revisions/Physlib"
+          lake cache get --scope="$scope/alpha" || echo "Building Alpha locally"
+      - name: Compile with warnings as errors
+        run: |
+          set -euo pipefail
+          if grep -nE '\b(sorry|admit|native_decide|axiom)\b' PhyslibAlpha/ClassicalMechanics/ChargedParticle/ScrewMomentum.lean PhyslibAlpha/ClassicalMechanics/ChargedParticle/ScrewAdmissible.lean PhyslibAlpha/ClassicalMechanics/ChargedParticle/ScrewDefect.lean; then exit 1; fi
+          lake build PhyslibAlpha.ClassicalMechanics.ChargedParticle.ScrewMomentum PhyslibAlpha.ClassicalMechanics.ChargedParticle.ScrewAdmissible PhyslibAlpha.ClassicalMechanics.ChargedParticle.ScrewDefect
+      - name: Audit public lemmas and test boundary cases
+        run: |
+          set -euo pipefail
+          cat > /tmp/StreamingTest.lean <<'EOF'
+          import PhyslibAlpha.ClassicalMechanics.ChargedParticle.ScrewMomentum
+          import PhyslibAlpha.ClassicalMechanics.ChargedParticle.ScrewAdmissible
+          import PhyslibAlpha.ClassicalMechanics.ChargedParticle.ScrewDefect
+          import Mathlib.Tactic.NormNum
+          #print axioms ClassicalMechanics.ChargedParticle.deriv_screwField
+          #print axioms ClassicalMechanics.ChargedParticle.IsSolution.deriv_screwMomentum
+          #print axioms ClassicalMechanics.ChargedParticle.IsSolution.screwMomentum_conserved
+          #print axioms ClassicalMechanics.ChargedParticle.exists_velocity_iff_screwAdmissible
+          #print axioms ClassicalMechanics.ChargedParticle.IsSolution.lt_of_not_screwAdmissible
+          #print axioms ClassicalMechanics.ChargedParticle.IsSolution.screwMomentum_sub_le
+          #print axioms ClassicalMechanics.ChargedParticle.IsSolution.flux_gap_le
+          section
+          open ClassicalMechanics ClassicalMechanics.ChargedParticle Time Space InnerProductSpace Matrix
+          example (o y : Space) (a : EuclideanSpace ℝ (Fin 3)) : screwField o 0 a y = a := by
+            ext i
+            fin_cases i <;> simp [screwField]
+          example (o : Space) (ω : EuclideanSpace ℝ (Fin 3)) : screwField o ω 0 o = 0 := by
+            ext i
+            fin_cases i <;> simp [screwField, cross_apply]
+          end
+          section
+          open ClassicalMechanics ClassicalMechanics.ChargedParticle Time Space InnerProductSpace Matrix
+          example (S : ChargedParticle) (o : Space) (ω : EuclideanSpace ℝ (Fin 3)) (φ ψ : Space → ℝ)
+              (P H : ℝ) :
+              (∃ v, S.screwMomentum o ω 0 ψ o v = P ∧ S.energy φ o v ≤ H) ↔
+                S.potentialEnergy φ o ≤ H ∧ P = S.charge * ψ o := by
+            rw [exists_velocity_iff_screwAdmissible, ScrewAdmissible]
+            have hz : screwField o ω 0 o = 0 := by
+              ext i
+              fin_cases i <;> simp [screwField, cross_apply]
+            rw [hz, norm_zero, zero_pow (by decide : 2 ≠ 0), mul_zero]
+            apply and_congr_right
+            intro _
+            constructor
+            · intro h
+              exact sub_eq_zero.mp (sq_eq_zero_iff.mp (le_antisymm h (sq_nonneg _)))
+            · rintro rfl
+              simp
+          example (S : ChargedParticle) (o y : Space) (ω a : EuclideanSpace ℝ (Fin 3)) (φ ψ : Space → ℝ) :
+              S.ScrewAdmissible o ω a φ ψ (S.charge * ψ y) (S.potentialEnergy φ y) y := by
+            simp [ScrewAdmissible]
+          end
+          section
+          open ClassicalMechanics ClassicalMechanics.ChargedParticle Time Space Electromagnetism Set
+          example {S : ChargedParticle} {B : MagneticField} {x : Time → Space}
+              {ψ : Space → ℝ} {o : Space} {ω a : EuclideanSpace ℝ (Fin 3)} {s t : Time}
+              (h : S.IsSolution 0 B x)
+              (hψ : ∀ u, toRealCLE u ∈ uIcc (toRealCLE s) (toRealCLE t) → DifferentiableAt ℝ ψ (x u))
+              (hd : ∀ u, toRealCLE u ∈ uIcc (toRealCLE s) (toRealCLE t) →
+                ‖screwDefect o ω a ψ B u (x u)‖ ≤ 0) :
+              S.screwMomentum o ω a ψ (x t) (∂ₜᵥ x t) = S.screwMomentum o ω a ψ (x s) (∂ₜᵥ x s) := by
+            have he := h.screwMomentum_sub_le hψ hd
+            rw [zero_mul, mul_zero, zero_mul] at he
+            exact sub_eq_zero.mp (abs_eq_zero.mp (le_antisymm he (abs_nonneg _)))
+          end
+          EOF
+          lake env lean -DwarningAsError=true /tmp/StreamingTest.lean | tee /tmp/audit.log
+          python3 - <<'PY'
+          import re
+          rows = re.findall(r"'([^']+)' (?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)", open('/tmp/audit.log').read())
+          assert len(rows) == 7, rows
+          for name, ax in rows:
+              assert set(filter(None, map(str.strip, ax.split(',')))) <= {'propext','Quot.sound','Classical.choice'}, (name, ax)
+          PY
+      - name: Replay module independently
+        run: |
+          lake env leanchecker --verbose PhyslibAlpha.ClassicalMechanics.ChargedParticle.ScrewMomentum
+          lake env leanchecker --verbose PhyslibAlpha.ClassicalMechanics.ChargedParticle.ScrewAdmissible
+          lake env leanchecker --verbose PhyslibAlpha.ClassicalMechanics.ChargedParticle.ScrewDefect
+      - name: Alpha style and module documentation
+        run: |
+          ./scripts/lint/required/alpha/alphaPythonLinters.sh
+          lake exe module_doc_lint
+
+      - name: Build upstream libraries with this extension
+        run: |
+          lake build -KCI --iofail
+          lake build -KCI --iofail PhyslibAlpha
+      - name: Run repository import and declaration checks
+        run: |
+          lake exe runPhyslibAlphaLinters
+          lake exe theorem_lint PhyslibAlpha
+          lake exe pseudo_lint PhyslibAlpha
+          lake exe check_file_imports
+          lake exe check_dup_tags
+          lake exe forMathlib_lint
+          lake exe noAlphaImports
+          lake exe alphaFileImports
+          lake exe auxillary_script_test
+          ./scripts/lint/required/lint-style.sh
