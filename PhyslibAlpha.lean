@@ -892,6 +892,7 @@ public import PhyslibAlpha.Relativity.Fermions.Weyl.Tensorial
 public import PhyslibAlpha.Relativity.Fermions.Weyl.Unit
 public import PhyslibAlpha.Relativity.General.Bondi.AngularMemory
 public import PhyslibAlpha.Relativity.General.Bondi.Memory
+public import PhyslibAlpha.Relativity.General.Bondi.Stability
 public import PhyslibAlpha.Relativity.General.CoordinateMetric.Basic
 public import PhyslibAlpha.Relativity.General.CoordinateMetric.Christoffel
 public import PhyslibAlpha.Relativity.General.CoordinateMetric.CovariantRiemann
