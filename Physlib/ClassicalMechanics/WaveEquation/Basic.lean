@@ -5,6 +5,7 @@ Authors: Zhi Kai Pong
 -/
 module
 
+public import Mathlib.Analysis.SpecialFunctions.SmoothTransition
 public import Physlib.SpaceAndTime.Space.CrossProduct
 public import Physlib.SpaceAndTime.Space.Derivatives.Laplacian
 /-!
@@ -36,6 +37,7 @@ By a plne wave we mean a function of the form `f(t, x) = f₀(⟪x, s⟫_ℝ - c
   - B.5. Laplacian of plane waves
   - B.6. Plane waves satisfy the wave equation
   - B.7. Reconstruction from a moving detector
+  - B.8. Finite observation windows
 - C. Old lemmas used throughout files
 
 ## iv. References
@@ -338,6 +340,43 @@ lemma planeWave_detector_injective_iff {d} (c : ℝ) (s : Direction d) (x v : Sp
     rw [← planeWave_detector_recover f c s x v h u,
       ← planeWave_detector_recover g c s x v h u]
     exact congrFun he _
+
+/-!
+
+### B.8. Finite observation windows
+
+A smooth vector wave can remain invisible at a fixed detector throughout
+the entire past and become nonzero later. This concerns the wave equation
+without additional electromagnetic constraints.
+
+-/
+
+open ContDiff
+
+/-- No bounded observation window at one point suffices for global recovery of
+arbitrary smooth plane waves. The signal can first appear after the window. -/
+lemma planeWave_delayed_signal {d} (s : Direction d) {c : ℝ} (hc : 0 < c)
+    (x : Space d) (T : ℝ) {a : EuclideanSpace ℝ (Fin d)} (ha : a ≠ 0) :
+    ∃ f : ℝ → EuclideanSpace ℝ (Fin d), ContDiff ℝ ∞ f ∧
+      (∀ t y, WaveEquation (planeWave f c s) t y c) ∧
+      (∀ t : Time, t.val ≤ T → planeWave f c s t x = 0) ∧
+      planeWave f c s ⟨T + 1 / c⟩ x ≠ 0 := by
+  let u := ⟪x, s.unit⟫_ℝ - c * T
+  let f := fun z : ℝ => Real.smoothTransition (u - z) • a
+  have hf : ContDiff ℝ ∞ f :=
+    (Real.smoothTransition.contDiff.comp (contDiff_const.sub contDiff_id)).smul contDiff_const
+  refine ⟨f, hf, planeWave_waveEquation c s f (hf.of_le ENat.LEInfty.out), ?_, ?_⟩
+  · intro t ht
+    have h : u - (⟪x, s.unit⟫_ℝ - c * t.val) ≤ 0 :=
+      sub_nonpos.mpr (sub_le_sub_left (mul_le_mul_of_nonneg_left ht hc.le) _)
+    exact (congrArg (fun r : ℝ => r • a) (Real.smoothTransition.zero_of_nonpos h)).trans
+      (zero_smul ℝ a)
+  · have h : u - (⟪x, s.unit⟫_ℝ - c * (T + 1 / c)) = 1 := by
+      unfold u
+      rw [mul_add, mul_div_cancel₀ _ hc.ne']
+      ring
+    change Real.smoothTransition (u - (⟪x, s.unit⟫_ℝ - c * (T + 1 / c))) • a ≠ 0
+    rwa [h, Real.smoothTransition.one, one_smul]
 
 /-!
 
