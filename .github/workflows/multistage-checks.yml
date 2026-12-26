@@ -1,7 +1,7 @@
 name: Multistage direct conversion
 on:
   pull_request:
-    branches: ['research/mirror-collector', 'research/multistage-voltage', 'research/multistage-loss']
+    branches: ['research/mirror-collector', 'research/multistage-voltage', 'research/multistage-loss', 'research/multistage-output']
 permissions:
   contents: read
 jobs:
@@ -25,7 +25,7 @@ jobs:
           export PATH="$HOME/.elan/bin:$PATH"
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
           lean --version
-          lake exe cache get Mathlib.Basic.Real.Basic Mathlib.Algebra.BigOperators.Ring.Finset Mathlib.Algebra.Order.BigOperators.Group.Finset Mathlib.Data.Finset.Max Mathlib.Data.Finset.Powerset Mathlib.Tactic.NormNum Mathlib.Tactic.Linarith Mathlib.Tactic.Ring Mathlib.Topology.Algebra.Ring.Real Mathlib.Topology.Order.IntermediateValue
+          lake exe cache get Mathlib.Basic.Real.Basic Mathlib.Algebra.BigOperators.Ring.Finset Mathlib.Algebra.Order.BigOperators.Group.Finset Mathlib.Data.Finset.Max Mathlib.Data.Finset.Powerset Mathlib.Data.Fintype.Pi Mathlib.Tactic.NormNum Mathlib.Tactic.Linarith Mathlib.Tactic.Ring Mathlib.Topology.Algebra.Ring.Real Mathlib.Topology.Order.IntermediateValue
       - name: Build, replay, lint and audit
         run: |
           set -euo pipefail
@@ -35,7 +35,7 @@ jobs:
           python3 scripts/lint/required/alpha/noAlphaImports.py
           scripts/lint/required/alpha/alphaPythonLinters.sh
           git diff --exit-code
-          for mod in Multistage RecoveryLoss; do
+          for mod in Multistage RecoveryLoss CollectorOutput; do
             src="$dir/$mod.lean"
             if grep -nE '\b(sorry|admit|axiom|native_decide)\b' "$src"; then exit 1; fi
             lake build "$ns.$mod"
@@ -48,7 +48,7 @@ jobs:
           python3 - <<'PY'
           import re
           rows = re.findall(r"'([^']+)' depends on axioms:\s*\[([^\]]*)\]", open("/tmp/axioms.log").read())
-          assert len({name for name, _ in rows}) == 25, rows
+          assert len({name for name, _ in rows}) == 30, rows
           for name, axioms in rows:
               assert set(map(str.strip, axioms.split(','))) <= {'propext', 'Classical.choice', 'Quot.sound'}, name
           print('Audited',len(rows),'declarations.')
@@ -91,5 +91,30 @@ jobs:
             have h : (Finset.univ : Finset Bool) = {true, false} := by decide
             norm_num [activeLevels, h, I, Finset.filter_insert, Finset.filter_singleton]
           example : (activeLevels U (fun _ => 0)).card = 0 := by simp [activeLevels]
+          LEAN
+          lake env lean -DwarningAsError=true /tmp/Check.lean
+          cat >/tmp/Check.lean <<'LEAN'
+          import PhyslibAlpha.ClassicalMechanics.ChargedParticle.CollectorOutput
+          import Mathlib.Tactic.NormNum
+          open ClassicalMechanics.DirectConverter
+          noncomputable def U (i : Bool) : ℝ := if i then 5 else 2
+          noncomputable def I (i : Bool) : ℝ := if i then 1 else 3
+          example : ∃ y : ℝ, 0 < y ∧ y < 1 ∧
+              strictPower U I (({2, 5} : Finset ℝ).image (y * ·)) = 10 := by
+            apply scale_to_target
+            · intro i
+              cases i <;> norm_num [I]
+            · norm_num
+            · norm_num [layoutPower, U, I, bias, Finset.filter_insert, Finset.filter_singleton, max_def]
+          example : ¬ ∃ s : Finset ℝ, s.card ≤ 2 ∧ strictPower U I s = 11 := by
+            have hI : ∀ i, 0 ≤ I i := by intro i; cases i <;> norm_num [I]
+            obtain ⟨t, _, he⟩ := capacity_attained U I 2
+            have hle := he.trans_le (layout_le_incident U I
+              (by intro i; cases i <;> norm_num [U]) hI t)
+            have h : capacity U I 2 ≤ 11 := by
+              refine hle.trans ?_
+              norm_num [U, I]
+            rw [strictPower_eq_iff U I hI]
+            simp [not_lt.mpr h]
           LEAN
           lake env lean -DwarningAsError=true /tmp/Check.lean
