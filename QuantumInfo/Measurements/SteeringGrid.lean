@@ -136,6 +136,6 @@ lemma grid_bracket (hn : 0 < n) (hK : 0 ≤ K) (hw : WidthBound A B C K)
   obtain ⟨hs, hv⟩ := cuts_simplex hw ⟨hp, hu'⟩ (grid_cube hn u) hu
   unfold gridBest
   apply Finset.le_sup'_of_le _ (Finset.mem_univ u)
-  rwa [gridScore, if_pos hs]
+  rwa [gridScore, ite_eq_left hs]
 
 end Steering

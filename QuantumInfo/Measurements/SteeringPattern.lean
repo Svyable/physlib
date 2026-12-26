@@ -75,7 +75,7 @@ lemma selected_count {e : Bool} {q : ℝ}
     (hh : ∀ i j k : Bool, selectedSigns e (i, j, k) →
       ∃ l : I, Hits (q * spin i) (q * spin j) (q * spin k) (r l) (s l) (t l)) :
     (if e then 7 else 6) ≤ Fintype.card I := by
-  letI : DecidablePred (selectedSigns e) := fun j => by unfold selectedSigns; infer_instance
+  let : DecidablePred (selectedSigns e) := fun j => by unfold selectedSigns; infer_instance
   let J := {j : Bool × Bool × Bool // selectedSigns e j}
   have hit (j : J) : ∃ l : I, Hits (q * spin j.val.1) (q * spin j.val.2.1)
       (q * spin j.val.2.2) (r l) (s l) (t l) := hh _ _ _ j.property

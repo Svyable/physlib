@@ -97,6 +97,7 @@ public import QuantumInfo.Measurements.SteeringCube
 public import QuantumInfo.Measurements.SteeringCuts
 public import QuantumInfo.Measurements.SteeringDisk
 public import QuantumInfo.Measurements.SteeringEnsemble
+public import QuantumInfo.Measurements.SteeringExclusions
 public import QuantumInfo.Measurements.SteeringGrid
 public import QuantumInfo.Measurements.SteeringInterior
 public import QuantumInfo.Measurements.SteeringLabels
@@ -109,11 +110,13 @@ public import QuantumInfo.Measurements.SteeringNoiseCertificate
 public import QuantumInfo.Measurements.SteeringNoiseRange
 public import QuantumInfo.Measurements.SteeringNoiseWitness
 public import QuantumInfo.Measurements.SteeringPattern
+public import QuantumInfo.Measurements.SteeringPatternBound
 public import QuantumInfo.Measurements.SteeringPerturbation
 public import QuantumInfo.Measurements.SteeringPrecision
 public import QuantumInfo.Measurements.SteeringResponses
 public import QuantumInfo.Measurements.SteeringRigidity
 public import QuantumInfo.Measurements.SteeringRobustSigns
+public import QuantumInfo.Measurements.SteeringSeparator
 public import QuantumInfo.Measurements.SteeringSeven
 public import QuantumInfo.Measurements.SteeringSupport
 public import QuantumInfo.Measurements.SteeringTetrahedron
