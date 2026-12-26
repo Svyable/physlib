@@ -1127,7 +1127,8 @@ private lemma gap_count (g : Fin 5 → Fin 5 → ℝ)
   rw [Finset.sum_comm]
   have h (x : Fin 5) : (Finset.univ.filter fun i => 0 < g i x).card ≤ 1 := by
     rw [Finset.card_le_one_iff]
-    exact fun i hi j hj => hd x i j (Finset.mem_filter.mp hi).2 (Finset.mem_filter.mp hj).2
+    intro i hi j hj
+    exact hd x i j (Finset.mem_filter.mp hi).2 (Finset.mem_filter.mp hj).2
   simpa using Finset.sum_le_sum (s := Finset.univ) fun x _ => h x
 
 private lemma every_front_late {p : Fin 5 → Space}
@@ -1227,7 +1228,8 @@ lemma five_front_detection {F : FreeSpace} (p : Fin 5 → Space)
   have hi := five_wave_injective (Set.mem_range_self 0) h w hw t y hy
   choose m hm using fun j => four_fronts w a hf hi (p j) (hw _ (Set.mem_range_self j))
   let L (i : Fin 5) : Space →ₗ[ℝ] ℝ := (innerSL ℝ (w i).dir.unit).toLinearMap
-  have hl (i) (x : Space) : L i x = ⟪x, (w i).dir.unit⟫_ℝ := real_inner_comm _ _
+  have hl (i) (x : Space) : L i x = ⟪x, (w i).dir.unit⟫_ℝ :=
+    real_inner_comm x (w i).dir.unit
   have inj : Function.Injective L := by
     intro i j hij
     apply hi
