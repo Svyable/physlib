@@ -21,23 +21,38 @@ jobs:
         run: |
           set -euo pipefail
           lake exe cache get
-          if grep -nE '\b(sorry|admit|native_decide)\b|^[[:space:]]*axiom ' PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/EntropyExtremizers.lean PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/RationalFrames.lean PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/EntropyTests.lean PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/PopulationReduction.lean PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/EntropyObstruction.lean PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/SplitEntropy.lean; then exit 1; fi
-          lake build PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.EntropyExtremizers PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.RationalFrames PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.EntropyTests PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.PopulationReduction PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.EntropyObstruction PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.SplitEntropy
+          if grep -nE '\b(sorry|admit|native_decide)\b|^[[:space:]]*axiom ' PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/EntropyExtremizers.lean PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/RationalFrames.lean PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/EntropyTests.lean PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/PopulationReduction.lean PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/EntropyObstruction.lean PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/SplitEntropy.lean PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/RationalEntropy.lean PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/ExactEntropyTest.lean; then exit 1; fi
+          lake build PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.EntropyExtremizers PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.RationalFrames PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.EntropyTests PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.PopulationReduction PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.EntropyObstruction PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.SplitEntropy PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.RationalEntropy PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ExactEntropyTest
           lake env lean -DwarningAsError=true PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/EntropyExtremizers.lean
           lake env lean -DwarningAsError=true PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/RationalFrames.lean
           lake env lean -DwarningAsError=true PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/EntropyTests.lean
           lake env lean -DwarningAsError=true PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/PopulationReduction.lean
           lake env lean -DwarningAsError=true PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/EntropyObstruction.lean
           lake env lean -DwarningAsError=true PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/SplitEntropy.lean
+          lake env lean -DwarningAsError=true PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/RationalEntropy.lean
+          lake env lean -DwarningAsError=true PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/ExactEntropyTest.lean
           cat > /tmp/Enumeration.lean <<'LEAN'
-          import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.EntropyTests
+          import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ExactEntropyTest
           open QuantumRelaxation.Grid
           #eval (tests (Fin 2) 0).card
           #eval (gates (Fin 2) 1).card
           #eval (tests (Fin 1) 1).card
+          def q2 (_ : Fin 2) : ℚ := 1/2
+          def r2 (i j : Fin 2) : ℚ := if i = j then 0 else 1
+          def pop (i : Fin 2) : ℚ := if i = 0 then 3 else 1
+          def mix : Code (Fin 2) := ([(fun _ => (1,0),1)],pop)
+          #eval overlap mix 0 0
+          #eval passes q2 r2 3 ([],pop)
+          #eval passes q2 r2 3 mix
+          #eval passes q2 r2 2 mix
+          #eval level q2 r2 2 0
+          def q7 (_ : Fin 7) : ℚ := 1/7
+          def p7 : Code (Fin 7) := ([], fun i => if i = 0 then 8 else 1)
+          #eval passes q7 (fun _ => q7) (9/5) p7
+          #eval passes q7 (fun _ => q7) 2 p7
           LEAN
           lake env lean /tmp/Enumeration.lean | tee enumeration.log
-          test "$(cat enumeration.log)" = "$(printf '3\n3125\n630')"
+          test "$(cat enumeration.log)" = "$(printf '3\n3125\n630\n1 / 2\ntrue\nfalse\ntrue\ntrue\ntrue\nfalse')"
           cat > /tmp/Audit.lean <<'LEAN'
           import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.EntropyExtremizers
           import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.RationalFrames
@@ -45,6 +60,8 @@ jobs:
           import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.PopulationReduction
           import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.EntropyObstruction
           import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.SplitEntropy
+          import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.RationalEntropy
+          import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ExactEntropyTest
           #print axioms QuantumRelaxation.spectral_subsequence
           #print axioms QuantumRelaxation.entropy_limit
           #print axioms QuantumRelaxation.faithful_limit
@@ -76,15 +93,21 @@ jobs:
           #print axioms QuantumRelaxation.split_restrict
           #print axioms QuantumRelaxation.split_exact
           #print axioms QuantumRelaxation.two_groups
+          #print axioms QuantumRelaxation.Grid.column_correct
+          #print axioms QuantumRelaxation.Grid.overlap_correct
+          #print axioms QuantumRelaxation.Grid.probability_correct
+          #print axioms QuantumRelaxation.Grid.certificate_iff
+          #print axioms QuantumRelaxation.Grid.passes_iff
+          #print axioms QuantumRelaxation.Grid.all_levels_iff
           LEAN
           lake env lean /tmp/Audit.lean | tee audit.log
           python3 - <<'PY'
           import re
           rows = re.findall(r"depends on axioms:\s*\[([^\]]*)\]", open("audit.log").read())
-          assert len(rows) == 31, rows
+          assert len(rows) == 37, rows
           for row in rows:
               assert set(map(str.strip, row.split(","))) <= {"propext", "Classical.choice", "Quot.sound"}
           PY
-          for mod in PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.EntropyExtremizers PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.RationalFrames PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.EntropyTests PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.PopulationReduction PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.EntropyObstruction PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.SplitEntropy; do
+          for mod in PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.EntropyExtremizers PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.RationalFrames PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.EntropyTests PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.PopulationReduction PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.EntropyObstruction PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.SplitEntropy PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.RationalEntropy PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ExactEntropyTest; do
             lake env leanchecker --verbose "$mod"
           done

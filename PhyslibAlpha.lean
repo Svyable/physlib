@@ -588,6 +588,7 @@ public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.Automorphis
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.EntropyExtremizers
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.EntropyObstruction
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.EntropyTests
+public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ExactEntropyTest
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.Hamiltonian
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.LindbladEntropy
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.LindbladEvolution
@@ -600,6 +601,7 @@ public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.OptimalEntr
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.PopulationReduction
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.QuantumEntropy
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.QubitEntropy
+public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.RationalEntropy
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.RationalFrames
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.SharpEntropy
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.SplitEntropy
