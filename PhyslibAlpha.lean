@@ -175,6 +175,7 @@ public import PhyslibAlpha.ClassicalMechanics.ChargedParticle.LawsonBenchmark
 public import PhyslibAlpha.ClassicalMechanics.ChargedParticle.LawsonDesign
 public import PhyslibAlpha.ClassicalMechanics.ChargedParticle.LorentzForce
 public import PhyslibAlpha.ClassicalMechanics.ChargedParticle.MagneticMirror
+public import PhyslibAlpha.ClassicalMechanics.ChargedParticle.MaxwellianLawson
 public import PhyslibAlpha.ClassicalMechanics.ChargedParticle.MaxwellianRate
 public import PhyslibAlpha.ClassicalMechanics.ChargedParticle.MirrorConverter
 public import PhyslibAlpha.ClassicalMechanics.ChargedParticle.Momentum
