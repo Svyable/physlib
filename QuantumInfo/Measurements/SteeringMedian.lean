@@ -12,7 +12,7 @@ import Mathlib.Tactic.Module
 /-!
 # A geometric median for qubit steering
 
-Four signed observables admit a minimizing translation with balanced unit directions.
+A minimizing translation balances the unit directions of the four signed observables.
 
 ## i. Overview
 
