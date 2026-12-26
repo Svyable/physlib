@@ -107,7 +107,7 @@ lemma eventually_valid :
   obtain ⟨z,hz,_⟩ := trial_box e hq hd x
   obtain ⟨w,hw,_⟩ := corner_below e q δ hz
   let S := (corners_finite e q δ).toFinset
-  let T : CostTable ι := ⟨S,⟨w,Set.Finite.mem_toFinset.mpr hw⟩⟩
+  let T : CostTable ι := ⟨S,⟨w,(corners_finite e q δ).mem_toFinset.mpr hw⟩⟩
   have he : (T.rows : Set (Cell ι)) = corners e q δ := by simp [T,S]
   have hh : ∀ᶠ n in atTop, searchTable q δ n = some T := by
     filter_upwards [frontier_exact e hq hd] with n hf
