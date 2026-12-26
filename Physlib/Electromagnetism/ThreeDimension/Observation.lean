@@ -79,22 +79,25 @@ lemma polarized_vacuum (F : FreeSpace) (s : Direction) (a b : V)
   have hdiv (v : V) (hv : ∑ i, s.unit i * v i = 0) :
       (∇ ⬝ planeWave (fun z => f z • v) F.c s t) x = 0 := by
     unfold Space.div
-    simp only [planeWave_apply_space_deriv (hd v), Pi.smul_apply, smul_eq_mul,
+    simp only [planeWave_apply_space_deriv (hd v)]
+    simp only [Pi.smul_apply, smul_eq_mul,
       planeWave_eq, profile_deriv hf, PiLp.smul_apply]
-    simp_rw [mul_left_comm (s.unit _) (deriv f _)]
-    rw [← Finset.mul_sum, hv, mul_zero]
+    trans deriv f (⟪x, s.unit⟫_ℝ - F.c.1 * t.val) * ∑ i, s.unit i * v i
+    · rw [Finset.mul_sum]
+      exact Finset.sum_congr rfl fun i _ => mul_left_comm _ _ _
+    · rw [hv, mul_zero]
   refine ⟨hdiv a ha, hdiv b hb, ?_, ?_⟩
   · apply PiLp.ext
     intro i
     rw [planeWave_time_deriv (hd a)]
-    simp only [Space.curl, PiLp.toLp_apply, planeWave_apply_space_deriv (hd b),
-      Pi.smul_apply, planeWave_eq, profile_deriv hf, PiLp.smul_apply, smul_eq_mul]
+    simp only [Space.curl, PiLp.toLp_apply, planeWave_apply_space_deriv (hd b)]
+    simp only [Pi.smul_apply, planeWave_eq, profile_deriv hf, PiLp.smul_apply, smul_eq_mul]
     linear_combination deriv f (⟪x, s.unit⟫_ℝ - F.c.1 * t.val) * hB i
   · apply PiLp.ext
     intro i
     rw [planeWave_time_deriv (hd b)]
-    simp only [Space.curl, PiLp.toLp_apply, planeWave_apply_space_deriv (hd a),
-      Pi.smul_apply, planeWave_eq, profile_deriv hf, PiLp.smul_apply, PiLp.neg_apply,
+    simp only [Space.curl, PiLp.toLp_apply, planeWave_apply_space_deriv (hd a)]
+    simp only [Pi.smul_apply, planeWave_eq, profile_deriv hf, PiLp.smul_apply, PiLp.neg_apply,
       smul_eq_mul]
     linear_combination deriv f (⟪x, s.unit⟫_ℝ - F.c.1 * t.val) * hE i
 
@@ -123,8 +126,8 @@ lemma delayed_vacuum_wave (F : FreeSpace) (x : Space) (T : ℝ) :
   refine ⟨s, fun z => f z • a, fun z => f z • b, hf.smul contDiff_const,
     hf.smul contDiff_const, ?_, ?_, ?_⟩
   · refine polarized_vacuum F s a b ?_ ?_ ?_ ?_ (hf.differentiable (by simp))
-    · simp [s, a, Fin.sum_univ_succ, Space.basis_apply]
-    · simp [s, b, Fin.sum_univ_succ, Space.basis_apply]
+    · simp [s, a, Space.basis_apply]
+    · simp [s, b, Space.basis_apply]
     · intro i
       fin_cases i <;> norm_num [s, a, b, Space.basis_apply, neg_mul, hc]
     · intro i
@@ -275,9 +278,8 @@ lemma invisible_four (F : FreeSpace) :
       fin_cases k <;> fin_cases i <;> norm_num [s, a, b, x, y, z, axisDirection,
         reverseDirection, Space.basis_apply]
   · intro t
-    simp [wave, planeWave, a, b, Fin.sum_univ_succ, smul_neg] <;> abel
+    simp [wave, planeWave, a, b, Fin.sum_univ_succ, smul_neg]
   · norm_num [wave, planeWave, s, a, z, axisDirection, reverseDirection,
       inner_neg_right, Fin.sum_univ_succ, Space.basis_apply]
-    all_goals have := F.c.pos; linarith
 
 end Electromagnetism.ThreeDimension
