@@ -119,7 +119,9 @@ lemma peak_le_height {s q E : ℝ} (hs : 0 ≤ s) (hq : 0 < q) (p : ℕ) (he : 0
 lemma peak_integrand (s q : ℝ) (p : ℕ) (T E : ℝ) :
     peakSection s q p E * E * exp (-(1 / T * E)) =
       s * (exp 1 / q) ^ p * (E ^ (p + 1) * exp (-((1 / T + p / q) * E))) := by
-  rw [peakSection, mul_pow, ← exp_nat_mul, div_pow, div_pow, ← exp_nat_mul, pow_succ]
+  have hp (x : ℝ) : exp x ^ p = exp (p * x) := by
+    rw [← exp_log (pow_pos (exp_pos x) p), log_pow, log_exp]
+  rw [peakSection, mul_pow, hp, div_pow, div_pow, hp, pow_succ]
   rw [show -((1 / T + p / q) * E) = p * (1 - E / q) + -(1 / T * E) - p * 1 by ring,
     exp_sub, exp_add]
   field_simp
