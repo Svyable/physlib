@@ -94,6 +94,7 @@ public import QuantumInfo.Measurements.SteeringCorners
 public import QuantumInfo.Measurements.SteeringCube
 public import QuantumInfo.Measurements.SteeringDisk
 public import QuantumInfo.Measurements.SteeringEnsemble
+public import QuantumInfo.Measurements.SteeringInterior
 public import QuantumInfo.Measurements.SteeringLabels
 public import QuantumInfo.Measurements.SteeringLengths
 public import QuantumInfo.Measurements.SteeringLift
