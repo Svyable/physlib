@@ -50,11 +50,11 @@ variable {A D X : Type*} [Fintype A] [Fintype D] [DecidableEq A] [DecidableEq D]
 
 /-- Extend a right inverse on the range to a linear map on the whole space. -/
 lemma exists_section (R : Matrix D D ℂ) : ∃ H : Matrix D D ℂ, R * H * R = R := by
-  let f := Matrix.toLin' R
+  let f := Matrix.mulVecLin R
   obtain ⟨g, hg⟩ := f.rangeRestrict.exists_rightInverse_of_surjective f.range_rangeRestrict
   obtain ⟨k, hk⟩ := g.exists_extend
-  refine ⟨LinearMap.toMatrix' k, Matrix.toLin'.injective ?_⟩
-  rw [Matrix.toLin'_mul, Matrix.toLin'_mul, Matrix.toLin'_toMatrix']
+  refine ⟨LinearMap.toMatrix' k, Matrix.mulVecLin_injective ?_⟩
+  rw [Matrix.mulVecLin_mul, Matrix.mulVecLin_mul, LinearMap.mulVecLin_toMatrix']
   apply LinearMap.ext
   intro x
   change f (k (f.range.subtype (f.rangeRestrict x))) = f x

@@ -77,6 +77,7 @@ public import QuantumInfo.ForMathlib.ULift
 public import QuantumInfo.ForMathlib.Unitary
 public import QuantumInfo.Measurements.ConditionalState
 public import QuantumInfo.Measurements.HeraldedChannel
+public import QuantumInfo.Measurements.HiddenStateWitness
 public import QuantumInfo.Measurements.NoSignalling
 public import QuantumInfo.Measurements.POVM
 public import QuantumInfo.Measurements.PurificationSteering

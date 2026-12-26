@@ -45,7 +45,7 @@ every requested block, with no invertibility or equal-dimension assumption.
 
 noncomputable section
 
-open scoped Matrix
+open scoped Matrix ComplexOrder
 
 namespace Steering
 
