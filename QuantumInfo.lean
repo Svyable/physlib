@@ -79,9 +79,11 @@ public import QuantumInfo.Measurements.ConditionalState
 public import QuantumInfo.Measurements.HeraldedChannel
 public import QuantumInfo.Measurements.NoSignalling
 public import QuantumInfo.Measurements.POVM
+public import QuantumInfo.Measurements.PurificationSteering
 public import QuantumInfo.Measurements.RemoteCalibration
 public import QuantumInfo.Measurements.Steering
 public import QuantumInfo.Measurements.SteeringEnsemble
+public import QuantumInfo.Measurements.SteeringLift
 public import QuantumInfo.Operators.Unitary
 public import QuantumInfo.ResourceTheory.FreeState
 public import QuantumInfo.ResourceTheory.HypothesisTesting
