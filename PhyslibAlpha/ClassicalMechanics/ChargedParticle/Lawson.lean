@@ -27,6 +27,10 @@ at the density under consideration. Its power is debited before current limitati
 Write W for stored energy per unit density and σ for fusion less radiation and
 escape per density squared. The normalized allowance Q adds the deposited heater
 power available at the electrical ceiling after reserving an export target X.
+Both Q and σ have units of power per density squared. Here Q denotes an
+allowance distinct from the conventional dimensionless fusion gain. W / Q
+has units of density times time.
+
 The exact test for exceeding X is σ ≤ W / (n τ) < Q. The lower confinement
 threshold is open. When σ is positive, the fixed temperature would overheat
 above W / σ in the absence of an extra heat sink. Equality there allows zero heating.

@@ -1,7 +1,7 @@
 name: Multistage direct conversion
 on:
   pull_request:
-    branches: ['research/mirror-collector', 'research/multistage-voltage', 'research/multistage-loss', 'research/multistage-output', 'research/multistage-plant', 'research/space-charge-feedback', 'research/plasma-ignition', 'research/plasma-stability', 'research/sustained-conversion', 'research/plasma-response', 'research/coupled-stability', 'research/plasma-burn-window', 'research/net-export-ceiling', 'research/generalized-lawson']
+    branches: ['research/mirror-collector', 'research/multistage-voltage', 'research/multistage-loss', 'research/multistage-output', 'research/multistage-plant', 'research/space-charge-feedback', 'research/plasma-ignition', 'research/plasma-stability', 'research/sustained-conversion', 'research/plasma-response', 'research/coupled-stability', 'research/plasma-burn-window', 'research/net-export-ceiling', 'research/generalized-lawson', 'research/lawson-current']
 permissions:
   contents: read
 jobs:
@@ -35,7 +35,7 @@ jobs:
           python3 scripts/lint/required/alpha/noAlphaImports.py
           scripts/lint/required/alpha/alphaPythonLinters.sh
           git diff --exit-code
-          for mod in Multistage RecoveryLoss CollectorOutput PlantBalance SpaceCharge IgnitionThreshold OperatingStability SustainedConversion PlasmaResponse CoupledStability BurnWindow ExportCeiling Lawson LawsonDesign; do
+          for mod in Multistage RecoveryLoss CollectorOutput PlantBalance SpaceCharge IgnitionThreshold OperatingStability SustainedConversion PlasmaResponse CoupledStability BurnWindow ExportCeiling Lawson LawsonDesign StableLawson; do
             src="$dir/$mod.lean"
             if grep -nE '\b(sorry|admit|axiom|native_decide)\b' "$src"; then exit 1; fi
             lake build "$ns.$mod"
@@ -48,7 +48,7 @@ jobs:
           python3 - <<'PY'
           import re
           rows = re.findall(r"'([^']+)' depends on axioms:\s*\[([^\]]*)\]", open("/tmp/axioms.log").read())
-          assert len({name for name, _ in rows}) == 105, rows
+          assert len({name for name, _ in rows}) == 110, rows
           for name, axioms in rows:
               assert set(map(str.strip, axioms.split(','))) <= {'propext', 'Classical.choice', 'Quot.sound'}, name
           print('Audited',len(rows),'declarations.')
@@ -457,5 +457,66 @@ jobs:
               (by rw [demoCap]; norm_num [saturationDrive, i]), demoCap]
             norm_num [shortfall, cooling, sample, sqrt_four, bypass, demand, plant, sourceGain, u, i,
               saturationDrive]
+          LEAN
+          lake env lean -DwarningAsError=true /tmp/Check.lean
+          cat >/tmp/Check.lean <<'LEAN'
+          import PhyslibAlpha.ClassicalMechanics.ChargedParticle.StableLawson
+          import Mathlib.Tactic.NormNum
+          import Mathlib.Tactic.Linarith
+          open ClassicalMechanics.DirectConverter
+          noncomputable def sample : Burn := ⟨1, 1, 1, 1, fun t => 15 * min t 1 + t, 1⟩
+          noncomputable def plant : Plant := ⟨0, 1 / 2, 1 / 2, 1 / 8, 3 / 8⟩
+          noncomputable def u (_ : Unit) : ℝ := 4
+          noncomputable def i (_ : Unit) : ℝ := 1
+          lemma demoCap : capacity u i 1 = 4 := by
+            have h := (zero_loss_iff u i 1 (by intro j; norm_num [u])
+              (by intro j; norm_num [i])).mpr (by norm_num [activeLevels, i, u])
+            simpa [u, i] using (sub_eq_zero.mp h).symm
+          lemma stableInterval (τ : ℝ) (ht : 0 < τ) :
+              StableExportsAbove u i plant 1 (densityBurn {sample with confinement := τ} 1)
+                2 4 (1 / 8) 0 ↔ 2 / 3 < τ ∧ τ ≤ 4 := by
+            have hs : Real.sqrt 4 = 2 := by
+              rw [show (4 : ℝ) = 2 ^ 2 by norm_num]
+              exact Real.sqrt_sq (by norm_num)
+            have hl : Real.sqrt (9 / 4) = 3 / 2 := by
+              rw [show (9 / 4 : ℝ) = (3 / 2) ^ 2 by norm_num]
+              exact Real.sqrt_sq (by norm_num)
+            have hu : Real.sqrt 9 = 3 := by
+              rw [show (9 : ℝ) = 3 ^ 2 by norm_num]
+              exact Real.sqrt_sq (by norm_num)
+            have hb : SlopeBand sample.reactivity (9 / 4) 9 1 1 := by
+              intro x hx y hy
+              refine ⟨1, ⟨le_rfl, le_rfl⟩, ?_⟩
+              dsimp [sample]
+              rw [min_eq_right (show 1 ≤ x by linarith [hx.1]),
+                min_eq_right (show 1 ≤ y by linarith [hy.1]), add_sub_add_left_eq_sub, one_mul]
+            constructor
+            · rintro ⟨s, hcard, E, P, hE, hg, hst⟩
+              have h : ExportsAbove u i plant 1 2 4 (densityBurn {sample with confinement := τ} 1)
+                  (1 / 8) 0 := ⟨s, hcard, E, P, hE, hg, hst.1⟩
+              rw [lawson_iff _ _ _ _ _ _ (by intro j; norm_num [i]) (by norm_num) (by norm_num)
+                (by norm_num [sample]) ht (by norm_num [sample]) (by norm_num)] at h
+              norm_num [LawsonBand, lawsonAllowance, burnSurplus, generationLimit, demoCap, sample, hs,
+                recoveryWeight, margin, saturationDrive, bypass, demand, plant, sourceGain, u, i] at h
+              exact h
+            · rintro ⟨hlo, hhi⟩
+              have hinv : 1 / τ < 3 / 2 := (div_lt_iff₀ ht).mpr (by linarith)
+              have hpos : 0 < 1 / τ := div_pos zero_lt_one ht
+              rw [one_div] at hpos hinv
+              rw [stable_lawson_iff (l := 9 / 4) (u := 9) u i plant 1 {sample with confinement := τ}
+                (T := 4) (J := 2) (n := 1) (dt := 1 / 8) (by intro j; norm_num [i])
+                (by norm_num) (by norm_num [sample]) ht (by norm_num) (by norm_num [sample])
+                (by norm_num [plant, sourceGain, u, i]) (by norm_num) (by norm_num [Set.mem_Ioo])
+                (by norm_num [saturationDrive, i]) (by norm_num [sample]) (by norm_num [sample]) hb
+                (by norm_num [electricalSlope, returnSlope, saturationDrive, coolingSlope, densityBurn,
+                      sourceGain, plant, sample, u, i, hu]; linarith)
+                (by norm_num [coolingSlope, densityBurn, sourceGain, sample, u, i, hl]; linarith)]
+              norm_num [LawsonBand, lawsonAllowance, burnSurplus, generationLimit, demoCap, sample, hs,
+                recoveryWeight, margin, saturationDrive, bypass, demand, plant, sourceGain, u, i]
+              exact ⟨hlo, hhi⟩
+          example : StableExportsAbove u i plant 1 (densityBurn {sample with confinement := 4} 1)
+              2 4 (1 / 8) 0 := (stableInterval _ (by norm_num)).mpr (by norm_num)
+          example : ¬ StableExportsAbove u i plant 1 (densityBurn {sample with confinement := 2 / 3} 1)
+              2 4 (1 / 8) 0 := by rw [stableInterval _ (by norm_num)]; norm_num
           LEAN
           lake env lean -DwarningAsError=true /tmp/Check.lean
