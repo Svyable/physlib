@@ -68,12 +68,11 @@ private lemma differentiable_rotation {r : Time → EuclideanSpace ℝ (Fin 3)}
 /-- Only the rotation contributes to the rate of change of the generator along a path. -/
 lemma deriv_screwField (hx : Differentiable ℝ x) (t : Time) :
     ∂ₜ (fun s => screwField o ω a (x s)) t = ω ⨯ₑ₃ (∂ₜᵥ x t) := by
-  have hr := (Space.vsub_differentiable o).comp hx
+  have hr : Differentiable ℝ (fun s => x s -ᵥ o) := (Space.vsub_differentiable o).comp hx
   unfold screwField
-  rw [Time.deriv_add _ _ (differentiable_rotation ω hr t) (differentiableAt_const _),
+  rw [Time.deriv_add _ (fun _ => a) (differentiable_rotation ω hr t) (differentiableAt_const _),
     Time.deriv_const, add_zero, ← Space.time_deriv_cross_commute hr,
-    Time.derivVec_eq_fderiv_vsub x o t]
-  rfl
+    Time.deriv_eq, Time.derivVec_eq_fderiv_vsub x o t]
 
 private lemma magnetic_pairing (v b u : EuclideanSpace ℝ (Fin 3)) :
     ⟪v ⨯ₑ₃ b, u⟫_ℝ = -⟪u ⨯ₑ₃ b, v⟫_ℝ := by
@@ -101,11 +100,12 @@ lemma IsSolution.deriv_screwMomentum (h : S.IsSolution E B x) (t : Time)
       S.charge * (⟪E t (x t), screwField o ω a (x t)⟫_ℝ +
         ⟪∇ ψ (x t) - screwField o ω a (x t) ⨯ₑ₃ B t (x t), ∂ₜᵥ x t⟫_ℝ) := by
   have hp : Differentiable ℝ (fun s => S.momentum (∂ₜᵥ x s)) :=
-    h.differentiable_velocity.const_smul _
+    h.differentiable_velocity.const_smul S.mass
   have hk : Differentiable ℝ (fun s => screwField o ω a (x s)) :=
     (differentiable_rotation ω ((Space.vsub_differentiable o).comp
-      h.differentiable_position)).add_const _
-  have hf := (hψ.comp t (h.differentiable_position t)).const_mul S.charge
+      h.differentiable_position)).add_const a
+  have hf : DifferentiableAt ℝ (fun s => S.potentialEnergy ψ (x s)) t :=
+    (hψ.comp t (h.differentiable_position t)).const_mul S.charge
   change ∂ₜ (fun s => ⟪S.momentum (∂ₜᵥ x s), screwField o ω a (x s)⟫_ℝ +
     S.potentialEnergy ψ (x s)) t = _
   rw [Time.deriv_add _ _ (hp.inner ℝ hk t) hf, Time.deriv_inner (hp t) (hk t),
@@ -124,10 +124,10 @@ lemma IsSolution.screwMomentum_conserved (h : S.IsSolution E B x)
     S.screwMomentum o ω a ψ (x t) (∂ₜᵥ x t) =
       S.screwMomentum o ω a ψ (x u) (∂ₜᵥ x u) := by
   have hp : Differentiable ℝ (fun s => S.momentum (∂ₜᵥ x s)) :=
-    h.differentiable_velocity.const_smul _
+    h.differentiable_velocity.const_smul S.mass
   have hk : Differentiable ℝ (fun s => screwField o ω a (x s)) :=
     (differentiable_rotation ω ((Space.vsub_differentiable o).comp
-      h.differentiable_position)).add_const _
+      h.differentiable_position)).add_const a
   refine Time.eq_of_deriv_eq_zero ((hp.inner ℝ hk).add
     (S.differentiable_potentialEnergy hψ h.differentiable_position)) (fun s => ?_) t u
   change ∂ₜ (fun r => S.screwMomentum o ω a ψ (x r) (∂ₜᵥ x r)) s = 0
