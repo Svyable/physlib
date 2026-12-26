@@ -9,6 +9,7 @@ public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.LinearCombination
 
 /-!
 
@@ -32,7 +33,7 @@ This is a reduced linear model. It does not derive the ordering from Vlasov-Maxw
 
 ## ii. Key results
 
-- `FluidDynamics.MirrorGrowth.streaming` verifies the time and space derivatives.
+- `FluidDynamics.MirrorGrowth.vlasov` verifies the linear drift kinetic equation.
 - `FluidDynamics.MirrorGrowth.growing_iff` gives existence and uniqueness of the rate.
 
 ## iii. Table of contents
@@ -83,6 +84,37 @@ lemma streaming {g : ℝ} (hg : 0 < g) (v t z : ℝ) :
   have hd : 0 < g ^ 2 + v ^ 2 := by positivity
   field_simp
   ring
+
+/-- Equilibrium Maxwellian along the field. The amplitude can depend on moment. -/
+def background (A Q v : ℝ) : ℝ := A * Real.exp (-(v ^ 2) / (2 * Q))
+
+/-- Magnetic perturbation in units of the equilibrium field. -/
+def field (g t z : ℝ) : ℝ := Real.exp (g * t) * Real.cos z
+
+/-- Distribution perturbation at fixed magnetic moment m. -/
+def perturbation (A Q m g v t z : ℝ) : ℝ := m / Q * background A Q v * mode g v t z
+
+/-- The unscaled linear drift kinetic Vlasov equation. Differentiating the
+equilibrium in velocity and the magnetic wave in space produces the mirror force. -/
+lemma vlasov {g Q : ℝ} (hg : 0 < g) (hq : 0 < Q) (A m v t z : ℝ) :
+    deriv (fun s => perturbation A Q m g v s z) t +
+      v * deriv (perturbation A Q m g v t) z -
+      m * deriv (field g t) z * deriv (background A Q) v = 0 := by
+  obtain ⟨a, b, ha, hb, he⟩ := streaming hg v t z
+  have h₁ : HasDerivAt (background A Q) (-(v / Q) * background A Q v) v := by
+    refine (((((hasDerivAt_id' v).mul (hasDerivAt_id' v)).neg.div_const
+      (2 * Q)).exp.const_mul A).congr_deriv ?_).congr_of_eventuallyEq ?_
+    · unfold background
+      simp only [Pi.neg_apply, Pi.mul_apply, sq]
+      field_simp
+      ring
+    · filter_upwards with x
+      simp [background, sq]
+  have h₂ : HasDerivAt (field g t) (Real.exp (g * t) * -Real.sin z) z :=
+    (Real.hasDerivAt_cos z).const_mul _
+  unfold perturbation
+  rw [(ha.const_mul _).deriv, (hb.const_mul _).deriv, h₂.deriv, h₁.deriv]
+  linear_combination (m / Q * background A Q v) * he
 
 /-!
 
@@ -197,5 +229,17 @@ lemma growing_iff (hμ : ∀ᵐ v ∂μ, v ≠ 0) {P Q M : ℝ} (hp : 0 < P) (hq
     (show Continuous F from continuous_const.mul (continuous_response μ hμ)).continuousOn
     (show Q * (M + 2 * P) ∈ Ioo (F n) (F 0) from ⟨hn, h0.symm ▸ h⟩)
   exact ⟨g, ⟨hg.1, he⟩, fun _ hy => hf.injOn hy.1.le hg.1.le (hy.2.trans he.symm)⟩
+
+/-- Existence of a growing wave satisfying pressure balance for all positions and times.
+The distribution associated to each such wave satisfies the kinetic equation by
+`FluidDynamics.MirrorGrowth.vlasov`. -/
+lemma wave_iff (hμ : ∀ᵐ v ∂μ, v ≠ 0) {P Q M : ℝ} (hp : 0 < P) (hq : 0 < Q)
+    (hm : 0 ≤ M) :
+    (∃! g : ℝ, 0 < g ∧ ∀ t z, Q * (M + 2 * P) * field g t z +
+      P ^ 2 * (∫ x : ℝ in Ioi 0, Real.exp (-x) * x ^ 2) *
+        (∫ v, (mode g v t z + mode g (-v) t z) / 2 ∂μ) = 0) ↔
+      Q * (M + 2 * P) < 2 * P ^ 2 := by
+  simp only [field, balance_iff]
+  exact growing_iff μ hμ hp hq hm
 
 end FluidDynamics.MirrorGrowth
