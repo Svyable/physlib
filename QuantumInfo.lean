@@ -77,6 +77,7 @@ public import QuantumInfo.Measurements.AdaptiveStopping
 public import QuantumInfo.Measurements.AffineHolevo
 public import QuantumInfo.Measurements.AnisotropicSpinNetwork
 public import QuantumInfo.Measurements.BinarySensorCapacity
+public import QuantumInfo.Measurements.DetectorRigidity
 public import QuantumInfo.Measurements.EnsembleProcessing
 public import QuantumInfo.Measurements.FeedbackCapacity
 public import QuantumInfo.Measurements.FeedbackInformation
