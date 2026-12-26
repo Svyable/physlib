@@ -239,8 +239,9 @@ lemma finite_energy_ridges (s : ι → Direction) (f : ι → ℝ → V)
     (mt Submodule.orthogonal_eq_bot_iff.mp h)
   have hz := (Submodule.mem_orthogonal _ _).mp hu (s i).unit (Submodule.subset_span (by simp))
   refine ⟨‖u‖⁻¹ • u, norm_smul_inv_norm hn, fun y => ?_⟩
+  rw [real_inner_comm] at hz
   dsimp only
-  rw [inner_add_left, real_inner_smul_left, real_inner_comm u, hz, mul_zero, add_zero]
+  rw [inner_add_left, real_inner_smul_left, hz, mul_zero, add_zero]
 
 /-!
 ## D. A spatial cover for localized fields
