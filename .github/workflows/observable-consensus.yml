@@ -1,0 +1,61 @@
+name: Observable consensus kernel audit
+on:
+  pull_request:
+    paths:
+      - 'Physlib/ClassicalMechanics/Consensus.lean'
+      - '.github/workflows/observable-consensus.yml'
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha }}
+      - name: Exact head and pinned Lean
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "${{ github.event.pull_request.head.sha }}"
+          curl --retry 4 --retry-all-errors -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Build warning-fatal source
+        run: |
+          set -euo pipefail
+          if grep -nE '\b(sorry|admit|native_decide)\b|^[[:space:]]*axiom ' Physlib/ClassicalMechanics/Consensus.lean; then exit 1; fi
+          lake exe cache get
+          lake build Physlib.ClassicalMechanics.Consensus
+          lake env lean -DwarningAsError=true Physlib/ClassicalMechanics/Consensus.lean
+      - name: Audit and replay
+        run: |
+          set -euo pipefail
+          cat > /tmp/Audit.lean <<'LEAN'
+          module
+          import Physlib.ClassicalMechanics.Consensus
+          #print axioms ClassicalMechanics.Consensus.abs_sub_le_oscillation
+          #print axioms ClassicalMechanics.Consensus.oscillation_le
+          #print axioms ClassicalMechanics.Consensus.oscillation_nonneg
+          #print axioms ClassicalMechanics.Consensus.rowDistance_le_coefficient
+          #print axioms ClassicalMechanics.Consensus.coefficient_nonneg
+          #print axioms ClassicalMechanics.Consensus.rowDistance_eq_one_sub
+          #print axioms ClassicalMechanics.Consensus.coefficient_eq_one_sub_overlap
+          #print axioms ClassicalMechanics.Consensus.coefficient_le_one
+          #print axioms ClassicalMechanics.Consensus.oscillation_mulVec_le
+          #print axioms ClassicalMechanics.Consensus.exists_binary_attains
+          #print axioms ClassicalMechanics.Consensus.oscillation_add_le
+          #print axioms ClassicalMechanics.Consensus.trajectory_bound
+          #print axioms ClassicalMechanics.Consensus.trajectory_product_bound
+          #print axioms ClassicalMechanics.Consensus.identity_two_coefficient
+          #print axioms ClassicalMechanics.Consensus.identity_two_no_consensus
+          LEAN
+          lake env lean /tmp/Audit.lean | tee audit.log
+          python3 - <<'PYTHON'
+          import re
+          rows = re.findall(r"'([^']+)' (?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)", open('audit.log').read())
+          assert {n for n, _ in rows} == {"ClassicalMechanics.Consensus.abs_sub_le_oscillation", "ClassicalMechanics.Consensus.oscillation_le", "ClassicalMechanics.Consensus.oscillation_nonneg", "ClassicalMechanics.Consensus.rowDistance_le_coefficient", "ClassicalMechanics.Consensus.coefficient_nonneg", "ClassicalMechanics.Consensus.rowDistance_eq_one_sub", "ClassicalMechanics.Consensus.coefficient_eq_one_sub_overlap", "ClassicalMechanics.Consensus.coefficient_le_one", "ClassicalMechanics.Consensus.oscillation_mulVec_le", "ClassicalMechanics.Consensus.exists_binary_attains", "ClassicalMechanics.Consensus.oscillation_add_le", "ClassicalMechanics.Consensus.trajectory_bound", "ClassicalMechanics.Consensus.trajectory_product_bound", "ClassicalMechanics.Consensus.identity_two_coefficient", "ClassicalMechanics.Consensus.identity_two_no_consensus"}, rows
+          for n, deps in rows:
+              assert set(filter(None, map(str.strip, deps.split(',')))) <= {'propext','Classical.choice','Quot.sound'}, (n,deps)
+          print(f"{len(rows)} standard-only audits verified")
+          PYTHON
+          lake env leanchecker --verbose Physlib.ClassicalMechanics.Consensus
