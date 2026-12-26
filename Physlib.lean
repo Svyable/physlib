@@ -36,6 +36,8 @@ public import Physlib.ClassicalMechanics.Kuramoto.Cut
 public import Physlib.ClassicalMechanics.Kuramoto.DirectedShipment
 public import Physlib.ClassicalMechanics.Kuramoto.ProjectiveOrder
 public import Physlib.ClassicalMechanics.Kuramoto.RootedFlow
+public import Physlib.ClassicalMechanics.Kuramoto.SignedDetour
+public import Physlib.ClassicalMechanics.Kuramoto.SignedDetourRegression
 public import Physlib.ClassicalMechanics.Lagrangian.Basic
 public import Physlib.ClassicalMechanics.Lagrangian.Chart
 public import Physlib.ClassicalMechanics.Lagrangian.CriticalPoint
