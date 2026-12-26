@@ -69,6 +69,7 @@ lemma gain_le (Λ : POVM Y D) (μ : ProbDistribution M) (x : M → MState D) :
   rw [gain_eq]
   exact channel_le _ _ _
 
+omit [DecidableEq Y] in
 lemma gain_nonneg (Λ : POVM Y D) (μ : ProbDistribution M) (x : M → MState D) :
     0 ≤ gain Λ μ x := by
   have he : (fun y ↦ ∑ i, (μ i : ℝ) * (Λ.measure (x i) y : ℝ)) =
@@ -98,13 +99,13 @@ def basis (D : Type*) [Fintype D] [DecidableEq D] : POVM D D where
     by_cases h : i = j
     · subst j
       simp [Matrix.sum_apply]
-    · simp [Matrix.sum_apply, diagonal_apply_ne _ h, Matrix.one_apply, h]
+    · simp [Matrix.sum_apply, h]
 
 lemma basis_prob (ρ : MState D) (i : D) :
     ((basis D).measure ρ i : ℝ) = (ρ.m i i).re := by
   change ⟪(basis D).mats i, ρ.M⟫ = _
   rw [HermitianMat.inner_eq_re_trace]
-  simp [basis, trace, diagonal_mul, MState.m]
+  simp [basis, trace, diagonal_mul]
 
 lemma basis_fixed (ρ : MState D) (h : ρ.m.IsDiag) : (basis D).measureDiscard ρ = ρ := by
   rw [POVM.measureDiscard_apply]
