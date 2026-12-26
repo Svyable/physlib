@@ -127,6 +127,7 @@ private noncomputable def decodeLinear : VacuumReadings →ₗ[ℝ] CurvatureArr
     refine component_rule (fun f => f (y + z) = f y + f z) ?_ ?_ ?_ ?_ a b c e
     · simp
     · intro f hf
+      change -f (y + z) = -f y + -f z
       rw [hf, neg_add]
     · intro i j
       fin_cases i <;> fin_cases j <;> simp [tidalDecode] <;> ring
@@ -137,6 +138,7 @@ private noncomputable def decodeLinear : VacuumReadings →ₗ[ℝ] CurvatureArr
     refine component_rule (fun f => f (r • y) = r * f y) ?_ ?_ ?_ ?_ a b c e
     · simp
     · intro f hf
+      change -f (r • y) = r * -f y
       rw [hf, mul_neg]
     · intro i j
       fin_cases i <;> fin_cases j <;> simp [tidalDecode] <;> ring
