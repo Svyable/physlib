@@ -1,0 +1,57 @@
+name: Replay vacuum curvature
+on:
+  pull_request:
+    branches: ['research/tidal-vacuum']
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      LAKE_CACHE_DIR: .lake/cache
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+          ref: 6537d9087b87baa8d96908e5318b1a5831300ef9
+      - name: Confirm source and install Lean
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "6537d9087b87baa8d96908e5318b1a5831300ef9"
+          if grep -nE '\b(sorry|admit|native_decide|axiom)\b' PhyslibAlpha/Relativity/General/Metrics/Linearized/VacuumCurvature.lean; then exit 1; fi
+          cat lean-toolchain
+          curl --retry 5 --retry-all-errors -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Build and replay the module
+        run: |
+          set -euo pipefail
+          lake exe cache get
+          scope="physlib-master/$(tr '/:' '--' < lean-toolchain | tr -d '[:space:]')"
+          LAKE_CONFIG="$PWD/lake-cache.toml" lake cache get --scope="$scope/physlib" || echo "No core cache"
+          if test -d .lake/cache/revisions/Physlib; then mv .lake/cache/revisions/Physlib /tmp/core-revisions; fi
+          LAKE_CONFIG="$PWD/lake-cache.toml" lake cache get --scope="$scope/alpha" || echo "No alpha cache"
+          lake build PhyslibAlpha.Relativity.General.Metrics.Linearized.VacuumCurvature
+          lake env lean -DwarningAsError=true PhyslibAlpha/Relativity/General/Metrics/Linearized/VacuumCurvature.lean
+          lake env leanchecker --verbose PhyslibAlpha.Relativity.General.Metrics.Linearized.VacuumCurvature
+      - name: Audit public declarations
+        run: |
+          set -euo pipefail
+          cat > /tmp/TidalAudit.lean <<'LEAN'
+          import PhyslibAlpha.Relativity.General.Metrics.Linearized.VacuumCurvature
+          #print axioms GeneralRelativity.Metrics.Linearized.raise_loweredCurvature
+          #print axioms GeneralRelativity.Metrics.Linearized.loweredCurvature_second
+          #print axioms GeneralRelativity.Metrics.Linearized.loweredCurvature_first
+          #print axioms GeneralRelativity.Metrics.Linearized.loweredCurvature_last
+          #print axioms GeneralRelativity.Metrics.Linearized.loweredCurvature_exchange
+          #print axioms GeneralRelativity.Metrics.Linearized.loweredCurvature_cyclic
+          LEAN
+          lake env lean -DwarningAsError=true /tmp/TidalAudit.lean | tee audit.log
+          python3 - <<'PY'
+          import re
+          rows=re.findall(r"'([^']+)' (?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)",open("audit.log").read())
+          assert len(rows)==6,rows
+          for n,a in rows:
+              assert set(filter(None,map(str.strip,a.split(",")))) <= {"propext","Classical.choice","Quot.sound"},(n,a)
+          PY
