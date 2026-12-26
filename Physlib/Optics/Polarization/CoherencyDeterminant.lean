@@ -30,7 +30,12 @@ representation. We use the circular-coordinate convention `S₃ = -2 Im C₀₁`
 - `Optics.CoherencyMatrix.rank_eq_one_iff`: rank one excludes the dark state.
 - `Optics.JonesMatrix.exists_jones_actCoherencyMatrix_of_det_zero`: singular optical action.
 
-## iii. References
+## iii. Table of contents
+
+- A. Coherency determinants and the Stokes cone
+- B. Jones realization and congruence
+
+## iv. References
 
 - M. Born and E. Wolf, *Principles of Optics*, 7th expanded ed., §10.9. [ref: born_wolf_optics]
 - D. H. Goldstein, *Polarized Light*, 3rd ed., Chapter 10. [ref: goldstein_polarized_light]
@@ -43,6 +48,12 @@ open Matrix
 open scoped ComplexOrder Matrix
 
 namespace Optics
+
+/-!
+
+## A. Coherency determinants and the Stokes cone
+
+-/
 
 namespace CoherencyMatrix
 
@@ -125,6 +136,12 @@ lemma trace_re_eq_zero_iff (C : CoherencyMatrix) : C.mat.trace.re = 0 ↔ C = 0 
     simp
 
 end CoherencyMatrix
+
+/-!
+
+## B. Jones realization and congruence
+
+-/
 
 /-- A Jones outer product always has zero determinant. -/
 lemma JonesVector.det_toCoherencyMatrix (v : JonesVector) :
