@@ -54,6 +54,7 @@ variable {ι : Type} [Fintype ι] [DecidableEq ι] (S : KuramotoNetwork ι)
 ## A. Bounded flows and rooted support
 -/
 
+omit [Fintype ι] in
 /-- The antisymmetric flow into i from j fits the specified capacity. -/
 structure IsBoundedFlow (f : ι → ι → ℝ) : Prop where
   skew : ∀ i j, f i j = -f j i
@@ -118,7 +119,6 @@ private lemma rootPhase_sub (parent : ι → ι) (rank : ι → ℕ)
 /-- Every bounded antisymmetric flow on rooted forest support is the
 actual sine interaction of a phase configuration. Zero coupling forces
 zero flow, and never requires division by a positive weight. -/
-omit [Fintype ι] in
 lemma exists_phases_of_boundedFlow {parent : ι → ι} {rank : ι → ℕ}
     (hroot : S.RootedSupport parent rank) (f : ι → ι → ℝ)
     (hf : S.IsBoundedFlow f) :
@@ -155,6 +155,7 @@ lemma exists_phases_of_boundedFlow {parent : ι → ι} {rank : ι → ℕ}
       _ = -f j i := by rw [he]
       _ = f i j := (hf.skew i j).symm
 
+omit [Fintype ι] [DecidableEq ι] in
 /-- The exact set of velocity vectors: the flow relaxation does not lose
 any phase constraints on rooted forest support. -/
 lemma attainable_velocity_iff_flow {parent : ι → ι} {rank : ι → ℕ}
@@ -310,7 +311,6 @@ lemma two_vertex_exact_optimum (T : KuramotoNetwork Bool) (Ω : ℝ)
 
 /-- Along a rooted tree, a path to the higher-distance neighbor is obtained
 by appending precisely that edge to the path to the lower neighbor. -/
-omit [Fintype ι] [DecidableEq ι] in
 private lemma lower_neighbor_concat (G : SimpleGraph ι) (hG : G.IsTree)
     {u i j : ι} (h : G.Adj i j) (hd : G.dist u j < G.dist u i)
     {p : G.Walk u i} {q : G.Walk u j} (hp : p.IsPath) (hq : q.IsPath)
@@ -337,10 +337,10 @@ private lemma lower_neighbor_unique (G : SimpleGraph ι) (hG : G.IsTree)
   obtain ⟨h, -⟩ := SimpleGraph.Walk.concat_inj (hpq.symm.trans hpr)
   exact h
 
+omit [Fintype ι] [DecidableEq ι] in
 /-- Nonzero off-diagonal couplings supported on a standard simple-graph
 tree admit a rooted presentation. Tree edges whose coupling is zero are
 allowed. The rank is the distance from the chosen root. -/
-omit [Fintype ι] [DecidableEq ι] in
 lemma exists_rootedSupport_of_isTree (G : SimpleGraph ι) (hG : G.IsTree)
     (hS : ∀ i j, i ≠ j → S.coupling i j ≠ 0 → G.Adj i j) (u : ι) :
     ∃ parent : ι → ι, S.RootedSupport parent (G.dist u) := by
@@ -356,7 +356,7 @@ lemma exists_rootedSupport_of_isTree (G : SimpleGraph ι) (hG : G.IsTree)
   refine ⟨parent, ?_, ?_⟩
   · intro i hi
     by_cases hex : ∃ j, G.Adj i j ∧ G.dist u j < G.dist u i
-    · simp only [parent, dif_pos hex]
+    · simp only [parent, dite_eq_left hex]
       exact (Classical.choose_spec hex).2
     · exact (hi (by simp only [parent, dite_eq_right hex])).elim
   · intro i j hij hc
@@ -365,9 +365,9 @@ lemma exists_rootedSupport_of_isTree (G : SimpleGraph ι) (hG : G.IsTree)
     · exact Or.inr (hchosen i j he (by omega))
     · exact Or.inl (hchosen j i he.symm (by omega))
 
+omit [Fintype ι] in
 /-- Every capacitated antisymmetric flow on a standard graph tree can be
 realized by the actual sine phase model. -/
-omit [Fintype ι] in
 lemma exists_phases_of_isTree (G : SimpleGraph ι) (hG : G.IsTree)
     (hS : ∀ i j, i ≠ j → S.coupling i j ≠ 0 → G.Adj i j)
     (u : ι) (f : ι → ι → ℝ) (hf : S.IsBoundedFlow f) :
