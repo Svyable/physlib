@@ -127,7 +127,8 @@ private lemma plane_resolution {p d : Vec} (hd : d ⬝ᵥ d = 1) (hp : p ⬝ᵥ 
 lemma transverse_trace {p d : Vec} (hd : d ⬝ᵥ d = 1) (hp : p ⬝ᵥ d = 0)
     (L : Vec →L[ℝ] Vec) :
     p ⬝ᵥ L p + (p ⨯₃ d) ⬝ᵥ L (p ⨯₃ d) = (p ⬝ᵥ p) * (jacTrace L - d ⬝ᵥ L d) := by
-  rw [dotProduct, dotProduct, ← Finset.sum_add_distrib, jacTrace, dotProduct d,
+  have hz : d ⬝ᵥ L d = ∑ i, d i * L d i := rfl
+  rw [dotProduct, dotProduct, ← Finset.sum_add_distrib, jacTrace, hz,
     ← Finset.sum_sub_distrib, Finset.mul_sum]
   apply Finset.sum_congr rfl
   intro i _
