@@ -183,7 +183,10 @@ lemma spectralMatrix_mulVec (T : ι → ℝ) (i : ι) :
   simp only [one_mul] at hi
   unfold generator
   have hg : N.exitRate i * T i - (∑ j, N.eulerRate i j * T j) =
-      -N.inflow T i / N.capacity i := by linarith only [hi]
+      -N.inflow T i / N.capacity i := by
+    rw [sub_mul, one_mul] at hi
+    rw [neg_div]
+    linarith only [hi]
   calc
     _ = N.capacityRoot i * (N.exitRate i * T i -
         ∑ j, N.eulerRate i j * T j) := by ring
@@ -210,7 +213,7 @@ lemma physicalMode_eigen (k i : ι) :
     N.spectralMatrix_hermitian.eigenvectorBasis k i = _ at hm
   apply (mul_left_cancel₀ (N.capacityRoot_pos i).ne')
   rw [← hm, physicalMode]
-  field_simp [(N.capacityRoot_pos i).ne'] <;> ring
+  field_simp [(N.capacityRoot_pos i).ne']
 
 /-- Capacity scaling identifies the physical pairing coordinate with the Euclidean
 spectral coordinate. -/
@@ -226,7 +229,7 @@ lemma physicalMode_pair_repr (k : ι) (T : ι → ℝ) :
     N.capacityRoot i) * T i =
       N.spectralMatrix_hermitian.eigenvectorBasis k i * (N.capacityRoot i * T i)
   rw [← N.capacityRoot_sq i]
-  field_simp [(N.capacityRoot_pos i).ne'] <;> ring
+  field_simp [(N.capacityRoot_pos i).ne']
 
 /-- Every physical temperature has the complete capacity-scaled spectral expansion. -/
 lemma physicalMode_expansion (T : ι → ℝ) (i : ι) :
@@ -241,7 +244,6 @@ lemma physicalMode_expansion (T : ι → ℝ) (i : ι) :
     | @insert k S hk ih => simp [hk, PiLp.add_apply, PiLp.smul_apply, smul_eq_mul, ih]
   have he : (∑ k, b.repr X k * b k i) = N.capacityRoot i * T i := by
     rw [← hsum, h]
-    rfl
   apply (mul_left_cancel₀ (N.capacityRoot_pos i).ne')
   rw [mul_sum, ← he]
   apply sum_congr rfl
