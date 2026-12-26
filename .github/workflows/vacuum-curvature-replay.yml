@@ -15,12 +15,12 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
-          ref: a165c18a9b1d811e37c636d40478b52c9a32a71f
+          ref: edba035f08c7ed25b1262f93586d096ceac9b745
       - name: Confirm source and install Lean
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "a165c18a9b1d811e37c636d40478b52c9a32a71f"
-          if grep -nE '\b(sorry|admit|native_decide|axiom)\b' PhyslibAlpha/Relativity/General/Metrics/Linearized/TidalRealization.lean PhyslibAlpha/Relativity/General/Metrics/Linearized/VacuumCurvature.lean PhyslibAlpha/Relativity/General/Metrics/Linearized/VacuumPairs.lean PhyslibAlpha/Relativity/General/Metrics/Linearized/VacuumRecovery.lean PhyslibAlpha/Relativity/General/Metrics/Linearized/VacuumRealization.lean PhyslibAlpha/Relativity/General/Metrics/Linearized/VacuumSensing.lean PhyslibAlpha/Relativity/General/Metrics/Linearized/VacuumAdaptive.lean PhyslibAlpha/Relativity/General/Metrics/Linearized/VacuumMinimax.lean; then exit 1; fi
+          test "$(git rev-parse HEAD)" = "edba035f08c7ed25b1262f93586d096ceac9b745"
+          if grep -nE '\b(sorry|admit|native_decide|axiom)\b' PhyslibAlpha/Relativity/General/Metrics/Linearized/TidalBlock.lean PhyslibAlpha/Relativity/General/Metrics/Linearized/TidalRecovery.lean PhyslibAlpha/Relativity/General/Metrics/Linearized/TidalRealization.lean PhyslibAlpha/Relativity/General/Metrics/Linearized/TidalSensing.lean PhyslibAlpha/Relativity/General/Metrics/Linearized/VacuumCurvature.lean PhyslibAlpha/Relativity/General/Metrics/Linearized/VacuumPairs.lean PhyslibAlpha/Relativity/General/Metrics/Linearized/VacuumRecovery.lean PhyslibAlpha/Relativity/General/Metrics/Linearized/VacuumRealization.lean PhyslibAlpha/Relativity/General/Metrics/Linearized/VacuumSensing.lean PhyslibAlpha/Relativity/General/Metrics/Linearized/VacuumAdaptive.lean PhyslibAlpha/Relativity/General/Metrics/Linearized/VacuumMinimax.lean; then exit 1; fi
           cat lean-toolchain
           curl --retry 5 --retry-all-errors -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
@@ -32,9 +32,18 @@ jobs:
           LAKE_CONFIG="$PWD/lake-cache.toml" lake cache get --scope="$scope/physlib" || echo "No core cache"
           if test -d .lake/cache/revisions/Physlib; then mv .lake/cache/revisions/Physlib /tmp/core-revisions; fi
           LAKE_CONFIG="$PWD/lake-cache.toml" lake cache get --scope="$scope/alpha" || echo "No alpha cache"
+          lake build PhyslibAlpha.Relativity.General.Metrics.Linearized.TidalBlock
+          lake env lean -DwarningAsError=true PhyslibAlpha/Relativity/General/Metrics/Linearized/TidalBlock.lean
+          lake env leanchecker --verbose PhyslibAlpha.Relativity.General.Metrics.Linearized.TidalBlock
+          lake build PhyslibAlpha.Relativity.General.Metrics.Linearized.TidalRecovery
+          lake env lean -DwarningAsError=true PhyslibAlpha/Relativity/General/Metrics/Linearized/TidalRecovery.lean
+          lake env leanchecker --verbose PhyslibAlpha.Relativity.General.Metrics.Linearized.TidalRecovery
           lake build PhyslibAlpha.Relativity.General.Metrics.Linearized.TidalRealization
           lake env lean -DwarningAsError=true PhyslibAlpha/Relativity/General/Metrics/Linearized/TidalRealization.lean
           lake env leanchecker --verbose PhyslibAlpha.Relativity.General.Metrics.Linearized.TidalRealization
+          lake build PhyslibAlpha.Relativity.General.Metrics.Linearized.TidalSensing
+          lake env lean -DwarningAsError=true PhyslibAlpha/Relativity/General/Metrics/Linearized/TidalSensing.lean
+          lake env leanchecker --verbose PhyslibAlpha.Relativity.General.Metrics.Linearized.TidalSensing
           lake build PhyslibAlpha.Relativity.General.Metrics.Linearized.VacuumCurvature
           lake env lean -DwarningAsError=true PhyslibAlpha/Relativity/General/Metrics/Linearized/VacuumCurvature.lean
           lake env leanchecker --verbose PhyslibAlpha.Relativity.General.Metrics.Linearized.VacuumCurvature
@@ -60,7 +69,10 @@ jobs:
         run: |
           set -euo pipefail
           cat > /tmp/TidalAudit.lean <<'LEAN'
+          import PhyslibAlpha.Relativity.General.Metrics.Linearized.TidalBlock
+          import PhyslibAlpha.Relativity.General.Metrics.Linearized.TidalRecovery
           import PhyslibAlpha.Relativity.General.Metrics.Linearized.TidalRealization
+          import PhyslibAlpha.Relativity.General.Metrics.Linearized.TidalSensing
           import PhyslibAlpha.Relativity.General.Metrics.Linearized.VacuumCurvature
           import PhyslibAlpha.Relativity.General.Metrics.Linearized.VacuumPairs
           import PhyslibAlpha.Relativity.General.Metrics.Linearized.VacuumRecovery
@@ -68,9 +80,25 @@ jobs:
           import PhyslibAlpha.Relativity.General.Metrics.Linearized.VacuumSensing
           import PhyslibAlpha.Relativity.General.Metrics.Linearized.VacuumAdaptive
           import PhyslibAlpha.Relativity.General.Metrics.Linearized.VacuumMinimax
+          #print axioms GeneralRelativity.Metrics.Linearized.linearizedRiemann_second
+          #print axioms GeneralRelativity.Metrics.Linearized.tidalBlock_symm
+          #print axioms GeneralRelativity.Metrics.Linearized.tidalBlock_trace
+          #print axioms GeneralRelativity.Metrics.Linearized.linearizedEinsteinVacuum.ricci_eq_zero
+          #print axioms GeneralRelativity.Metrics.Linearized.linearizedEinsteinVacuum.tidal_trace
+          #print axioms GeneralRelativity.Metrics.Linearized.tidalDecode_symm
+          #print axioms GeneralRelativity.Metrics.Linearized.tidalDecode_trace
+          #print axioms GeneralRelativity.Metrics.Linearized.tidalChannels_decode
+          #print axioms GeneralRelativity.Metrics.Linearized.tidalDecode_channels
+          #print axioms GeneralRelativity.Metrics.Linearized.tidalDecode_vacuum
+          #print axioms GeneralRelativity.Metrics.Linearized.tidalChannels_vacuum_iff
+          #print axioms GeneralRelativity.Metrics.Linearized.tidalDecode_error
+          #print axioms GeneralRelativity.Metrics.Linearized.tidalDecode_sharp
           #print axioms GeneralRelativity.Metrics.Linearized.tidalQuadratic_smooth
           #print axioms GeneralRelativity.Metrics.Linearized.tidalQuadratic_second
           #print axioms GeneralRelativity.Metrics.Linearized.exists_constant_vacuum_tides
+          #print axioms GeneralRelativity.Metrics.Linearized.exists_vacuum_channels
+          #print axioms GeneralRelativity.Metrics.Linearized.exists_vacuum_missing_channel
+          #print axioms GeneralRelativity.Metrics.Linearized.exists_invisible_vacuum_tide
           #print axioms GeneralRelativity.Metrics.Linearized.raise_loweredCurvature
           #print axioms GeneralRelativity.Metrics.Linearized.loweredCurvature_second
           #print axioms GeneralRelativity.Metrics.Linearized.loweredCurvature_first
@@ -104,7 +132,7 @@ jobs:
           python3 - <<'PY'
           import re
           rows=re.findall(r"'([^']+)' (?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)",open("audit.log").read())
-          assert len(rows)==31,rows
+          assert len(rows)==47,rows
           for n,a in rows:
               assert set(filter(None,map(str.strip,a.split(",")))) <= {"propext","Classical.choice","Quot.sound"},(n,a)
           PY
