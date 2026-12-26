@@ -88,7 +88,7 @@ lemma single_setting (ρ : MState (Bool × D)) :
     funext b
     unfold response
     rw [Finset.sum_eq_single b]
-    · rw [mass, ProbDistribution.constant_def', if_pos rfl, Prob.coe_one, mul_one]
+    · simp only [mass, ProbDistribution.constant_def', ↓reduceIte, Prob.coe_one, mul_one]
       change ρ.outcomeWeight b •
         (if h : 0 < ρ.outcomeWeight b then ρ.conditionalRight b h else ρ.traceLeft).M = _
       split
@@ -222,8 +222,7 @@ lemma qubit_overlap :
   rw [Fintype.sum_bool, show v false = v true from rfl, Complex.normSq_eq_norm_sq] at hn
   have hd : Braket.dot (Ket.basis true) v = v true := by
     rw [Braket.dot, Fintype.sum_bool, Bra.eq_conj, Bra.eq_conj]
-    change starRingEnd ℂ 1 * v true + starRingEnd ℂ 0 * v false = v true
-    simp
+    simp [Ket.basis, Ket.apply]
   rw [MState.exp_val, ← MState.val_inner, MState.pure_inner, hd]
   linarith
 
