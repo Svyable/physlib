@@ -96,6 +96,7 @@ public import QuantumInfo.Measurements.SteeringEnsemble
 public import QuantumInfo.Measurements.SteeringLabels
 public import QuantumInfo.Measurements.SteeringLengths
 public import QuantumInfo.Measurements.SteeringLift
+public import QuantumInfo.Measurements.SteeringMedian
 public import QuantumInfo.Measurements.SteeringMinimum
 public import QuantumInfo.Measurements.SteeringRigidity
 public import QuantumInfo.Measurements.SteeringZonotope
