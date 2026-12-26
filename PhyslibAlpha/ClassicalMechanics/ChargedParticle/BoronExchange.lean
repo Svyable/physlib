@@ -43,6 +43,7 @@ the fit allowance and the optically thin radiation law.
 
 - `heater_cost_iff` eliminates both electric heater controls for a fixed split.
 - `alpha_export_iff` optimizes over all splits with a matching construction.
+- `collision_scale_iff` proves invariance under joint power and measure scaling.
 - `boron_export_requires_cooling` rules out export with insufficient cooling.
 - `boron_activity_ceiling` bounds the weighted energy exchange moment.
 
@@ -145,34 +146,6 @@ lemma alpha_export_iff {P X Y η α β L : ℝ} (hη : 0 < η) (hη' : η ≤ 1)
         (show L / η < P - max 0 X - max 0 Y by linarith)
       linarith
 
-/-- In the hot-ion regime the two independent requirements are an overall
-energy budget and an upper bound on energy transferred to electrons. -/
-lemma two_temperature_export_iff {P I E Q η α β L : ℝ} (hη : 0 < η) (hη' : η ≤ 1)
-    (ha : α ∈ Set.Icc (0 : ℝ) 1) (hb : β ∈ Set.Icc (0 : ℝ) 1) (hl : 0 ≤ L)
-    (hi : 0 ≤ I + Q) :
-    AlphaExport P (I + Q) (E - Q) η α β L ↔
-      E < P - I - L / η ∧ Q < P - I - L / η := by
-  rw [alpha_export_iff hη hη' ha hb hl, max_eq_right hi]
-  rcases le_total E Q with h | h
-  · rw [max_eq_left (sub_nonpos.mpr h)]
-    constructor
-    · intro hk
-      constructor <;> linarith
-    · rintro ⟨h₁, h₂⟩
-      linarith
-  · rw [max_eq_right (sub_nonneg.mpr h)]
-    constructor
-    · intro hk
-      constructor <;> linarith
-    · rintro ⟨h₁, h₂⟩
-      linarith
-
-/-!
-
-## C. Kinetic obstruction
-
--/
-
 lemma alpha_budget {P I E Q η α β L : ℝ} (hη : 0 < η) (hη' : η ≤ 1)
     (ha : α ∈ Set.Icc (0 : ℝ) 1) (hb : β ∈ Set.Icc (0 : ℝ) 1) (hl : 0 ≤ L)
     (h : AlphaExport P (I + Q) (E - Q) η α β L) :
@@ -182,6 +155,38 @@ lemma alpha_budget {P I E Q η α β L : ℝ} (hη : 0 < η) (hη' : η ≤ 1)
   constructor
   · linarith only [hp, hi, le_max_right (0 : ℝ) (E - Q)]
   · linarith only [hp, hi, le_max_left (0 : ℝ) (E - Q)]
+
+/-- In the hot-ion regime the two independent requirements are an overall
+energy budget and an upper bound on energy transferred to electrons. -/
+lemma two_temperature_export_iff {P I E Q η α β L : ℝ} (hη : 0 < η) (hη' : η ≤ 1)
+    (ha : α ∈ Set.Icc (0 : ℝ) 1) (hb : β ∈ Set.Icc (0 : ℝ) 1) (hl : 0 ≤ L)
+    (hi : 0 ≤ I + Q) :
+    AlphaExport P (I + Q) (E - Q) η α β L ↔
+      E < P - I - L / η ∧ Q < P - I - L / η := by
+  refine ⟨alpha_budget hη hη' ha hb hl, ?_⟩
+  rintro ⟨he, hq⟩
+  rw [alpha_export_iff hη hη' ha hb hl, max_eq_right hi]
+  rcases le_total E Q with h | h
+  · rw [max_eq_left (sub_nonpos.mpr h)]
+    linarith
+  · rw [max_eq_right (sub_nonneg.mpr h)]
+    linarith
+
+/-- Changing the common power unit preserves the optimized export condition. -/
+lemma alpha_export_scale_iff {P X Y η α β L c : ℝ} (hη : 0 < η) (hη' : η ≤ 1)
+    (ha : α ∈ Set.Icc (0 : ℝ) 1) (hb : β ∈ Set.Icc (0 : ℝ) 1) (hl : 0 ≤ L)
+    (hc : 0 < c) :
+    AlphaExport (c * P) (c * X) (c * Y) η α β (c * L) ↔ AlphaExport P X Y η α β L := by
+  rw [alpha_export_iff hη hη' ha hb (mul_nonneg hc.le hl), alpha_export_iff hη hη' ha hb hl]
+  conv_rhs => rw [← mul_lt_mul_iff_right₀ hc]
+  rw [mul_add, mul_add, mul_max_of_nonneg _ _ hc.le, mul_max_of_nonneg _ _ hc.le,
+    mul_zero, mul_div_assoc]
+
+/-!
+
+## C. Kinetic obstruction
+
+-/
 
 /-- Even with ideal freedom to allocate the charged products, every exporting
 split requires cold electrons. Here J denotes nonradiative electron losses. -/
@@ -197,6 +202,22 @@ lemma boron_export_requires_cooling {T S r q I J Q η α β L : ℝ}
 
 local notation "V" => EuclideanSpace ℝ (Fin 3)
 local notation "Event" => (V × V) × (V × V)
+
+/-- Apply a common scale to both collision measures, charged power P,
+ion loss I, total electron loss E and fixed electric load L. In particular
+the same result holds upon dividing by any positive normalization factor. -/
+lemma collision_scale_iff {P I E η α β L c : ℝ} (hη : 0 < η) (hη' : η ≤ 1)
+    (ha : α ∈ Set.Icc (0 : ℝ) 1) (hb : β ∈ Set.Icc (0 : ℝ) 1) (hl : 0 ≤ L)
+    (hc : 0 < c) (f g : Event → ℝ) (μ ν : Measure Event) :
+    AlphaExport (c * P) (c * I +
+        ((∫ p, f p ∂(ENNReal.ofReal c • μ)) + ∫ p, g p ∂(ENNReal.ofReal c • ν)))
+      (c * E - ((∫ p, f p ∂(ENNReal.ofReal c • μ)) + ∫ p, g p ∂(ENNReal.ofReal c • ν)))
+      η α β (c * L) ↔
+    AlphaExport P (I + ((∫ p, f p ∂μ) + ∫ p, g p ∂ν))
+      (E - ((∫ p, f p ∂μ) + ∫ p, g p ∂ν)) η α β L := by
+  simp only [integral_smul_measure, ENNReal.toReal_ofReal hc.le, smul_eq_mul,
+    ← mul_add, ← mul_sub]
+  exact alpha_export_scale_iff hη hη' ha hb hl hc
 
 variable {a b n m : ℝ} {u : V} {μ : Measure Event} {kB : BoltzmannConstant}
   {T S : Temperature}
