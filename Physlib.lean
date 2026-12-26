@@ -274,6 +274,7 @@ public import Physlib.Meta.Remark.Properties
 public import Physlib.Meta.TODO.Basic
 public import Physlib.Meta.TODO.Global
 public import Physlib.Meta.TransverseTactics
+public import Physlib.Optics.ArrayMatching
 public import Physlib.Optics.Basic
 public import Physlib.Optics.BinaryResolution
 public import Physlib.Optics.Frequency
