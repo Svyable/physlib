@@ -62,7 +62,7 @@ section BasisQuery
 variable {ι H : Type*} [Fintype ι] [NormedAddCommGroup H] [InnerProductSpace ℂ H]
 
 /-- The physical affirmative subspace of the binary query on a subset of a basis. -/
-def basisQuery (B : OrthonormalBasis ι ℂ H) (S : Finset ι) : Submodule ℂ H :=
+noncomputable def basisQuery (B : OrthonormalBasis ι ℂ H) (S : Finset ι) : Submodule ℂ H :=
   Submodule.span ℂ (B '' (S : Set ι))
 
 /-- The transition amplitude of an actual basis-subset projection is the coordinate sum. -/
@@ -76,9 +76,9 @@ lemma basisQuery_inner [FiniteDimensional ℂ H] (B : OrthonormalBasis ι ℂ H)
     simp only [U, basisQuery, Finset.coe_image]
   rw [← hU]
   let C : OrthonormalBasis S ℂ U := OrthonormalBasis.span B.orthonormal S
+  have hCi (i : S) : (C i : H) = B i := OrthonormalBasis.span_apply B.orthonormal S i
   rw [C.starProjection_eq_sum_rankOne]
-  simp only [_root_.sum_apply, C, OrthonormalBasis.span_apply,
-    InnerProductSpace.rankOne_apply, inner_sum, inner_smul_right]
+  simp only [_root_.sum_apply, InnerProductSpace.rankOne_apply, inner_sum, inner_smul_right, hCi]
   rw [Finset.sum_coe_sort]
   apply Finset.sum_congr rfl
   intro i hi
@@ -100,6 +100,7 @@ lemma basisQuery_binaryRetrodiction [FiniteDimensional ℂ H]
     rw [basisQuery_inner]
     simp only [z, weakCoordinate, ← Finset.sum_div]
     field_simp [t, ht]
+    rfl
   have hc : ⟪b, Kᗮ.starProjection a⟫_ℂ = t * (1 - z) := by
     rw [Submodule.starProjection_orthogonal]
     simp [inner_sub_right, hp, t]
@@ -117,10 +118,10 @@ lemma basisQuery_binaryRetrodiction [FiniteDimensional ℂ H]
   change binaryRetrodiction a b K = some (weakBinaryWeight z) ∧
     binaryRetention a b K = ‖t‖ ^ 2 * (‖z‖ ^ 2 + ‖1 - z‖ ^ 2)
   refine ⟨?_, hr⟩
-  rw [binaryRetrodiction, if_pos hret, projectiveJointWeight, hp, norm_mul, mul_pow, hr,
+  rw [binaryRetrodiction, ite_eq_left hret, projectiveJointWeight, hp, norm_mul, mul_pow, hr,
     weakBinaryWeight]
   congr 1
-  field_simp
+  field_simp [show ‖t‖ ≠ 0 from norm_ne_zero_iff.mpr ht]
 
 end BasisQuery
 
@@ -152,7 +153,7 @@ lemma singletonTariff_le_sum_abs (k : ι → ℝ) (hk0 : ∀ i, 0 ≤ k i)
     rw [singletonQuota, div_le_iff₀ (by linarith [hk0 i] : 0 < 1 + k i)]
     simpa [mul_comm] using h i
   have hnonneg i : 0 ≤ x (some i) := by
-    have hp : 0 ≤ singletonQuota k i := by unfold singletonQuota; positivity
+    have hp : 0 ≤ singletonQuota k i := div_nonneg zero_le_one (by linarith [hk0 i])
     exact hp.trans (hq i)
   have hsum : (∑ i, singletonQuota k i) ≤ ∑ i, x (some i) :=
     Finset.sum_le_sum (fun i _ => hq i)
@@ -176,10 +177,10 @@ lemma exists_singletonTariff_real_sharp (k : ι → ℝ) (hk0 : ∀ i, 0 ≤ k i
   let A := ∑ i, singletonQuota k i
   let x : Option ι → ℝ := fun | none => 1 - A | some i => singletonQuota k i
   have hpos i : 0 < 1 + k i := by linarith [hk0 i]
-  have hq0 i : 0 ≤ singletonQuota k i := by unfold singletonQuota; positivity
+  have hq0 i : 0 ≤ singletonQuota k i := div_nonneg zero_le_one (hpos i).le
   have hqEq i : (1 + k i) * singletonQuota k i = 1 := by
     unfold singletonQuota
-    field_simp
+    field_simp [(hpos i).ne']
   refine ⟨x, ?_, ?_, fun _ => rfl, ?_⟩
   · rw [Fintype.sum_option]
     change 1 - A + A = 1

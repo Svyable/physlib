@@ -26,8 +26,8 @@ interpretation requires nonzero overlap; no statement is made about conditioning
 For confidence thresholds at least one half, the imaginary part of a weight only makes
 the binary confidence constraint harder and increases the total variation. The resulting
 real constraint is an interval, equivalently two linear inequalities including the legal
-boundary where the upper inequality is vacuous. The real pruning and real lift apply to arbitrary overlapping
-families of requested subsets; they establish feasible-set and objective preservation,
+boundary where the upper inequality is vacuous. The real pruning and real lift apply to arbitrary
+overlapping families of requested subsets; they establish feasible-set and objective preservation,
 not an implementation of an optimization solver.
 
 ## ii. Key results
