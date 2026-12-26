@@ -163,7 +163,7 @@ lemma periodic (k j : ℕ) : wavelet k j 2 = wavelet k j 0 := by
     Complex.exp_zero]
   push_cast
   rw [show (k : ℂ) * π * 2 * Complex.I = k * (2 * π * Complex.I) by ring,
-    Complex.exp_nat_mul, Complex.exp_two_pi_mul_I, one_pow]
+    Complex.exp_natCast_mul, Complex.exp_two_pi_mul_I, one_pow]
 
 /-- Integrating a total derivative relates the two adjacent sidebands. -/
 lemma recurrence (k j : ℕ) :
