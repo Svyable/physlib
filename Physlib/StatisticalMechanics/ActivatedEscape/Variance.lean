@@ -7,6 +7,8 @@ module
 
 public import Physlib.StatisticalMechanics.ActivatedEscape.Basic
 public import Mathlib.Analysis.Convex.Deriv
+public import Mathlib.Analysis.SpecialFunctions.ExpDeriv
+public import Mathlib.Analysis.Calculus.Deriv.Pow
 
 /-!
 
@@ -99,7 +101,9 @@ lemma escapeRateCurvature_pos (E ν : ι → ℝ) (hν : ∀ j, 0 ≤ ν j)
   obtain ⟨j,hj,hE⟩ := hactive
   have hterm : 0 < ν j * (E j)^2 * Real.exp (-E j*x) :=
     mul_pos (mul_pos hj (sq_pos_of_ne_zero hE)) (Real.exp_pos _)
+  unfold escapeRateCurvature
   exact hterm.trans_le (Finset.single_le_sum
+    (f := fun i => ν i*(E i)^2*Real.exp (-E i*x))
     (fun i _ => mul_nonneg (mul_nonneg (hν i) (sq_nonneg _)) (Real.exp_pos _).le)
     (Finset.mem_univ j))
 
@@ -175,6 +179,7 @@ lemma inverseTemperatureVariance_eq_centered (x weight : η → ℝ)
     _ = ∑ i, (weight i*(x i)^2 - (2*μ)*(weight i*x i) + weight i*μ^2) := by
       rw [Finset.sum_add_distrib, Finset.sum_sub_distrib, ← Finset.mul_sum,
         ← Finset.sum_mul, hw1, one_mul]
+      rfl
     _ = ∑ i, weight i*(x i-μ)^2 :=
       Finset.sum_congr rfl fun i _ => by ring
 
@@ -283,10 +288,10 @@ lemma tendsto_symmetricHazardGap (E ν : ι → ℝ) (β : ℝ)
     (hc.comp (continuous_const.sub continuous_id)).div_const 2
   have hl : Filter.Tendsto (fun h : ℝ => escapeRateCurvature E ν (β+h)/2)
       (𝓝 (0 : ℝ)) (𝓝 (escapeRateCurvature E ν β/2)) := by
-    simpa only [add_zero] using hcl.continuousAt (x := 0)
+    simpa only [add_zero] using (hcl.continuousAt (x := 0)).tendsto
   have hu : Filter.Tendsto (fun h : ℝ => escapeRateCurvature E ν (β-h)/2)
       (𝓝 (0 : ℝ)) (𝓝 (escapeRateCurvature E ν β/2)) := by
-    simpa only [sub_zero] using hcu.continuousAt (x := 0)
+    simpa only [sub_zero] using (hcu.continuousAt (x := 0)).tendsto
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le'
     (hl.mono_left nhdsWithin_le_nhds) (hu.mono_left nhdsWithin_le_nhds) ?_ ?_
   · filter_upwards [self_mem_nhdsWithin] with h hh
