@@ -15,11 +15,11 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
-          ref: ca13d21829ce46371c7e9d1a5f8e99c42a0faa97
+          ref: dfaea27bea192cf56eef5f88ba614ad65865999d
       - name: Confirm source and install Lean
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "ca13d21829ce46371c7e9d1a5f8e99c42a0faa97"
+          test "$(git rev-parse HEAD)" = "dfaea27bea192cf56eef5f88ba614ad65865999d"
           if grep -nE '\b(sorry|admit|native_decide|axiom)\b' PhyslibAlpha/Relativity/General/Metrics/Linearized/PlaneWaveCurvature.lean PhyslibAlpha/Relativity/General/Metrics/Linearized/PlaneWaveVacuum.lean PhyslibAlpha/Relativity/General/Metrics/Linearized/PlaneWaveMemory.lean PhyslibAlpha/Relativity/General/Metrics/Linearized/PlaneWaveBound.lean PhyslibAlpha/Relativity/General/Metrics/Linearized/PlaneWaveSharpness.lean PhyslibAlpha/Relativity/General/Metrics/Linearized/PlaneWaveStrict.lean; then exit 1; fi
           cat lean-toolchain
           curl --retry 5 --retry-all-errors -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
@@ -32,17 +32,7 @@ jobs:
           LAKE_CONFIG="$PWD/lake-cache.toml" lake cache get --scope="$scope/physlib" || echo "No core cache"
           if test -d .lake/cache/revisions/Physlib; then mv .lake/cache/revisions/Physlib /tmp/core-revisions; fi
           LAKE_CONFIG="$PWD/lake-cache.toml" lake cache get --scope="$scope/alpha" || echo "No alpha cache"
-          if ! lake build PhyslibAlpha.Relativity.General.Metrics.Linearized.PlaneWaveCurvature PhyslibAlpha.Relativity.General.Metrics.Linearized.PlaneWaveVacuum PhyslibAlpha.Relativity.General.Metrics.Linearized.PlaneWaveMemory PhyslibAlpha.Relativity.General.Metrics.Linearized.PlaneWaveBound PhyslibAlpha.Relativity.General.Metrics.Linearized.PlaneWaveSharpness PhyslibAlpha.Relativity.General.Metrics.Linearized.PlaneWaveStrict; then
-            echo 'import PhyslibAlpha.Relativity.General.Metrics.Linearized.PlaneWaveMemory' > /tmp/WindowCheck.lean
-            echo 'import PhyslibAlpha.Relativity.General.Metrics.Linearized.PlaneWaveVacuum' >> /tmp/WindowCheck.lean
-            echo 'import Mathlib.Analysis.Calculus.Taylor' >> /tmp/WindowCheck.lean
-            echo 'import Mathlib.Analysis.SpecialFunctions.Sqrt' >> /tmp/WindowCheck.lean
-            sed -n '/^namespace GeneralRelativity.Metrics.Linearized.PlaneWave/,$p' PhyslibAlpha/Relativity/General/Metrics/Linearized/PlaneWaveBound.lean >> /tmp/WindowCheck.lean
-            sed -n '/^namespace GeneralRelativity.Metrics.Linearized.PlaneWave/,$p' PhyslibAlpha/Relativity/General/Metrics/Linearized/PlaneWaveSharpness.lean >> /tmp/WindowCheck.lean
-            sed -n '/^namespace GeneralRelativity.Metrics.Linearized.PlaneWave/,$p' PhyslibAlpha/Relativity/General/Metrics/Linearized/PlaneWaveStrict.lean >> /tmp/WindowCheck.lean
-            lake env lean /tmp/WindowCheck.lean
-            exit 1
-          fi
+          lake build PhyslibAlpha.Relativity.General.Metrics.Linearized.PlaneWaveCurvature PhyslibAlpha.Relativity.General.Metrics.Linearized.PlaneWaveVacuum PhyslibAlpha.Relativity.General.Metrics.Linearized.PlaneWaveMemory PhyslibAlpha.Relativity.General.Metrics.Linearized.PlaneWaveBound PhyslibAlpha.Relativity.General.Metrics.Linearized.PlaneWaveSharpness PhyslibAlpha.Relativity.General.Metrics.Linearized.PlaneWaveStrict
           lake env lean -DwarningAsError=true PhyslibAlpha/Relativity/General/Metrics/Linearized/PlaneWaveCurvature.lean
           lake env leanchecker --verbose PhyslibAlpha.Relativity.General.Metrics.Linearized.PlaneWaveCurvature
           lake env lean -DwarningAsError=true PhyslibAlpha/Relativity/General/Metrics/Linearized/PlaneWaveVacuum.lean
