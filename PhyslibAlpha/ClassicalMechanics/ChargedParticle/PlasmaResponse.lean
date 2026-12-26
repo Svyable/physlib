@@ -145,8 +145,8 @@ lemma plasmaCycle_eq (dt : ℝ) (hc : 0 < B.capacity) :
 
 -/
 
-/-- At positive heater return, fusion must pay transport and radiation, plus
-unreturned escape power and residual electrical demand. -/
+/-- At positive heater return, fusion must at least cover residual transport,
+radiation and net electrical demand. This lower bound drops conversion losses. -/
 lemma fusion_required {T P dt : ℝ} (hc : 0 < B.capacity) (hd : 0 < dt)
     (hT : 0 ≤ T) (hP : 0 < P) (he : 0 < B.efficiency) (he1 : B.efficiency ≤ 1)
     (hU : ∀ i, 0 ≤ U i) (hI : ∀ i, 0 ≤ I i) (hr : 0 ≤ A.recirculation)
