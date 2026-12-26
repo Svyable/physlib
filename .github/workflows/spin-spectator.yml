@@ -1,0 +1,73 @@
+name: SpinSpectator and kernel replay
+on:
+  push:
+    branches: ['research/spin-spectator']
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      LAKE_CACHE_DIR: .lake/cache
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Check exact head and install Lean
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Restore caches
+        run: |
+          lake exe cache get
+          LAKE_CONFIG="$PWD/lake-cache.toml" lake cache get --scope="physlib-master/$(tr '/:' '--' < lean-toolchain | tr -d '[:space:]')/physlib" || echo "Building locally"
+      - name: Compile and replay
+        run: |
+          set -euo pipefail
+          if grep -nE '\b(sorry|admit|native_decide|axiom)\b' QuantumInfo/Measurements/SpinSpectator.lean; then exit 1; fi
+          lake build QuantumInfo.Measurements.SpinSpectator
+          lake env lean -DwarningAsError=true QuantumInfo/Measurements/SpinSpectator.lean
+          lake env leanchecker --verbose QuantumInfo.Measurements.SpinSpectator
+          lake exe module_doc_lint
+          bash scripts/lint/required/lint-style.sh
+      - name: Audit axioms and regression tests
+        run: |
+          set -euo pipefail
+          cat > /tmp/CheckModel.lean <<'LEAN'
+          import QuantumInfo.Measurements.SpinSpectator
+          noncomputable section
+          #print axioms GuessTrial.OpenSpin.flow_unique
+          #print axioms GuessTrial.OpenSpin.flow_complex
+          #print axioms GuessTrial.OpenSpin.slice
+          #print axioms GuessTrial.OpenSpin.slice_left
+          #print axioms GuessTrial.OpenSpin.slice_right
+          #print axioms GuessTrial.OpenSpin.slice_generator
+          #print axioms GuessTrial.OpenSpin.slice_flow
+          #print axioms GuessTrial.OpenSpin.amplify
+          #print axioms GuessTrial.OpenSpin.amplify_flow
+          #print axioms GuessTrial.OpenSpin.flow_cp
+          #print axioms GuessTrial.OpenSpin.trace_blocks
+          #print axioms GuessTrial.OpenSpin.joint_budget
+          #print axioms GuessTrial.OpenSpin.network_joint
+          open GuessTrial.OpenSpin Matrix
+          open scoped Matrix.Norms.Elementwise ComplexOrder
+          example (K : Op (Fin 2)) (L : Fin 3 → Op (Fin 2)) (ρ : Op (Fin 2 × Fin 2))
+              (hρ : PosSemidef ρ) : PosSemidef (amplify (flow K L 1) ρ) :=
+            flow_cp _ _ zero_le_one hρ
+
+          example (K : Op (Fin 2)) (L : Bool → Op (Fin 2)) (ρ : Op (Fin 2 × Fin 2)) :
+              amplify (flow K L 0) ρ = ρ := by
+            rw [amplify_flow, flow_zero]
+          LEAN
+          lake env lean -DwarningAsError=true /tmp/CheckModel.lean | tee audit.log
+          python3 - <<'PY'
+          import re
+          results = re.findall(r"'([^']+)' (?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)", open("audit.log").read())
+          assert len(results) == 13, results
+          for name, axioms in results:
+              assert set(filter(None, map(str.strip, axioms.split(",")))) <= {"propext", "Classical.choice", "Quot.sound"}, name
+          PY
