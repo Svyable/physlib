@@ -73,7 +73,7 @@ lemma shipmentFlow_error {Ω : ℝ} {g : ι → ι → ℝ} {a c : ι → ℝ}
     |Ω - S.flowVelocity (shipmentFlow g) i| =
       |Ω - S.frequency i| - a i - c i := by
   have he : (∑ j, shipmentFlow g i j) = c i - a i := by
-    rw [shipmentFlow, Finset.sum_sub_distrib]
+    simp only [shipmentFlow, Finset.sum_sub_distrib]
     have hi := h.conservation i
     rw [Finset.sum_sub_distrib] at hi
     linarith
