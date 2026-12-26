@@ -895,6 +895,7 @@ public import PhyslibAlpha.Relativity.General.Bondi.SkyGeodesic
 public import PhyslibAlpha.Relativity.General.Bondi.SkyPolynomial
 public import PhyslibAlpha.Relativity.General.Bondi.SkyResponse
 public import PhyslibAlpha.Relativity.General.Bondi.SmoothRotations
+public import PhyslibAlpha.Relativity.General.Bondi.SmoothShear
 public import PhyslibAlpha.Relativity.General.Bondi.SpinTwo
 public import PhyslibAlpha.Relativity.General.CoordinateMetric.Basic
 public import PhyslibAlpha.Relativity.General.CoordinateMetric.Christoffel
