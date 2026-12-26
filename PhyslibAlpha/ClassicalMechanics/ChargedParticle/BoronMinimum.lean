@@ -75,7 +75,7 @@ lemma boron_yield_continuous :
   have hr : 0 < p.2 := by linarith [hp.2.1]
   have ha : ContinuousAt (fitNet boronFit 0) p.1 :=
     cover_continuous boron_checked (by intro h; cases h)
-      (by linarith [hp.1.1]) (by linarith [hp.1.2])
+      (by norm_num; linarith [hp.1.1]) (by norm_num; linarith [hp.1.2])
   have hb : ContinuousAt boronResonance p.1 := by
     unfold boronResonance
     fun_prop (disch := positivity)
