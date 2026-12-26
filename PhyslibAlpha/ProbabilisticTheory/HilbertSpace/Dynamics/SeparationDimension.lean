@@ -95,12 +95,19 @@ lemma qutrit_failure :
   obtain ⟨y,h1,h2⟩ := no_linear_boundary g L b hx
   exact (hy y h1).not_ge h2
 
+lemma separates_spec {ι : Type*} [Fintype ι] [DecidableEq ι] [Nontrivial ι]
+    (q : ι → ℚ) (r : ι → ι → ℚ) (δ : ℚ) (z : Cell ι) (s : ι → ι → ℚ) :
+    separates q r δ z s = true ↔
+      (∀ i j, 0 ≤ s i j) ∧ (∀ i j, q i * s i j = q j * s j i) ∧
+      (∀ i j, 0 < s i j → 0 < r i j) ∧ (∃ i j, 0 < s i j) ∧
+      topValue s δ z ≤ multiscale q s := by
+  rw [separates,decide_eq_true_eq]
+
 include g in
 lemma checker_failure (r s : Fin 3 → Fin 3 → ℚ) :
     separates thirds r (1/25) hiddenCell s = false := by
-  rw [← Bool.not_eq_true,separates]
-  intro hcheck
-  obtain ⟨hs,hb,_,⟨i,j,hij⟩,ht⟩ := @of_decide_eq_true _ _ hcheck
+  rw [← Bool.not_eq_true,separates_spec]
+  rintro ⟨hs,hb,_,⟨i,j,hij⟩,ht⟩
   have h := multiscale_sound g (q := thirds) (by intro k; norm_num [thirds]) hb
     (by norm_num [thirds]) hs
   have he : (fun i => (thirds i : ℝ)) = Q := by funext i; norm_num [thirds]
