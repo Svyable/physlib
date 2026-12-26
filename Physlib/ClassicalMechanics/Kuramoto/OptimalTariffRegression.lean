@@ -79,7 +79,7 @@ lemma signedProjection_weightedRows_lower (v : Fin 3 → ℝ) (hv : ∀ i, 0 < v
   have hs : 0 < v 0 + v 1 + v 2 := by linarith [hv 0,hv 1,hv 2]
   have ht : (4/3 : ℝ)*(v 0 + v 1 + v 2) ≤ b*(v 0 + v 1 + v 2) := by
     nlinarith
-  exact (mul_le_mul_right₀ hs).mp ht
+  exact (mul_le_mul_iff_right₀ hs).mp ht
 
 /-- Uniform weights attain the exact lower bound. -/
 lemma signedProjection_unweighted_tariff (i : Fin 3) :
