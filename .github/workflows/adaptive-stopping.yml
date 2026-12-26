@@ -1,0 +1,73 @@
+name: Adaptive stopping and kernel replay
+on:
+  push:
+    branches: ['research/adaptive-stopping']
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      LAKE_CACHE_DIR: .lake/cache
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Check exact head and install Lean
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Restore caches
+        run: |
+          lake exe cache get
+          LAKE_CONFIG="$PWD/lake-cache.toml" lake cache get --scope="physlib-master/$(tr '/:' '--' < lean-toolchain | tr -d '[:space:]')/physlib" || echo "Building locally"
+      - name: Compile and replay
+        run: |
+          set -euo pipefail
+          if grep -nE '\b(sorry|admit|native_decide|axiom)\b' QuantumInfo/Measurements/AdaptiveStopping.lean; then exit 1; fi
+          lake build QuantumInfo.Measurements.AdaptiveStopping
+          lake env lean -DwarningAsError=true QuantumInfo/Measurements/AdaptiveStopping.lean
+          lake env leanchecker --verbose QuantumInfo.Measurements.AdaptiveStopping
+          lake exe module_doc_lint
+          bash scripts/lint/required/lint-style.sh
+      - name: Audit axioms and regression tests
+        run: |
+          set -euo pipefail
+          cat > /tmp/CheckModel.lean <<'LEAN'
+          import QuantumInfo.Measurements.AdaptiveStopping
+          #print axioms GuessTrial.payBy_nonneg
+          #print axioms GuessTrial.payBy_mono
+          #print axioms GuessTrial.Strategy.wealth_nonneg
+          #print axioms GuessTrial.payBy_le
+          #print axioms GuessTrial.stopped_limit
+          #print axioms GuessTrial.stopped_wealth_le
+          #print axioms GuessTrial.ever_le
+          #print axioms GuessTrial.quantum_calibrated
+          #print axioms GuessTrial.payBy_eq_crossing
+          open GuessTrial
+
+          example (law : History → Law) (s : Strategy) (hc : Calibrated law s) :
+              s.ever law 20 ≤ 1 / 20 := ever_le s hc (by norm_num)
+
+          example (law : History → Law) (s : Strategy) :
+              stopped law (fun _ ↦ false) s.wealth = 0 := by
+            have z (n : ℕ) (h : History) : payBy law (fun _ ↦ false) s.wealth n h = 0 := by
+              induction n generalizing h with
+              | zero => simp [payBy]
+              | succ n ih =>
+                rw [payBy, ih, ih, ih]
+                simp [Law.mean]
+            simp [stopped, z]
+          LEAN
+          lake env lean -DwarningAsError=true /tmp/CheckModel.lean | tee audit.log
+          python3 - <<'PY'
+          import re
+          results = re.findall(r"'([^']+)' (?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)", open("audit.log").read())
+          assert len(results) == 9, results
+          for name, axioms in results:
+              assert set(filter(None, map(str.strip, axioms.split(",")))) <= {"propext", "Classical.choice", "Quot.sound"}, name
+          PY
