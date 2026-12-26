@@ -41,6 +41,7 @@ using electric differences and the magnetic value at one reference time.
 - I. The sharp minimum
 - J. Directional increments of four waves
 - K. Five-wave contrasts
+- L. Pulse fronts
 
 ## iv. References
 
@@ -454,7 +455,8 @@ private lemma encode_zero (F : FreeSpace) (e b : V) :
     simp [complexFieldPair]
 
 private lemma encode_sum {ι : Type} (F : FreeSpace) (e b : ι → V) (S : Finset ι) :
-    (∑ i ∈ S, complexFieldPair F (e i) (b i)) = complexFieldPair F (∑ i ∈ S, e i) (∑ i ∈ S, b i) := by
+    (∑ i ∈ S, complexFieldPair F (e i) (b i)) =
+      complexFieldPair F (∑ i ∈ S, e i) (∑ i ∈ S, b i) := by
   classical
   induction S using Finset.induction_on with
   | empty => simp [(encode_zero F 0 0).mpr ⟨rfl, rfl⟩]
@@ -651,7 +653,8 @@ def relativeDelay {n : ℕ} (w : Fin (n + 1) → VacuumWave F) (i : Fin (n + 1))
 
 private lemma polar_diff (w : VacuumWave F) (u v : ℝ) :
     Polar w.dir (complexFieldPair F (deriv w.e u - deriv w.e v) (deriv w.b u - deriv w.b v)) := by
-  have h (a b c d : V) : complexFieldPair F (a - b) (c - d) = complexFieldPair F a c - complexFieldPair F b d := by
+  have h (a b c d : V) : complexFieldPair F (a - b) (c - d) =
+      complexFieldPair F a c - complexFieldPair F b d := by
     funext i
     simp [complexFieldPair]
     ring
@@ -807,5 +810,75 @@ lemma contrast_proportional (w : Fin 5 → VacuumWave F) (q r t : Fin 5 → ℝ)
   · rw [Finset.sum_sub_distrib, ← Finset.smul_sum, hr, ht, smul_zero, sub_zero]
 
 end
+
+
+/-!
+## L. Pulse fronts
+-/
+
+/-- A finite onset in physical time. The plane phase decreases as time
+increases. A change occurs arbitrarily close to the front from below. -/
+def HasWaveFront {F : FreeSpace} (w : VacuumWave F) (a : ℝ) : Prop :=
+  (∀ z > a, deriv w.e z = 0 ∧ deriv w.b z = 0) ∧
+  ∀ b < a, ∃ z > b, z ≤ a ∧ ¬ (deriv w.e z = 0 ∧ deriv w.b z = 0)
+
+/-- In a silent quintet with distinct directions at most one front can
+arrive strictly after the earliest one. -/
+lemma four_fronts {F : FreeSpace} (w : Fin 5 → VacuumWave F) (a : Fin 5 → ℝ)
+    (hf : ∀ i, HasWaveFront (w i) (a i))
+    (hi : Function.Injective (fun i => (w i).dir.unit))
+    (x : Space) (hw : ∀ t, (∑ i, planeWave (w i).e F.c (w i).dir t x) = 0 ∧
+      (∑ i, planeWave (w i).b F.c (w i).dir t x) = 0) :
+    ∃ m : ℝ, ∀ i, m ≤ ⟪x, (w i).dir.unit⟫_ℝ - a i ∧
+      ∀ j, m < ⟪x, (w i).dir.unit⟫_ℝ - a i →
+        m < ⟪x, (w j).dir.unit⟫_ℝ - a j → i = j := by
+  classical
+  let q (i : Fin 5) := ⟪x, (w i).dir.unit⟫_ℝ
+  let d (i : Fin 5) := q i - a i
+  obtain ⟨k, _, hk⟩ := Finset.exists_min_image Finset.univ d Finset.univ_nonempty
+  refine ⟨d k, fun i => ⟨hk i (Finset.mem_univ _), ?_⟩⟩
+  intro j h₁ h₂
+  by_contra hne
+  have hd : d k < min (d i) (d j) := lt_min h₁ h₂
+  obtain ⟨z, hz, _, hnk⟩ := (hf k).2 (q k - min (d i) (d j))
+    (by change q k - a k < _ at hd; linarith)
+  let v (l : Fin 5) := complexFieldPair F (deriv (w l).e (q l + (z - q k)))
+    (deriv (w l).b (q l + (z - q k)))
+  have hv (l) (hl : min (d i) (d j) ≤ d l) : v l = 0 :=
+    (encode_zero F _ _).mpr ((hf l).1 _ (by change _ ≤ q l - a l at hl; linarith))
+  have hn : v k ≠ 0 := by
+    simpa only [v, show q k + (z - q k) = z by ring, encode_zero] using hnk
+  have ht (u : ℝ) : F.c.1 * (Time.mk (-u / F.c.1)).val = -u :=
+    mul_div_cancel₀ _ F.c.val_ne_zero
+  have bal (u : ℝ) : (∑ i, (w i).e (q i + u)) = 0 ∧ (∑ i, (w i).b (q i + u)) = 0 := by
+    simpa only [planeWave, ht, sub_neg_eq_add, q] using hw ⟨-u / F.c.1⟩
+  have hs : ∑ l, v l = 0 := by
+    unfold v
+    rw [encode_sum, encode_zero]
+    exact derivative_balance w q (fun u => (bal u).1) (fun u => (bal u).2) _
+  let S := (Finset.univ.erase i).erase j
+  have hc : Fintype.card S ≤ 3 := by
+    unfold S
+    rw [Fintype.card_coe, Finset.card_erase_of_mem
+      (show j ∈ Finset.univ.erase i by simp [hne.symm]), Finset.card_erase_of_mem
+      (Finset.mem_univ i), Finset.card_univ, Fintype.card_fin]
+    decide
+  have hkS : k ∈ S := by
+    have ki : k ≠ i := by rintro rfl; exact lt_irrefl _ h₁
+    have kj : k ≠ j := by rintro rfl; exact lt_irrefl _ h₂
+    simp [S, ki, kj]
+  have hsum : ∑ l : S, v l = 0 := by
+    rw [Finset.sum_coe_sort]
+    refine (Finset.sum_subset (Finset.subset_univ S) ?_).trans hs
+    intro l _ hl
+    by_cases hli : l = i
+    · exact hli ▸ hv i (min_le_left _ _)
+    by_cases hlj : l = j
+    · exact hlj ▸ hv j (min_le_right _ _)
+    exact False.elim (hl (by simp [S, hli, hlj]))
+  let t : S := ⟨k, hkS⟩
+  have hg := group_zero hc (fun l : S => (w l).dir) (fun l => v l)
+    (fun l => wave_polar (w l) _) hsum {t} (fun l hl r e => (Subtype.ext (hi e) : l = r) ▸ hl)
+  exact hn (by simpa [t] using hg)
 
 end Electromagnetism.ThreeDimension

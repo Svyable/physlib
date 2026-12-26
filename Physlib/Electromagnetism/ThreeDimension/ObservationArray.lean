@@ -34,6 +34,7 @@ linear constraints. A Vandermonde argument excludes global cancellation.
 - `least_two_detectors` gives the exact minimum for every pair.
 - `least_three_detectors` extends the minimum to arbitrary triples.
 - `parallel_line_bound` bounds the count using a parallel line cover.
+- `five_front_detection` excludes five finite fronts on five alias-free sites.
 - `four_not_invisible` excludes four waves on arrays with no spatial alias.
 - `dense_fifth_detector` and `dense_fifth_invisible` show both outcomes are dense.
 - `least_tetrahedron` proves sharpness at any four affinely independent sites.
@@ -50,6 +51,7 @@ linear constraints. A Vandermonde argument excludes global cancellation.
 - H. Excluding four waves by detector placement
 - I. Adding a fifth detector
 - J. Necessary structure at five waves
+- K. Excluding quintets with finite fronts
 
 ## iv. References
 
@@ -1089,5 +1091,152 @@ lemma five_wave_injective {F : FreeSpace} {p : Space} {D : Set Space}
   have hi : (0 : Fin 4).succ = (1 : Fin 5) := rfl
   apply waveContrast_eq_zero
   simp [quintetPhase, relativeDelay, hi, e0, e1, hij]
+
+
+/-!
+## K. Excluding quintets with finite fronts
+-/
+
+private lemma two_levels {p : Fin 5 → Space}
+    (h : NoSpatialAlias (Set.range p) (p 0)) (L : Space →ₗ[ℝ] ℝ) (a b : ℝ)
+    (hs : ∀ i, L (p i) = a ∨ L (p i) = b) : L = 0 := by
+  by_cases hab : b - a = 0
+  · apply h
+    rintro _ ⟨i, rfl⟩
+    refine ⟨0, ?_⟩
+    rw [map_sub, Int.cast_zero]
+    rcases hs i with hi | hi <;> rcases hs 0 with hz | hz <;> linarith
+  have e : (b - a)⁻¹ • L = 0 := by
+    apply h
+    rintro _ ⟨i, rfl⟩
+    rw [LinearMap.smul_apply, smul_eq_mul, map_sub]
+    rcases hs i with hi | hi <;> rcases hs 0 with hz | hz <;> rw [hi, hz]
+    · exact ⟨0, by simp⟩
+    · exact ⟨-1, by rw [← neg_sub b a, mul_neg, inv_mul_cancel₀ hab]; norm_num⟩
+    · exact ⟨1, by simp [hab]⟩
+    · exact ⟨0, by simp⟩
+  exact (smul_eq_zero.mp e).resolve_left (inv_ne_zero hab)
+
+/-- Five disjoint sets of exceptional sites have total size at most five. -/
+private lemma gap_count (g : Fin 5 → Fin 5 → ℝ)
+    (hd : ∀ x i j, 0 < g i x → 0 < g j x → i = j) :
+    ∑ i, (Finset.univ.filter fun x => 0 < g i x).card ≤ 5 := by
+  have eq (i) : (Finset.univ.filter fun x => 0 < g i x).card =
+      ∑ x, if 0 < g i x then (1 : ℕ) else 0 := by simp
+  simp_rw [eq]
+  rw [Finset.sum_comm]
+  have h (x : Fin 5) : (Finset.univ.filter fun i => 0 < g i x).card ≤ 1 := by
+    rw [Finset.card_le_one_iff]
+    exact fun i hi j hj => hd x i j (Finset.mem_filter.mp hi).2 (Finset.mem_filter.mp hj).2
+  simpa using Finset.sum_le_sum (s := Finset.univ) fun x _ => h x
+
+private lemma every_front_late {p : Fin 5 → Space}
+    (h : NoSpatialAlias (Set.range p) (p 0))
+    (L : Fin 5 → Space →ₗ[ℝ] ℝ) (hi : Function.Injective L)
+    (a m : Fin 5 → ℝ) (g : Fin 5 → Fin 5 → ℝ)
+    (hg : ∀ i x, g i x = L i (p x) - a i - m x)
+    (hn : ∀ i x, 0 ≤ g i x)
+    (hd : ∀ x i j, 0 < g i x → 0 < g j x → i = j) (i : Fin 5) :
+    ∃ x, 0 < g i x := by
+  by_contra! he
+  have hz (x) : g i x = 0 := le_antisymm (he x) (hn i x)
+  let n (j : Fin 5) := (Finset.univ.filter fun x => 0 < g j x).card
+  have hn' (j : Fin 5) (hj : j ≠ i) : 2 ≤ n j := by
+    by_contra! hlt
+    obtain ⟨k, hk⟩ := Finset.card_le_one_iff_subset_singleton.mp
+      (show (Finset.univ.filter fun x => 0 < g j x).card ≤ 1 by unfold n at hlt; omega)
+    apply hj
+    apply hi
+    apply sub_eq_zero.mp
+    apply two_levels h _ (a j - a i) (a j - a i + g j k)
+    intro x
+    rw [LinearMap.sub_apply]
+    by_cases hx : 0 < g j x
+    · have ex : x = k := Finset.mem_singleton.mp (hk (Finset.mem_filter.mpr
+        ⟨Finset.mem_univ x, hx⟩))
+      subst x
+      right
+      linarith [hg i k, hg j k, hz k]
+    · left
+      linarith [hg i x, hg j x, hz x, hn j x]
+  have count : (∑ _j ∈ Finset.univ.erase i, (2 : ℕ)) ≤ 5 :=
+    (Finset.sum_le_sum fun j hj => hn' j (Finset.mem_erase.mp hj).1).trans
+      ((Finset.sum_le_sum_of_subset (Finset.erase_subset _ _)).trans (gap_count g hd))
+  simp [Finset.card_erase_of_mem] at count
+
+private lemma fronts_impossible {p : Fin 5 → Space}
+    (h : NoSpatialAlias (Set.range p) (p 0))
+    (L : Fin 5 → Space →ₗ[ℝ] ℝ) (hi : Function.Injective L)
+    (a m : Fin 5 → ℝ) (g : Fin 5 → Fin 5 → ℝ)
+    (hg : ∀ i x, g i x = L i (p x) - a i - m x)
+    (hn : ∀ i x, 0 ≤ g i x)
+    (hd : ∀ x i j, 0 < g i x → 0 < g j x → i = j) : False := by
+  choose e he using every_front_late h L hi a m g hg hn hd
+  have inj : Function.Injective e := fun i j eq =>
+    hd (e j) i j (eq ▸ he i) (he j)
+  have sur := Finite.surjective_of_injective inj
+  let d (i) := (g i (e i))⁻¹
+  let r := ∑ i, d i
+  have hr : 0 < r := Finset.sum_pos (fun i _ => inv_pos.mpr (he i)) Finset.univ_nonempty
+  let M := ∑ i, d i • L i
+  let c := ∑ i, d i * a i
+  have base (j) : M (p (e j)) = c + r * m (e j) + 1 := by
+    have one : (∑ i, d i * g i (e j)) = 1 := by
+      rw [Finset.sum_eq_single j]
+      · exact inv_mul_cancel₀ (he j).ne'
+      · intro i _ hij
+        have hz := le_antisymm (le_of_not_gt (fun ht => hij (hd _ _ _ ht (he j)))) (hn i (e j))
+        rw [hz, mul_zero]
+      · simp
+    simp only [hg, mul_sub, Finset.sum_sub_distrib] at one
+    rw [← Finset.sum_mul] at one
+    unfold M c r
+    rw [LinearMap.sum_apply]
+    simp only [LinearMap.smul_apply, smul_eq_mul]
+    linarith
+  have eq (i) : M = r • L i := by
+    apply sub_eq_zero.mp
+    apply two_levels h _ (c + 1 - r * a i) (c + 1 - r * a i - r * g i (e i))
+    intro x
+    obtain ⟨j, rfl⟩ := sur x
+    rw [LinearMap.sub_apply, LinearMap.smul_apply, smul_eq_mul, base, ← show
+      g i (e j) + a i + m (e j) = L i (p (e j)) by rw [hg]; ring]
+    by_cases hij : i = j
+    · subst j
+      right
+      ring
+    · have hz := le_antisymm (le_of_not_gt (fun ht => hij (hd _ _ _ ht (he j)))) (hn i (e j))
+      left
+      rw [hz]
+      ring
+  exact (show (0 : Fin 5) ≠ 1 by decide)
+    (hi (smul_right_injective _ hr.ne' ((eq 0).symm.trans (eq 1))))
+
+/-- Five vacuum waves with finite fronts cannot hide on five alias-free
+sites. No upper frequency bound, common waveform or late-time decay is required. -/
+lemma five_front_detection {F : FreeSpace} (p : Fin 5 → Space)
+    (h : NoSpatialAlias (Set.range p) (p 0)) (w : Fin 5 → VacuumWave F)
+    (a : Fin 5 → ℝ) (hf : ∀ i, HasWaveFront (w i) (a i))
+    (hw : ∀ x ∈ Set.range p, ∀ t, (∑ i, planeWave (w i).e F.c (w i).dir t x) = 0 ∧
+      (∑ i, planeWave (w i).b F.c (w i).dir t x) = 0)
+    (t : Time) (y : Space) :
+    (∑ i, planeWave (w i).e F.c (w i).dir t y) = 0 ∧
+    (∑ i, planeWave (w i).b F.c (w i).dir t y) = 0 := by
+  by_contra hy
+  have hi := five_wave_injective (Set.mem_range_self 0) h w hw t y hy
+  choose m hm using fun j => four_fronts w a hf hi (p j) (hw _ (Set.mem_range_self j))
+  let L (i : Fin 5) : Space →ₗ[ℝ] ℝ := (innerSL ℝ (w i).dir.unit).toLinearMap
+  have hl (i) (x : Space) : L i x = ⟪x, (w i).dir.unit⟫_ℝ := real_inner_comm _ _
+  have inj : Function.Injective L := by
+    intro i j hij
+    apply hi
+    apply ext_inner_left ℝ
+    intro x
+    change ⟪x, (w i).dir.unit⟫_ℝ = ⟪x, (w j).dir.unit⟫_ℝ
+    rw [← hl, ← hl, hij]
+  let g (i x) := ⟪p x, (w i).dir.unit⟫_ℝ - a i - m x
+  refine fronts_impossible h L inj a m g (fun i x => by simp only [g, hl])
+    (fun i x => sub_nonneg.mpr (hm x i).1) ?_
+  exact fun x i j u v => (hm x i).2 j (sub_pos.mp u) (sub_pos.mp v)
 
 end Electromagnetism.ThreeDimension
