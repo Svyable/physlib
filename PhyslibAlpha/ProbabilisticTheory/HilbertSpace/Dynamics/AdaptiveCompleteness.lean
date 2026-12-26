@@ -82,7 +82,8 @@ lemma promise_decision (hq : ∀ i, 0 < q i) (hn : ∑ i, q i = 1)
   · intro ht
     exact h.resolve_right (not_lt.mpr (hN n hnr r hr hb t ht))
   intro ht
-  by_contra! hf
+  by_contra hf
+  rw [Bool.not_eq_true] at hf
   exact (not_lt.mpr ht) ((refutation_iff e q r hq hn hr hb t).mp ⟨n,hf⟩)
 
 end QuantumRelaxation.Grid

@@ -51,7 +51,8 @@ lemma term_deriv (hu : 0 < u) (t : ℝ) {x : ℝ} (hx : 0 < x) :
   have hi := hasDerivAt_id' x
   have hl := (hi.div_const u).log (div_pos hx hu).ne'
   convert (((hi.sub_const u).sub (hi.const_mul t)).mul hl) using 1
-  unfold slope
+  · rfl
+  simp [slope]
   field_simp
   ring
 
@@ -81,7 +82,7 @@ lemma stationary (hu : 0 < u) (hp : ∀ i, 0 < p i) (hn : ∑ i, p i = 1)
         simp only [mem_insert,mem_singleton,not_or] at hk
         simp [q,hk.1,hk.2]
       rw [← sum_subset (subset_univ _) hh,sum_pair hij]
-      simp [q,hij.symm]
+      simp [q,Ne.symm hij]
     have h1 : ∑ k, q k = 1 := by
       have hh := diff id
       simp only [id_eq,hn] at hh
@@ -96,7 +97,7 @@ lemma stationary (hu : 0 < u) (hp : ∀ i, 0 < p i) (hn : ∑ i, p i = 1)
   have hd := ((term_deriv hu t (show 0 < p i + 0 by simpa using hp i)).comp 0 h1).add
     ((term_deriv hu t (show 0 < p j - 0 by simpa using hp j)).comp 0 h2)
   have hh := hm.hasDerivAt_eq_zero hd
-  simp only [add_zero,sub_zero,mul_one,mul_neg,neg_mul] at hh
+  simp only [add_zero,sub_zero,mul_one,mul_neg] at hh
   linarith
 
 /-! ## B. Rigidity -/
