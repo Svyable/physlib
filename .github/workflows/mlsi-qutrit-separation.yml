@@ -21,29 +21,36 @@ jobs:
         run: |
           set -euo pipefail
           lake exe cache get
-          if grep -nE '\b(sorry|admit|native_decide)\b|^[[:space:]]*axiom ' PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/CostGeometry.lean PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/QutritObstruction.lean PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/QutritMixture.lean PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/QutritCounterexample.lean; then exit 1; fi
-          lake build PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.CostGeometry PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.QutritObstruction PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.QutritMixture PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.QutritCounterexample
+          if grep -nE '\b(sorry|admit|native_decide)\b|^[[:space:]]*axiom ' PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/CostGeometry.lean PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/QutritObstruction.lean PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/QutritMixture.lean PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/QutritCounterexample.lean PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/SeparationDimension.lean; then exit 1; fi
+          lake build PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.CostGeometry PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.QutritObstruction PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.QutritMixture PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.QutritCounterexample PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.SeparationDimension
           lake env lean -DwarningAsError=true PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/CostGeometry.lean
           lake env lean -DwarningAsError=true PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/QutritObstruction.lean
           lake env lean -DwarningAsError=true PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/QutritMixture.lean
           lake env lean -DwarningAsError=true PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/QutritCounterexample.lean
+          lake env lean -DwarningAsError=true PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/SeparationDimension.lean
           cat > /tmp/Regression.lean <<'LEAN'
           import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.CostGeometry
           import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.QutritObstruction
           import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.QutritMixture
           import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.QutritCounterexample
+          import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.SeparationDimension
           open QuantumRelaxation.Grid
           #eval topValue (fun _ _ => (1/3 : ℚ)) (1/25) hiddenCell
           #eval rowValue (1/25) (fun _ _ => (1/3 : ℚ)) hiddenCell
           #eval separates thirds (fun _ _ => 1) (1/25) hiddenCell (fun _ _ => 1)
+          #eval boxCheck (1/25) (fun k => if k.1 = k.2 then 0 else 24)
+          #eval belowCell thirds (1/25) hiddenCell ([],fun i => if i = 0 then 2 else 1)
+          #eval belowCell thirds (1/25) (fun k => if k.1 = k.2 then 0 else 37)
+            ([],fun i => if i = 0 then 2 else 1)
           LEAN
           lake env lean /tmp/Regression.lean | tee regression.log
-          test "$(cat regression.log)" = "$(printf '51 / 25\n48 / 25\nfalse')"
+          test "$(cat regression.log)" = "$(printf '51 / 25\n48 / 25\nfalse\nfalse\nfalse\ntrue')"
           cat > /tmp/Audit.lean <<'LEAN'
           import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.CostGeometry
           import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.QutritObstruction
           import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.QutritMixture
           import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.QutritCounterexample
+          import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.SeparationDimension
           #print axioms QuantumRelaxation.Grid.cost_kernel
           #print axioms QuantumRelaxation.Grid.cost_moments
           #print axioms QuantumRelaxation.Grid.cost_product
@@ -61,15 +68,19 @@ jobs:
           #print axioms QuantumRelaxation.Grid.interior_average
           #print axioms QuantumRelaxation.Grid.no_linear_boundary
           #print axioms QuantumRelaxation.Grid.exact_separator_fails
+          #print axioms QuantumRelaxation.Grid.qubit_supports
+          #print axioms QuantumRelaxation.Grid.qubit_linear_complete
+          #print axioms QuantumRelaxation.Grid.qutrit_failure
+          #print axioms QuantumRelaxation.Grid.checker_failure
           LEAN
           lake env lean /tmp/Audit.lean | tee audit.log
           python3 - <<'PY'
           import re
           rows = re.findall(r"depends on axioms:\s*\[([^\]]*)\]", open("audit.log").read())
-          assert len(rows) == 17, rows
+          assert len(rows) == 21, rows
           for row in rows:
               assert set(map(str.strip, row.split(","))) <= {"propext", "Classical.choice", "Quot.sound"}
           PY
-          for mod in PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.CostGeometry PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.QutritObstruction PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.QutritMixture PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.QutritCounterexample; do
+          for mod in PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.CostGeometry PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.QutritObstruction PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.QutritMixture PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.QutritCounterexample PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.SeparationDimension; do
             lake env leanchecker --verbose "$mod"
           done

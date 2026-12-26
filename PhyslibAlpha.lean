@@ -650,6 +650,7 @@ public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ResetSpectr
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ResetThreshold
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ResetVariation
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ResetWidth
+public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.SeparationDimension
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.SharpEntropy
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.SplitEntropy
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.SwapStopping

@@ -80,16 +80,16 @@ lemma spike_cost (i j k : Fin 3) :
   by_cases he : j = k
   · subst k
     simp
-  rw [if_neg he]
+  rw [ite_eq_right he]
   by_cases hj : j = i
   · have hk : k ≠ i := by grind
-    rw [if_pos (Or.inl hj)]
-    simp only [spikeMass,if_neg hk,if_pos hj,spikeCharge]
+    rw [ite_eq_left (Or.inl hj)]
+    simp only [spikeMass,ite_eq_right hk,ite_eq_left hj,spikeCharge]
     rw [hl]
     ring
   by_cases hk : k = i
-  · rw [if_pos (Or.inr hk)]
-    simp only [spikeMass,if_neg hj,if_pos hk,spikeCharge]
+  · rw [ite_eq_left (Or.inr hk)]
+    simp only [spikeMass,ite_eq_right hj,ite_eq_left hk,spikeCharge]
     rw [← neg_sub (log ((1/2)/(1/3))),hl]
     ring
   simp [spikeMass,hj,hk]

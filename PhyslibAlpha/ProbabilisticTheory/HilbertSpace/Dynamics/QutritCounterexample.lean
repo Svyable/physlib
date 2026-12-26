@@ -60,7 +60,7 @@ lemma no_linear_boundary (L : ((Fin 3 × Fin 3) → ℝ) →ₗ[ℝ] ℝ) (b : �
     (h : ∀ x : Trial e Q, b ≤ L (cost x)) :
     ∃ y, (∀ k, y k < F k) ∧ b ≤ L y := by
   refine ⟨(3:ℝ)⁻¹ • ∑ i, cost (spikeTrial e i),fun k => ?_,?_⟩
-  · simpa only [Pi.smul_apply,smul_eq_mul,sum_apply,div_eq_inv_mul] using interior_average e k
+  · simpa only [Pi.smul_apply,smul_eq_mul,Fin.sum_univ_succ,Pi.add_apply,Pi.zero_apply,div_eq_inv_mul] using interior_average e k
   rw [map_smul,map_sum,smul_eq_mul]
   have hh := sum_le_sum (s := univ) (fun i _ => h (spikeTrial e i))
   simp only [sum_const,card_univ,Fintype.card_fin,nsmul_eq_mul,Nat.cast_ofNat] at hh
