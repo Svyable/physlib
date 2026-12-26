@@ -891,6 +891,7 @@ public import PhyslibAlpha.Relativity.Fermions.Weyl.MetricPairing
 public import PhyslibAlpha.Relativity.Fermions.Weyl.Tensorial
 public import PhyslibAlpha.Relativity.Fermions.Weyl.Unit
 public import PhyslibAlpha.Relativity.General.Bondi.SkyCounterexample
+public import PhyslibAlpha.Relativity.General.Bondi.SkyGeodesic
 public import PhyslibAlpha.Relativity.General.Bondi.SkyPolynomial
 public import PhyslibAlpha.Relativity.General.Bondi.SkyResponse
 public import PhyslibAlpha.Relativity.General.Bondi.SpinTwo
