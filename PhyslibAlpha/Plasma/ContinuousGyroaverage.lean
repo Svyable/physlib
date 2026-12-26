@@ -70,7 +70,7 @@ private lemma four_arcs (F : ℝ → Vec) (hf : Continuous F) (a : ℝ) (M : Vec
     integral_add (hf.intervalIntegrable _ _) ((hc a).intervalIntegrable _ _),
     integral_comp_add_right, integral_comp_add_right, integral_comp_add_right,
     zero_add, zero_add, zero_add, ← add_assoc a a a, ← add_assoc a (a + a) a,
-    ← add_assoc a a a, integral_const, sub_zero, smul_smul] at hi
+    ← add_assoc a a a, intervalIntegral.integral_const, sub_zero, smul_smul] at hi
   rw [integral_add_adjacent_intervals (hf.intervalIntegrable _ _) (hf.intervalIntegrable _ _),
     integral_add_adjacent_intervals (hf.intervalIntegrable _ _) (hf.intervalIntegrable _ _),
     integral_add_adjacent_intervals (hf.intervalIntegrable _ _) (hf.intervalIntegrable _ _),
