@@ -27,18 +27,18 @@ field and loss channel. All mode sums are finite and no continuum regularization
 
 ## ii. Key results
 
-* `occupation_eq` derives the photon count from orthonormality.
-* `drive_eq` separates the vacuum shift, created radiation and losses.
-* `cyclic_drive_eq_loss_iff` characterizes vanishing photon production.
+- `occupation_eq` derives the photon count from orthonormality.
+- `drive_eq` separates the vacuum shift, created radiation and losses.
+- `cyclic_drive_eq_loss_iff` characterizes vanishing photon production.
 
 ## iii. Table of contents
 
-* A. Mode mixing on the incoming vacuum
-* B. Energy of the outgoing field
+- A. Mode mixing on the incoming vacuum
+- B. Energy of the outgoing field
 
 ## iv. References
 
-* None.
+- None.
 -/
 
 @[expose] public section
