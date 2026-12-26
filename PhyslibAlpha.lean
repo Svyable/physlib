@@ -926,6 +926,7 @@ public import PhyslibAlpha.Relativity.General.Metrics.Linearized.TidalRecovery
 public import PhyslibAlpha.Relativity.General.Metrics.Linearized.TidalSensing
 public import PhyslibAlpha.Relativity.General.Metrics.Linearized.TraceReversed
 public import PhyslibAlpha.Relativity.General.Metrics.Linearized.VacuumCurvature
+public import PhyslibAlpha.Relativity.General.Metrics.Linearized.VacuumPairs
 public import PhyslibAlpha.Relativity.General.Metrics.Paraboloidal.Basic
 public import PhyslibAlpha.Relativity.General.Metrics.Paraboloidal.Christoffel
 public import PhyslibAlpha.Relativity.General.Metrics.Paraboloidal.ChristoffelDeriv
