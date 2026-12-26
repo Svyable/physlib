@@ -15,12 +15,12 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
-          ref: a43cee96f606f8db04cbf406e77180924740aa22
+          ref: 6f33545b7e0191c03678ba75287e3dfecf1bd2e8
       - name: Confirm source and install Lean
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "a43cee96f606f8db04cbf406e77180924740aa22"
-          if grep -nE '\b(sorry|admit|native_decide|axiom)\b' PhyslibAlpha/Relativity/General/Metrics/Linearized/VacuumFrame.lean; then exit 1; fi
+          test "$(git rev-parse HEAD)" = "6f33545b7e0191c03678ba75287e3dfecf1bd2e8"
+          if grep -nE '\b(sorry|admit|native_decide|axiom)\b' PhyslibAlpha/Relativity/General/Metrics/Linearized/VacuumFrame.lean PhyslibAlpha/Relativity/General/Metrics/Linearized/VacuumEvolution.lean PhyslibAlpha/Relativity/General/Metrics/Linearized/VacuumRadiation.lean; then exit 1; fi
           cat lean-toolchain
           curl --retry 5 --retry-all-errors -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
@@ -32,14 +32,20 @@ jobs:
           LAKE_CONFIG="$PWD/lake-cache.toml" lake cache get --scope="$scope/physlib" || echo "No core cache"
           if test -d .lake/cache/revisions/Physlib; then mv .lake/cache/revisions/Physlib /tmp/core-revisions; fi
           LAKE_CONFIG="$PWD/lake-cache.toml" lake cache get --scope="$scope/alpha" || echo "No alpha cache"
-          lake build PhyslibAlpha.Relativity.General.Metrics.Linearized.VacuumFrame
+          lake build PhyslibAlpha.Relativity.General.Metrics.Linearized.VacuumFrame PhyslibAlpha.Relativity.General.Metrics.Linearized.VacuumEvolution PhyslibAlpha.Relativity.General.Metrics.Linearized.VacuumRadiation
           lake env lean -DwarningAsError=true PhyslibAlpha/Relativity/General/Metrics/Linearized/VacuumFrame.lean
           lake env leanchecker --verbose PhyslibAlpha.Relativity.General.Metrics.Linearized.VacuumFrame
+          lake env lean -DwarningAsError=true PhyslibAlpha/Relativity/General/Metrics/Linearized/VacuumEvolution.lean
+          lake env leanchecker --verbose PhyslibAlpha.Relativity.General.Metrics.Linearized.VacuumEvolution
+          lake env lean -DwarningAsError=true PhyslibAlpha/Relativity/General/Metrics/Linearized/VacuumRadiation.lean
+          lake env leanchecker --verbose PhyslibAlpha.Relativity.General.Metrics.Linearized.VacuumRadiation
       - name: Audit public declarations
         run: |
           set -euo pipefail
           cat > /tmp/TidalAudit.lean <<'LEAN'
           import PhyslibAlpha.Relativity.General.Metrics.Linearized.VacuumFrame
+          import PhyslibAlpha.Relativity.General.Metrics.Linearized.VacuumEvolution
+          import PhyslibAlpha.Relativity.General.Metrics.Linearized.VacuumRadiation
           #print axioms GeneralRelativity.Metrics.Linearized.vacuumFrame_linearized
           #print axioms GeneralRelativity.Metrics.Linearized.frameElectric_symm
           #print axioms GeneralRelativity.Metrics.Linearized.frameMagnetic_symm
@@ -48,12 +54,30 @@ jobs:
           #print axioms GeneralRelativity.Metrics.Linearized.frameSpatial_eq
           #print axioms GeneralRelativity.Metrics.Linearized.vacuumFrame_decode
           #print axioms GeneralRelativity.Metrics.Linearized.vacuumFrame_identifiable
+          #print axioms GeneralRelativity.Metrics.Linearized.linearized_bianchi
+          #print axioms GeneralRelativity.Metrics.Linearized.vacuum_evolution
+          #print axioms GeneralRelativity.Metrics.Linearized.vacuum_constraints
+          #print axioms GeneralRelativity.Metrics.Linearized.linearized_vacuum_evolution
+          #print axioms GeneralRelativity.Metrics.Linearized.bel_conservation
+          #print axioms GeneralRelativity.Metrics.Linearized.bel_flux_gap
+          #print axioms GeneralRelativity.Metrics.Linearized.bel_radiation
           LEAN
           lake env lean -DwarningAsError=true /tmp/TidalAudit.lean | tee audit.log
           python3 - <<'PY'
           import re
           rows=re.findall(r"'([^']+)' (?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)",open("audit.log").read())
-          assert len(rows)==8,rows
+          assert len(rows)==15,rows
           for n,a in rows:
               assert set(filter(None,map(str.strip,a.split(",")))) <= {"propext","Classical.choice","Quot.sound"},(n,a)
           PY
+      - name: Check the integrated PhyslibAlpha tree
+        run: |
+          set -euo pipefail
+          bash scripts/lint/required/lint-style.sh
+          bash scripts/lint/required/alpha/alphaPythonLinters.sh
+          lake exe module_doc_lint
+          lake build -KCI --iofail PhyslibAlpha
+          lake exe runPhyslibAlphaLinters
+          lake exe theorem_lint PhyslibAlpha
+          lake exe pseudo_lint PhyslibAlpha
+          lake exe alphaFileImports
