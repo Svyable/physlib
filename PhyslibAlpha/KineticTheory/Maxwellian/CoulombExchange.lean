@@ -191,7 +191,7 @@ This is a realization within the angular law, without a plasma density model. -/
 lemma constant_screening_exists {L : ℝ} (hl : 0 < L) :
     ∃ A : ℝ, 0 < A ∧ ∀ D, effectiveLog D (fun _ => A) = L := by
   let f := fun z : ℝ => (z - (1 - exp (-z))) / 2
-  have hc : ContinuousOn f (Icc (2 * L) (2 * L + 1)) := by unfold f; fun_prop
+  have hc : ContinuousOn f (Set.Icc (2 * L) (2 * L + 1)) := by unfold f; fun_prop
   have h₁ : f (2 * L) ≤ L := by
     unfold f
     linarith [Real.exp_le_one_iff.mpr (show -(2 * L) ≤ 0 by linarith)]
