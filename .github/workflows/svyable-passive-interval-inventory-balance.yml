@@ -22,7 +22,7 @@ jobs:
       - name: Focused source and exact audit
         run: |
           set -euxo pipefail
-          lake exe cache get Mathlib/MeasureTheory/Integral/IntervalIntegral/FundThmCalculus.lean Mathlib/MeasureTheory/Integral/Prod.lean
+          lake exe cache get Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus Mathlib.MeasureTheory.Integral.Prod
           lake build Physlib.FluidDynamics.FluidFlow.IntervalBalance
           lake env lean -DwarningAsError=true -Dlinter.mathlibStandardSet=true Physlib/FluidDynamics/FluidFlow/IntervalBalance.lean
           ! grep -nE '\b(sorry|admit|native_decide)\b|^[[:space:]]*axiom ' Physlib/FluidDynamics/FluidFlow/IntervalBalance.lean
