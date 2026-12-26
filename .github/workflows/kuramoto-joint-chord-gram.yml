@@ -1,0 +1,65 @@
+name: Kuramoto joint-chord-gram replay
+on:
+  push:
+    branches: ['research/kuramoto-joint-chord-gram']
+  pull_request:
+    paths:
+      - 'Physlib/ClassicalMechanics/Kuramoto/JointChord*.lean'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  kernel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Exact head and toolchain
+        run: |
+          set -euxo pipefail
+          test "$(git rev-parse HEAD)" = "${{ github.event.pull_request.head.sha || github.sha }}"
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Build actual Physlib joint-chord-gram modules
+        run: |
+          set -euxo pipefail
+          lake exe cache get
+          lake build Physlib.ClassicalMechanics.Kuramoto.JointChordRegression
+          for f in JointChord JointChordRegression; do
+            lake env lean -DwarningAsError=true "Physlib/ClassicalMechanics/Kuramoto/$f.lean"
+            if grep -nE '\b(sorry|admit|native_decide)\b|^[[:space:]]*axiom ' "Physlib/ClassicalMechanics/Kuramoto/$f.lean"; then exit 1; fi
+          done
+      - name: Audit and replay actual modules
+        run: |
+          set -euxo pipefail
+          cat > /tmp/KuramotoJointChordAudit.lean <<'LEAN'
+          import Physlib.ClassicalMechanics.Kuramoto.JointChordRegression
+          open ClassicalMechanics
+          #print axioms KuramotoNetwork.normalizedDrops_surjective
+          #print axioms KuramotoNetwork.sum_walkIncidence
+          #print axioms KuramotoNetwork.jointChordMatrix_mulVec
+          #print axioms KuramotoNetwork.signedEnergy_eq_jointForm
+          #print axioms KuramotoNetwork.signedEnergy_nonneg_iff_jointNorm
+          #print axioms KuramotoNetwork.signedEnergy_pos_of_jointNorm_lt
+          #print axioms KuramotoNetwork.jointNorm_iff_gramEigenvalues
+          #print axioms KuramotoNetwork.overlapGram
+          #print axioms KuramotoNetwork.overlapGram_common_direction
+          #print axioms KuramotoNetwork.overlapMatrix_not_contraction
+          #print axioms KuramotoNetwork.overlapNetwork_locked
+          #print axioms KuramotoNetwork.overlapNetwork_stiffness
+          #print axioms KuramotoNetwork.overlapNetwork_negative_energy
+          LEAN
+          lake env lean -DwarningAsError=true /tmp/KuramotoJointChordAudit.lean | tee audit.log
+          python3 - <<'PY'
+          import re
+          s=open("audit.log").read()
+          rows=re.findall(r"'([^']+)' (?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)",s)
+          assert len(rows)==13,rows
+          for n,a in rows:
+              assert set(filter(None,map(str.strip,a.split(",")))) <= {"propext","Classical.choice","Quot.sound"},(n,a)
+          PY
+          lake env leanchecker --verbose Physlib.ClassicalMechanics.Kuramoto.JointChord
+          lake env leanchecker --verbose Physlib.ClassicalMechanics.Kuramoto.JointChordRegression

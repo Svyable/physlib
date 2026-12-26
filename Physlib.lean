@@ -34,6 +34,8 @@ public import Physlib.ClassicalMechanics.HarmonicOscillator.WithDim
 public import Physlib.ClassicalMechanics.Kuramoto.Basic
 public import Physlib.ClassicalMechanics.Kuramoto.Cut
 public import Physlib.ClassicalMechanics.Kuramoto.DirectedShipment
+public import Physlib.ClassicalMechanics.Kuramoto.JointChord
+public import Physlib.ClassicalMechanics.Kuramoto.JointChordRegression
 public import Physlib.ClassicalMechanics.Kuramoto.ProjectiveOrder
 public import Physlib.ClassicalMechanics.Kuramoto.RootedFlow
 public import Physlib.ClassicalMechanics.Kuramoto.SignedDetour
