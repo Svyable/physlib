@@ -625,6 +625,7 @@ public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.PopulationR
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.PrecisionTables
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ProbeHeight
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.QuantumEntropy
+public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.QubitBox
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.QubitEntropy
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.RationalCostCover
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.RationalEntropy
