@@ -105,7 +105,7 @@ def gyroPrimitive (d : Vec) (c : ℝ) (L : Vec →L[ℝ] Vec) (a : Vec →L[ℝ]
   let p := transverse d w
   let j := w ⨯₃ d
   let u := w ⬝ᵥ d
-  -c * ((w ⬝ᵥ w - u * u) / 2) * a j +
+  (-c) * ((w ⬝ᵥ w - u * u) / 2) * a j +
     c ^ 2 * (u * u) * (j ⬝ᵥ L d) + c ^ 2 * u / 4 * (j ⬝ᵥ L p + p ⬝ᵥ L j)
 
 /-- At arbitrary pitch, magnetic acceleration differentiates the primitive to
