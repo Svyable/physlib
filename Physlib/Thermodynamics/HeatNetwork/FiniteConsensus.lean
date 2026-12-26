@@ -255,6 +255,7 @@ lemma path_center_exit : pathThree.exitRate 1 = 2 := by
 lemma path_mode_pair (T : Fin 3 → ℝ) :
     pathThree.weightedPair pathMode T = T 0 - T 2 := by
   norm_num [weightedPair, pathThree, pathMode, Fin.sum_univ_succ]
+  ring
 
 /-- For unequal initial endpoint temperatures, even the weak CFL cap prevents
 consensus in finite cumulative absolute time. -/
@@ -267,10 +268,10 @@ lemma path_three_no_consensus (eta : ℝ) (hη : 0 ≤ eta) (h : ℕ → ℝ)
     ¬ ∀ i, Tendsto (fun n => T n i) atTop (𝓝 (pathThree.mean (T 0))) := by
   apply pathThree.no_consensus_of_slow_mode pathMode 1 eta zero_lt_one
     (fun i => by rw [path_mode_eigen, one_mul]) 1 _ h hs hm T ht
-  · rw [path_center_exit, one_mul]
-    linarith
   · rw [path_mode_pair]
     exact sub_ne_zero.mpr ha
+  · rw [path_center_exit, one_mul]
+    linarith
 
 open Examples
 
@@ -296,10 +297,10 @@ lemma coupled_margin_obstruction (eta : ℝ) (hη : 1 / 2 < eta) (h : ℕ → �
     ¬ ∀ i, Tendsto (fun n => T n i) atTop (𝓝 (coupled.mean (T 0))) := by
   apply coupled.no_consensus_of_slow_mode coupledMode 2 eta (by norm_num)
     coupled_mode_eigen true _ h hs hm T ht
-  · norm_num [coupled, exitRate, eulerRate, Fintype.sum_bool]
-    linarith
   · rw [coupled_mode_pair]
     exact sub_ne_zero.mpr ha
+  · norm_num [coupled, exitRate, eulerRate, Fintype.sum_bool]
+    linarith
 
 /-- One half-unit increment followed by zero increments. -/
 def boundaryStep (n : ℕ) : ℝ := if n = 0 then 1 / 2 else 0
@@ -326,7 +327,10 @@ lemma coupled_margin_boundary (T : Bool → ℝ) :
     | succ n => norm_num [boundaryStep]
   · intro n i
     cases n with
-    | zero => simpa [boundaryTrajectory, boundaryStep] using (coupled_half_step T i).symm
+    | zero =>
+      have h0 : boundaryTrajectory T 0 = T := by funext j; simp [boundaryTrajectory]
+      rw [h0]
+      simpa [boundaryTrajectory, boundaryStep] using (coupled_half_step T i).symm
     | succ n => simp [boundaryTrajectory, boundaryStep]
   · intro i
     simp [boundaryTrajectory]
