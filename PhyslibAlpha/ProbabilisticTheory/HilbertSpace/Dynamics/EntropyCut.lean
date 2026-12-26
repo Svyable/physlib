@@ -115,14 +115,19 @@ lemma tilt_entropy (hs : Balanced q s) (hq : ∀ i, 0 < q i) (u : ℝ) :
   norm_num
   ring
 
-lemma tilt_production (h : Network q r m g) (s : ι → Bool) (u : ℝ) :
+lemma tilt_production_of_balance (hq : ∀ i, 0 < q i)
+    (hb : ∀ i j, q i * r i j = q j * r j i) (s : ι → Bool) (u : ℝ) :
     classicalI q r (fun i => q i * tilt s u i) = crossing q r s * (u * odds u) := by
-  rw [population_form h.balance h.positive,production,div_eq_iff (by norm_num : (2:ℝ) ≠ 0),
+  rw [population_form hb hq,production,div_eq_iff (by norm_num : (2:ℝ) ≠ 0),
     crossing,sum_mul,sum_mul]
   refine sum_congr rfl fun i _ => ?_
   rw [sum_mul,sum_mul]
   refine sum_congr rfl fun j _ => ?_
   cases hi : s i <;> cases hj : s j <;> simp [tilt,hi,hj,odds] <;> ring
+
+lemma tilt_production (h : Network q r m g) (s : ι → Bool) (u : ℝ) :
+    classicalI q r (fun i => q i * tilt s u i) = crossing q r s * (u * odds u) :=
+  tilt_production_of_balance h.positive h.balance s u
 
 /-! ## C. Upper certificates -/
 
@@ -130,20 +135,25 @@ lemma tilt_production (h : Network q r m g) (s : ι → Bool) (u : ℝ) :
 def bias (a F : ℝ) := (a - 4 * F) / (2 * a)
 
 /-- Every proposed coefficient above the cut bound fails on this explicit density. -/
-lemma cut_witness (h : Network q r m g) (hs : Balanced q s) {a : ℝ}
+lemma cut_witness_of_balance (hq : ∀ i, 0 < q i)
+    (hb : ∀ i j, q i * r i j = q j * r j i) (hr : ∀ i j, 0 ≤ r i j) (hs : Balanced q s) {a : ℝ}
     (ha : 4 * crossing q r s < a) :
     let u := bias a (crossing q r s)
     let p := fun i => q i * tilt s u i
     (∀ i, 0 < p i) ∧ ∑ i, p i = 1 ∧ classicalI q r p < a * classicalD q p := by
   let F := crossing q r s
-  have hf : 0 ≤ F := crossing_nonneg h s
+  have hf : 0 ≤ F := by
+    refine sum_nonneg fun i _ => sum_nonneg fun j _ => ?_
+    split
+    · exact le_rfl
+    exact mul_nonneg (hq i).le (hr i j)
   have hp : 0 < a := lt_of_le_of_lt (by positivity : 0 ≤ 4 * F) ha
   let u := bias a F
   have hu : 0 < u := div_pos (sub_pos.mpr ha) (by positivity)
   have hl : u < 1 := (div_lt_one (by positivity : 0 < 2*a)).mpr (by linarith)
-  refine ⟨fun i => mul_pos (h.positive _) (show 0 < tilt s u i by unfold tilt; split <;> linarith),
+  refine ⟨fun i => mul_pos (hq _) (show 0 < tilt s u i by unfold tilt; split <;> linarith),
     tilt_sum hs _,?_⟩
-  rw [tilt_production h s u,tilt_entropy hs h.positive u]
+  rw [tilt_production_of_balance hq hb s u,tilt_entropy hs hq u]
   have hd := (tilted (by linarith) hl hu.ne').1
   have he : u * (2*a) = a - 4*F := div_mul_cancel₀ _ (by positivity)
   have hk : 4*F < a * (1-u) := by change 4*F < a at ha; linarith
@@ -151,6 +161,13 @@ lemma cut_witness (h : Network q r m g) (hs : Balanced q s) {a : ℝ}
   change (1-u) * (F * _) < _
   linarith [mul_le_mul_of_nonneg_left (binary_upper hu hl) hf,
     mul_lt_mul_of_pos_right hk hd]
+
+lemma cut_witness (h : Network q r m g) (hs : Balanced q s) {a : ℝ}
+    (ha : 4 * crossing q r s < a) :
+    let u := bias a (crossing q r s)
+    let p := fun i => q i * tilt s u i
+    (∀ i, 0 < p i) ∧ ∑ i, p i = 1 ∧ classicalI q r p < a * classicalD q p :=
+  cut_witness_of_balance h.positive h.balance h.rates hs ha
 
 /-- An exact upper certificate from any balanced partition. -/
 lemma cut_upper [Nontrivial ι] (e : OrthonormalBasis ι ℂ H)
