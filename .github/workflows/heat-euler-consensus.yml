@@ -1,0 +1,64 @@
+name: Heat Euler consensus kernel audit
+on:
+  pull_request:
+    paths:
+      - 'Physlib/Thermodynamics/HeatNetwork/EulerConsensus.lean'
+      - '.github/workflows/heat-euler-consensus.yml'
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha }}
+      - name: Exact head and pinned Lean
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "${{ github.event.pull_request.head.sha }}"
+          curl --retry 4 --retry-all-errors -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Build warning-fatal source
+        run: |
+          set -euo pipefail
+          if grep -nE '\b(sorry|admit|native_decide)\b|^[[:space:]]*axiom ' Physlib/Thermodynamics/HeatNetwork/EulerConsensus.lean; then exit 1; fi
+          lake exe cache get
+          lake build Physlib.Thermodynamics.HeatNetwork.EulerConsensus
+          lake env lean -DwarningAsError=true Physlib/Thermodynamics/HeatNetwork/EulerConsensus.lean
+      - name: Audit and replay
+        run: |
+          set -euo pipefail
+          cat > /tmp/Audit.lean <<'LEAN'
+          module
+          import Physlib.Thermodynamics.HeatNetwork.EulerConsensus
+          #print axioms Thermodynamics.HeatNetwork.eulerRate_nonneg
+          #print axioms Thermodynamics.HeatNetwork.exitRate_nonneg
+          #print axioms Thermodynamics.HeatNetwork.eulerKernel_diag
+          #print axioms Thermodynamics.HeatNetwork.eulerKernel_offdiag
+          #print axioms Thermodynamics.HeatNetwork.eulerKernel_sum
+          #print axioms Thermodynamics.HeatNetwork.eulerKernel_mem_rowStochastic
+          #print axioms Thermodynamics.HeatNetwork.eulerKernel_diag_pos
+          #print axioms Thermodynamics.HeatNetwork.eulerKernel_eq_one_of_isolated
+          #print axioms Thermodynamics.HeatNetwork.eulerKernel_mulVec
+          #print axioms Thermodynamics.HeatNetwork.heat_eulerKernel
+          #print axioms Thermodynamics.HeatNetwork.oscillation_euler_le
+          #print axioms Thermodynamics.HeatNetwork.exists_euler_attains
+          #print axioms Thermodynamics.HeatNetwork.euler_trajectory_bound
+          #print axioms Thermodynamics.HeatNetwork.EulerExamples.path_four_connected
+          #print axioms Thermodynamics.HeatNetwork.EulerExamples.path_four_strict
+          #print axioms Thermodynamics.HeatNetwork.EulerExamples.path_four_cfl
+          #print axioms Thermodynamics.HeatNetwork.EulerExamples.path_four_coefficient
+          #print axioms Thermodynamics.HeatNetwork.EulerExamples.path_four_boundary
+          LEAN
+          lake env lean /tmp/Audit.lean | tee audit.log
+          python3 - <<'PYTHON'
+          import re
+          rows = re.findall(r"'([^']+)' (?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)", open('audit.log').read())
+          assert {n for n, _ in rows} == {"Thermodynamics.HeatNetwork.eulerRate_nonneg", "Thermodynamics.HeatNetwork.exitRate_nonneg", "Thermodynamics.HeatNetwork.eulerKernel_diag", "Thermodynamics.HeatNetwork.eulerKernel_offdiag", "Thermodynamics.HeatNetwork.eulerKernel_sum", "Thermodynamics.HeatNetwork.eulerKernel_mem_rowStochastic", "Thermodynamics.HeatNetwork.eulerKernel_diag_pos", "Thermodynamics.HeatNetwork.eulerKernel_eq_one_of_isolated", "Thermodynamics.HeatNetwork.eulerKernel_mulVec", "Thermodynamics.HeatNetwork.heat_eulerKernel", "Thermodynamics.HeatNetwork.oscillation_euler_le", "Thermodynamics.HeatNetwork.exists_euler_attains", "Thermodynamics.HeatNetwork.euler_trajectory_bound", "Thermodynamics.HeatNetwork.EulerExamples.path_four_connected", "Thermodynamics.HeatNetwork.EulerExamples.path_four_strict", "Thermodynamics.HeatNetwork.EulerExamples.path_four_cfl", "Thermodynamics.HeatNetwork.EulerExamples.path_four_coefficient", "Thermodynamics.HeatNetwork.EulerExamples.path_four_boundary"}, rows
+          for n, deps in rows:
+              assert set(filter(None, map(str.strip, deps.split(',')))) <= {'propext','Classical.choice','Quot.sound'}, (n,deps)
+          print(f"{len(rows)} standard-only audits verified")
+          PYTHON
+          lake env leanchecker --verbose Physlib.Thermodynamics.HeatNetwork.EulerConsensus
