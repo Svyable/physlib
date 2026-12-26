@@ -776,6 +776,8 @@ public import Physlib.StringTheory.FTheory.SU5.Quanta.IsViable
 public import Physlib.StringTheory.FTheory.SU5.Quanta.TenQuanta
 public import Physlib.Thermodynamics.Basic
 public import Physlib.Thermodynamics.HeatNetwork
+public import Physlib.Thermodynamics.HeatNetwork.Convergence
+public import Physlib.Thermodynamics.HeatNetwork.ConvergenceExamples
 public import Physlib.Thermodynamics.HeatNetwork.Examples
 public import Physlib.Thermodynamics.IdealGas.Basic
 public import Physlib.Thermodynamics.Temperature.Basic
