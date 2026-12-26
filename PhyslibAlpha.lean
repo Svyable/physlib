@@ -619,6 +619,7 @@ public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.MultiscaleB
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.NetworkHierarchy
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.OptimalEntropy
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.PopulationReduction
+public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.PrecisionTables
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ProbeHeight
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.QuantumEntropy
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.QubitEntropy
