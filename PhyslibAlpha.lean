@@ -299,6 +299,7 @@ public import PhyslibAlpha.KineticTheory.Maxwellian.VelocityEnsemble
 public import PhyslibAlpha.KineticTheory.ThermalSpeed
 public import PhyslibAlpha.KineticTheory.VelocityDistribution.Basic
 public import PhyslibAlpha.KineticTheory.VelocityDistribution.BinaryReactionRate
+public import PhyslibAlpha.KineticTheory.VelocityDistribution.CorrelatedRate
 public import PhyslibAlpha.KineticTheory.VelocityDistribution.Entropy
 public import PhyslibAlpha.KineticTheory.VelocityDistribution.Gaussian
 public import PhyslibAlpha.KineticTheory.VelocityDistribution.Moments
