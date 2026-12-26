@@ -35,6 +35,8 @@ using electric differences and the magnetic value at one reference time.
 - C. Cancellation at a stationary detector
 - D. Independent temporal modes
 - E. A nonzero invisible superposition
+- F. Rigidity of three polarizations
+- G. From the curl laws to polarization
 
 ## iv. References
 
@@ -281,5 +283,186 @@ lemma invisible_four (F : FreeSpace) :
     simp [wave, planeWave, a, b, Fin.sum_univ_succ, smul_neg]
   · norm_num [wave, planeWave, s, a, z, axisDirection, reverseDirection,
       inner_neg_right, Fin.sum_univ_succ, Space.basis_apply]
+
+/-!
+## F. Rigidity of three polarizations
+
+We encode a field derivative as E' + i c B'. The two curl laws give an
+eigenvector of cross product with the propagation direction. The dot product
+below is complex bilinear. In three dimensions two orthogonal null vectors
+for this form are proportional.
+-/
+
+open scoped Matrix
+
+local notation "Z" => Fin 3 → ℂ
+
+private def axis (s : Direction) : Z := fun i => s.unit i
+
+private def Polar (s : Direction) (v : Z) : Prop :=
+  axis s ⨯₃ v = (-Complex.I) • v
+
+private lemma polar_null {s : Direction} {v : Z} (h : Polar s v) :
+    v ⬝ᵥ v = 0 := by
+  have he := dot_cross_self (axis s) v
+  unfold Polar at h
+  rw [h, dotProduct_smul, smul_eq_mul] at he
+  exact (mul_eq_zero.mp he).resolve_left (neg_ne_zero.mpr Complex.I_ne_zero)
+
+private lemma polar_perp {s : Direction} {v : Z} (h : Polar s v) :
+    axis s ⬝ᵥ v = 0 := by
+  have he := dot_self_cross (axis s) v
+  unfold Polar at h
+  rw [h, dotProduct_smul, smul_eq_mul] at he
+  exact (mul_eq_zero.mp he).resolve_left (neg_ne_zero.mpr Complex.I_ne_zero)
+
+private lemma parallel_of_cross_zero {v w : Z} (hv : v ≠ 0) (h : v ⨯₃ w = 0) :
+    ∃ a : ℂ, a • v = w := by
+  by_contra hn
+  have hi : LinearIndependent ℂ ![v, w] := by
+    rw [LinearIndependent.pair_iff' hv]
+    exact fun a ha => hn ⟨a, ha⟩
+  exact (crossProduct_ne_zero_iff_linearIndependent.mpr hi) h
+
+private lemma null_parallel {v w : Z} (hv : v ⬝ᵥ v = 0) (hw : w ⬝ᵥ w = 0)
+    (h : v ⬝ᵥ w = 0) : v ⨯₃ w = 0 := by
+  by_contra hn
+  have ha : (v ⨯₃ w) ⨯₃ v = 0 := by
+    rw [cross_cross_eq_smul_sub_smul, dotProduct_comm w v, hv, h, zero_smul, zero_smul, sub_zero]
+  have hb : (v ⨯₃ w) ⨯₃ w = 0 := by
+    rw [cross_cross_eq_smul_sub_smul, hw, h, zero_smul, zero_smul, sub_zero]
+  obtain ⟨a, ea⟩ := parallel_of_cross_zero hn ha
+  apply hn
+  calc
+    v ⨯₃ w = (a • (v ⨯₃ w)) ⨯₃ w := congrArg (fun u => u ⨯₃ w) ea.symm
+    _ = 0 := by rw [map_smul, LinearMap.smul_apply, hb, smul_zero]
+
+private lemma polar_unique {s r : Direction} {v : Z}
+    (hv : v ≠ 0) (hs : Polar s v) (hr : Polar r v) : s.unit = r.unit := by
+  let d := axis s - axis r
+  have hd : d ⬝ᵥ v = 0 := by
+    unfold d
+    rw [sub_dotProduct, polar_perp hs, polar_perp hr, sub_zero]
+  have hc : d ⨯₃ v = 0 := by
+    unfold d
+    unfold Polar at hs hr
+    rw [map_sub, LinearMap.sub_apply, hs,
+      hr, sub_self]
+  have he := cross_cross_eq_smul_sub_smul d v d
+  rw [hc, map_zero, LinearMap.zero_apply, dotProduct_comm v d, hd, zero_smul, sub_zero] at he
+  have hz := (smul_eq_zero.mp he.symm).resolve_right hv
+  have hsum : ∑ i, (s.unit i - r.unit i) ^ 2 = 0 := by
+    apply Complex.ofReal_injective
+    simpa [d, axis, dotProduct, sq] using hz
+  apply Space.eq_of_apply
+  intro i
+  have hi := (Finset.sum_eq_zero_iff_of_nonneg
+    (fun j _ => sq_nonneg (s.unit j - r.unit j))).mp hsum i (Finset.mem_univ i)
+  exact sub_eq_zero.mp (sq_eq_zero_iff.mp hi)
+
+private lemma polar_pair {s r : Direction} {v w : Z} (hv : v ≠ 0) (hw : w ≠ 0)
+    (hs : Polar s v) (hr : Polar r w) (hn : (v + w) ⬝ᵥ (v + w) = 0) :
+    s.unit = r.unit := by
+  rw [add_dotProduct, dotProduct_add, dotProduct_add, polar_null hs, polar_null hr,
+    dotProduct_comm w v, zero_add, add_zero] at hn
+  have h : v ⬝ᵥ w = 0 := by
+    rw [← two_mul] at hn
+    exact (mul_eq_zero.mp hn).resolve_left (by norm_num)
+  obtain ⟨a, ha⟩ := parallel_of_cross_zero hv (null_parallel (polar_null hs) (polar_null hr) h)
+  apply polar_unique hw _ hr
+  unfold Polar at hs ⊢
+  rw [← ha, map_smul, hs, smul_comm]
+
+private lemma direction_of_small_sum {ι : Type} [Fintype ι] (hn : Fintype.card ι ≤ 3)
+    (s : ι → Direction) (v : ι → Z) (hp : ∀ i, Polar (s i) (v i))
+    (hz : ∑ i, v i = 0) (i j : ι) (hi : v i ≠ 0) (hj : v j ≠ 0) :
+    (s i).unit = (s j).unit := by
+  classical
+  by_cases h : j = i
+  · rw [h]
+  apply polar_pair hi hj (hp i) (hp j)
+  let R := (Finset.univ.erase i).erase j
+  have hj' : j ∈ Finset.univ.erase i := by simp [h]
+  have hc : R.card ≤ 1 := by
+    unfold R
+    rw [Finset.card_erase_of_mem hj', Finset.card_erase_of_mem (Finset.mem_univ i),
+      Finset.card_univ]
+    omega
+  have hr : (∑ k ∈ R, v k) ⬝ᵥ (∑ k ∈ R, v k) = 0 := by
+    by_cases he : R.card = 0
+    · rw [Finset.card_eq_zero.mp he, Finset.sum_empty, zero_dotProduct]
+    obtain ⟨k, hk⟩ := Finset.card_eq_one.mp (show R.card = 1 by omega)
+    rw [hk, Finset.sum_singleton, polar_null (hp k)]
+  have eq : v i + v j + (∑ k ∈ R, v k) = 0 := by
+    unfold R
+    rw [add_assoc, Finset.add_sum_erase _ _ hj', Finset.add_sum_erase _ _ (Finset.mem_univ i)]
+    exact hz
+  rw [eq_neg_of_add_eq_zero_left eq, neg_dotProduct, dotProduct_neg, hr, neg_zero, neg_zero]
+
+/-!
+## G. From the curl laws to polarization
+-/
+
+/-- A differentiable pair of profiles travelling in one direction and
+satisfying all four field equations. Constant offsets are allowed. -/
+structure VacuumWave (F : FreeSpace) where
+  /-- Direction of propagation. -/
+  dir : Direction
+  /-- Electric profile. -/
+  e : ℝ → V
+  /-- Magnetic profile. -/
+  b : ℝ → V
+  /-- Electric regularity. -/
+  de : Differentiable ℝ e
+  /-- Magnetic regularity. -/
+  db : Differentiable ℝ b
+  /-- The vacuum field equations. -/
+  laws : VacuumFields F (planeWave e F.c dir) (planeWave b F.c dir)
+
+private def encode (F : FreeSpace) (e b : V) : Z :=
+  fun i => (e i : ℂ) + Complex.I * (F.c.1 : ℂ) * (b i : ℂ)
+
+private lemma cross_component (a v : Z) (i : Fin 3) :
+    (a ⨯₃ v) i = a (i+1) * v (i+2) - a (i+2) * v (i+1) := by
+  fin_cases i <;> rfl
+
+private lemma curl_profile {f : ℝ → V} (hf : Differentiable ℝ f) (F : FreeSpace)
+    (s : Direction) (t : Time) (i : Fin 3) :
+    (∇ ⨯ planeWave f F.c s t) 0 i =
+      s.unit (i+1) * deriv f (-(F.c.1 * t.val)) (i+2) -
+      s.unit (i+2) * deriv f (-(F.c.1 * t.val)) (i+1) := by
+  simp only [Space.curl, PiLp.toLp_apply, planeWave_apply_space_deriv hf]
+  simp only [Pi.smul_apply, smul_eq_mul, planeWave_eq, inner_zero_left,
+    zero_sub, fderiv_eq_smul_deriv, one_smul]
+
+private lemma wave_polar {F : FreeSpace} (w : VacuumWave F) (u : ℝ) :
+    Polar w.dir (encode F (deriv w.e u) (deriv w.b u)) := by
+  let t : Time := ⟨-u / F.c.1⟩
+  have ht : -(F.c.1 * t.val) = u := by
+    change -(F.c.1 * (-u / F.c.1)) = u
+    rw [mul_div_cancel₀ _ F.c.val_ne_zero, neg_neg]
+  obtain ⟨_, _, ha, hf⟩ := w.laws t 0
+  have hspeed : F.c.1 * (F.μ₀ * (F.ε₀ * (-F.c.1))) = -1 := by
+    have h : F.μ₀ * F.ε₀ * F.c.1 * F.c.1 = 1 := by
+      rw [mul_assoc (F.μ₀ * F.ε₀), ← sq, F.c_sq]
+      field_simp
+    linear_combination -h
+  funext i
+  have a := congrArg (fun v : V => v i) ha
+  have b := congrArg (fun v : V => v i) hf
+  rw [planeWave_time_deriv w.de] at a
+  rw [planeWave_time_deriv w.db] at b
+  simp only [curl_profile w.db F, curl_profile w.de F] at a b
+  simp only [Pi.smul_apply, PiLp.smul_apply,
+    smul_eq_mul, PiLp.neg_apply, planeWave_eq, inner_zero_left, zero_sub,
+    fderiv_eq_smul_deriv, one_smul] at a b
+  simp only [ht] at a b
+  rw [cross_component]
+  simp only [axis, encode, Pi.smul_apply, smul_eq_mul]
+  apply Complex.ext
+  · simp
+    linarith
+  · simp
+    linear_combination F.c.1 * a + deriv w.e u i * hspeed
 
 end Electromagnetism.ThreeDimension
