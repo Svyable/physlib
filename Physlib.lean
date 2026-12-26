@@ -498,6 +498,7 @@ public import Physlib.QFT.QED.AnomalyCancellation.Sorts
 public import Physlib.QFT.QED.AnomalyCancellation.VectorLike
 public import Physlib.QuantumMechanics.Blackbody.PlancksLaw
 public import Physlib.QuantumMechanics.CyclicWork
+public import Physlib.QuantumMechanics.DynamicalCasimir
 public import Physlib.QuantumMechanics.FiniteTarget
 public import Physlib.QuantumMechanics.FreeParticle.Basic
 public import Physlib.QuantumMechanics.HarmonicOscillator.Basic
@@ -543,6 +544,11 @@ public import Physlib.QuantumMechanics.Hydrogen.Basic
 public import Physlib.QuantumMechanics.Hydrogen.LaplaceRungeLenzVector
 public import Physlib.QuantumMechanics.Hydrogen.Rydberg
 public import Physlib.QuantumMechanics.InfiniteSquareWell.Basic
+public import Physlib.QuantumMechanics.MirrorAnomaly
+public import Physlib.QuantumMechanics.MirrorPulse
+public import Physlib.QuantumMechanics.MirrorPulseWork
+public import Physlib.QuantumMechanics.MirrorStress
+public import Physlib.QuantumMechanics.MovingCavity
 public import Physlib.QuantumMechanics.Operators.Basic
 public import Physlib.QuantumMechanics.Operators.Commutation
 public import Physlib.QuantumMechanics.Operators.Covariance
