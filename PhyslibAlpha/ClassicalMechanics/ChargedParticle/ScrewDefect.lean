@@ -47,7 +47,7 @@ direction of time and needs a defect bound only between the observation times.
 
 namespace ClassicalMechanics.ChargedParticle
 
-open Time Space InnerProductSpace Electromagnetism Set
+open Time Space InnerProductSpace Electromagnetism Matrix Set
 
 variable {S : ChargedParticle} {B : MagneticField} {x : Time → Space}
   {ψ : Space → ℝ} {o : Space} {ω a : EuclideanSpace ℝ (Fin 3)} {δ : ℝ} {s t : Time}
