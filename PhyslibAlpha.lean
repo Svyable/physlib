@@ -570,6 +570,7 @@ public import PhyslibAlpha.Particles.StandardModel.LocalFieldAlgebra.YukawaSecto
 public import PhyslibAlpha.Plasma.BoundaryInventory
 public import PhyslibAlpha.Plasma.FiniteTimeEscape
 public import PhyslibAlpha.Plasma.FreeStreaming
+public import PhyslibAlpha.Plasma.HelicalExcursion
 public import PhyslibAlpha.Plasma.LorentzCharacteristics
 public import PhyslibAlpha.Plasma.NonuniformCentre
 public import PhyslibAlpha.Plasma.RadialEscape
