@@ -934,6 +934,7 @@ public import PhyslibAlpha.Relativity.General.Metrics.Linearized.Linearity
 public import PhyslibAlpha.Relativity.General.Metrics.Linearized.LorenzGauge
 public import PhyslibAlpha.Relativity.General.Metrics.Linearized.NewtonianPerturbation
 public import PhyslibAlpha.Relativity.General.Metrics.Linearized.PlaneWave
+public import PhyslibAlpha.Relativity.General.Metrics.Linearized.PlaneWaveCurvature
 public import PhyslibAlpha.Relativity.General.Metrics.Linearized.RicciCurv
 public import PhyslibAlpha.Relativity.General.Metrics.Linearized.RiemannCurv
 public import PhyslibAlpha.Relativity.General.Metrics.Linearized.TraceReversed
