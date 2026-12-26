@@ -183,8 +183,10 @@ lemma criticalGram_signedProjection (i j : Fin 3) :
   fin_cases i <;> fin_cases j <;>
     norm_num [criticalOrientation,signedProjectionControl,
       criticalIndexedWalk,criticalWalk13,criticalWalk15,criticalWalk35,criticalLongEdges,
-      Finset.sum_insert,walkIncidence,dartSign,edgeRep,SimpleGraph.Walk.darts_cons,
-      criticalNetwork_stiffness,criticalChords]
+      Finset.sum_insert,criticalNetwork_stiffness,criticalChords] <;>
+    simp only [walkIncidence,SimpleGraph.Walk.darts_cons,SimpleGraph.Walk.darts_nil,
+      List.map_cons,List.map_nil,List.sum_cons,List.sum_nil] <;>
+    norm_num [dartSign,edgeRep]
 
 private lemma criticalGram_diag (i : Fin 3) :
     criticalNetwork.jointGram criticalPhases criticalDetour
