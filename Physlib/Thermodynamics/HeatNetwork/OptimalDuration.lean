@@ -122,7 +122,7 @@ lemma optimal_schedule_duration (hconn : N.Connected) (T : ι → ℝ)
       (∀ i, N.scheduledEuler h T (N.activeSpectrum T).card i = N.mean T) ∧
       (∑ n ∈ range (N.activeSpectrum T).card, h n) = N.activeDuration T :=
   ⟨N.spectralStep T, N.spectralStep_nonneg T, N.spectralStep_margin T eta hη ha,
-    fun n hn => N.spectralStep_zero T hn, N.scheduledEuler_exact hconn T,
+    fun n hn => N.spectralStep_zero T (n := n) hn, N.scheduledEuler_exact hconn T,
     N.spectralStep_duration T⟩
 
 end
