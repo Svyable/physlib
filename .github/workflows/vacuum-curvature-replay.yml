@@ -15,12 +15,12 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
-          ref: 37a724173a3c210351eaffcb53c55957863a939a
+          ref: a97992dd15f82b9bf541967ca05ea52fe02923c7
       - name: Confirm source and install Lean
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "37a724173a3c210351eaffcb53c55957863a939a"
-          if grep -nE '\b(sorry|admit|native_decide|axiom)\b' PhyslibAlpha/Relativity/General/Metrics/Linearized/VacuumCurvature.lean PhyslibAlpha/Relativity/General/Metrics/Linearized/VacuumPairs.lean; then exit 1; fi
+          test "$(git rev-parse HEAD)" = "a97992dd15f82b9bf541967ca05ea52fe02923c7"
+          if grep -nE '\b(sorry|admit|native_decide|axiom)\b' PhyslibAlpha/Relativity/General/Metrics/Linearized/VacuumCurvature.lean PhyslibAlpha/Relativity/General/Metrics/Linearized/VacuumPairs.lean PhyslibAlpha/Relativity/General/Metrics/Linearized/VacuumRecovery.lean; then exit 1; fi
           cat lean-toolchain
           curl --retry 5 --retry-all-errors -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
@@ -38,12 +38,16 @@ jobs:
           lake build PhyslibAlpha.Relativity.General.Metrics.Linearized.VacuumPairs
           lake env lean -DwarningAsError=true PhyslibAlpha/Relativity/General/Metrics/Linearized/VacuumPairs.lean
           lake env leanchecker --verbose PhyslibAlpha.Relativity.General.Metrics.Linearized.VacuumPairs
+          lake build PhyslibAlpha.Relativity.General.Metrics.Linearized.VacuumRecovery
+          lake env lean -DwarningAsError=true PhyslibAlpha/Relativity/General/Metrics/Linearized/VacuumRecovery.lean
+          lake env leanchecker --verbose PhyslibAlpha.Relativity.General.Metrics.Linearized.VacuumRecovery
       - name: Audit public declarations
         run: |
           set -euo pipefail
           cat > /tmp/TidalAudit.lean <<'LEAN'
           import PhyslibAlpha.Relativity.General.Metrics.Linearized.VacuumCurvature
           import PhyslibAlpha.Relativity.General.Metrics.Linearized.VacuumPairs
+          import PhyslibAlpha.Relativity.General.Metrics.Linearized.VacuumRecovery
           #print axioms GeneralRelativity.Metrics.Linearized.raise_loweredCurvature
           #print axioms GeneralRelativity.Metrics.Linearized.loweredCurvature_second
           #print axioms GeneralRelativity.Metrics.Linearized.loweredCurvature_first
@@ -57,12 +61,18 @@ jobs:
           #print axioms GeneralRelativity.Metrics.Linearized.ricciBlocks_mixed
           #print axioms GeneralRelativity.Metrics.Linearized.ricciBlocks_mixed_rev
           #print axioms GeneralRelativity.Metrics.Linearized.ricciBlocks_space
+          #print axioms GeneralRelativity.Metrics.Linearized.magneticBlock_trace
+          #print axioms GeneralRelativity.Metrics.Linearized.magneticBlock_symm
+          #print axioms GeneralRelativity.Metrics.Linearized.spatialCurvature_eq_tidal
+          #print axioms GeneralRelativity.Metrics.Linearized.frameRicci_vacuum_blocks
+          #print axioms GeneralRelativity.Metrics.Linearized.vacuumDecode_exact
+          #print axioms GeneralRelativity.Metrics.Linearized.vacuumDecode_riemann
           LEAN
           lake env lean -DwarningAsError=true /tmp/TidalAudit.lean | tee audit.log
           python3 - <<'PY'
           import re
           rows=re.findall(r"'([^']+)' (?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)",open("audit.log").read())
-          assert len(rows)==13,rows
+          assert len(rows)==19,rows
           for n,a in rows:
               assert set(filter(None,map(str.strip,a.split(",")))) <= {"propext","Classical.choice","Quot.sound"},(n,a)
           PY
