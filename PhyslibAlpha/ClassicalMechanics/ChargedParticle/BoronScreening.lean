@@ -31,12 +31,15 @@ For the thermal rate use the power normalization of BoronRadiation, ion and
 electron thermal energies T and S in keV and proton to boron density ratio r.
 Assume fully stripped ions with mass ratio 11 and charge ratio 5. Use a rounded
 electron to proton mass ratio of 0.00055. The normalized proton heat scale 15
-is a model parameter. We make its relation to the dimensional prefactor an
-explicit hypothesis. Each ion species can have its own speed-dependent screening.
+is a model parameter. The positive unit conversion C takes a rate in energy
+volume per time to the rate units of BoronRadiation before division by √T.
+We assume the converted proton prefactor is 15. Each ion species can
+have its own speed-dependent screening.
 
 ## ii. Key results
 
 - `screened_activity_eq` reduces the differential second moment by detailed balance.
+- `integrated_activity_bound` bounds the angular integral by the transport logarithm.
 - `boron_exchange_eq` sums the screened heat rates with charge neutrality.
 
 ## iii. Table of contents
@@ -81,7 +84,7 @@ lemma elastic_pair {a b : ℝ} (ha : 0 < a) (hb : 0 < b) (c v w : V) (hw : ‖w�
   field_simp
   ring
 
-/-- Flux times differential cross section times squared exchange activity
+/-- Flux times differential cross section times exchange activity
 per unit squared half-angle sine, with normalized azimuthal measure. -/
 def screenedActivity (K A s a b : ℝ) (f g : VelocityDistribution) (c v w : V) : ℝ :=
   4 * π * ‖v‖ * screenedSection K (pairMass a b) ‖v‖ A s *
