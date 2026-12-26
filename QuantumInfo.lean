@@ -88,6 +88,7 @@ public import QuantumInfo.Measurements.SteeringBall
 public import QuantumInfo.Measurements.SteeringDisk
 public import QuantumInfo.Measurements.SteeringEnsemble
 public import QuantumInfo.Measurements.SteeringLift
+public import QuantumInfo.Measurements.ThreeAxisSteering
 public import QuantumInfo.Operators.Unitary
 public import QuantumInfo.ResourceTheory.FreeState
 public import QuantumInfo.ResourceTheory.HypothesisTesting

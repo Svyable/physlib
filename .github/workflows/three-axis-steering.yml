@@ -13,11 +13,11 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
-          ref: e2ce764993c29359574ad3f1dab06335e89fd961
+          ref: 331b3e87e614974c88fcea1d108b0233f78adb56
       - name: Check research head and install the pinned toolchain
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "e2ce764993c29359574ad3f1dab06335e89fd961"
+          test "$(git rev-parse HEAD)" = "331b3e87e614974c88fcea1d108b0233f78adb56"
           curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
           ./scripts/lint/required/lint-style.sh
@@ -28,12 +28,13 @@ jobs:
           lake exe cache get
           export LAKE_CACHE_DIR=.lake/cache
           LAKE_CONFIG="$PWD/lake-cache.toml" lake cache get --scope="physlib-master/$(tr '/:' '--' < lean-toolchain | tr -d '[:space:]')/physlib" || echo "Building from source"
-          lake build QuantumInfo.Measurements.SteeringBall
+          lake build QuantumInfo.Measurements.SteeringBall QuantumInfo.Measurements.ThreeAxisSteering
       - name: Audit all new declarations and replay each module
         run: |
           set -euo pipefail
           cat > /tmp/SteeringAudit.lean <<'LEAN'
           import QuantumInfo.Measurements.SteeringBall
+          import QuantumInfo.Measurements.ThreeAxisSteering
           #print axioms Steering.Triad
           #print axioms Steering.yAxis
           #print axioms Steering.pauliTriad
@@ -49,6 +50,18 @@ jobs:
           #print axioms Steering.hidden_triad_direction
           #print axioms Steering.hidden_ball
           #print axioms Steering.necessary_ball
+          #print axioms Steering.signEnsemble
+          #print axioms Steering.bitLaw
+          #print axioms Steering.sign_response
+          #print axioms Steering.eightStates
+          #print axioms Steering.eight_model
+          #print axioms Steering.parity_model
+          #print axioms Steering.visibility_ball_iff
+          #print axioms Steering.equal_ball
+          #print axioms Steering.triple_visibility_iff
+          #print axioms Steering.eight_boundary
+          #print axioms Steering.pairwise_gap
+          #print axioms Steering.three_axis_experiment
 
           open Steering
 
@@ -62,16 +75,55 @@ jobs:
             have ha := necessary_ball pauliTriad (a := 58 / 100) (b := 58 / 100) (c := 58 / 100) h
             norm_num at ha
 
+          example : HiddenTriple (Bool × Bool × Bool) (noisy zAxis (1 / Real.sqrt 3))
+              (noisy xAxis (1 / Real.sqrt 3)) (noisy yAxis (1 / Real.sqrt 3)) :=
+            eight_boundary pauliTriad
+
+          example : HiddenTriple (Bool × Bool × Bool) (noisy zAxis (57 / 100))
+              (noisy xAxis (57 / 100)) (noisy yAxis (57 / 100)) :=
+            eight_model pauliTriad (a := 57 / 100) (b := 57 / 100) (c := 57 / 100) (by norm_num)
+
+          example : HiddenTriple (Bool × Bool × Bool) (noisy zAxis (2 / 3))
+              (noisy xAxis (2 / 3)) (noisy yAxis (1 / 3)) :=
+            eight_model pauliTriad (a := 2 / 3) (b := 2 / 3) (c := 1 / 3) (by norm_num)
+
+          example : HiddenTriple (Bool × Bool) (noisy zAxis (2 / 3))
+              (noisy xAxis (2 / 3)) (noisy yAxis (1 / 3)) :=
+            parity_model pauliTriad (a := 2 / 3) (b := 2 / 3) (c := 1 / 3) (by norm_num)
+
+          example : HiddenTriple (Bool × Bool × Bool) (noisy zAxis 1) (noisy xAxis 0) (noisy yAxis 0) :=
+            eight_model pauliTriad (a := 1) (b := 0) (c := 0) (by norm_num)
+
+          example : HiddenTriple (Bool × Bool × Bool) (noisy zAxis 0) (noisy xAxis 0) (noisy yAxis 0) :=
+            eight_model pauliTriad (a := 0) (b := 0) (c := 0) (by norm_num)
+
+          example {t : ℝ} (ht : 0 ≤ t) :
+              (∃ (I : Type) (_ : Fintype I), HiddenTriple I
+                (noisy zAxis t) (noisy xAxis t) (noisy yAxis t)) ↔ t ≤ 1 / Real.sqrt 3 :=
+            triple_visibility_iff pauliTriad ht
+
+          example : let t : ℝ := 3 / 5;
+                    (∃ (I : Type) (_ : Fintype I), HiddenPair I (noisy zAxis t) (noisy xAxis t)) ∧
+                    (∃ (I : Type) (_ : Fintype I), HiddenPair I (noisy zAxis t) (noisy yAxis t)) ∧
+                    (∃ (I : Type) (_ : Fintype I), HiddenPair I (noisy xAxis t) (noisy yAxis t)) ∧
+                    ¬ (∃ (I : Type) (_ : Fintype I), HiddenTriple I
+                      (noisy zAxis t) (noisy xAxis t) (noisy yAxis t)) := by
+            apply (pairwise_gap pauliTriad (by norm_num : (0 : ℝ) ≤ 3 / 5)).mpr
+            rw [← not_le, ← equal_ball (by norm_num : (0 : ℝ) ≤ 3 / 5),
+              ← equal_disk (by norm_num : (0 : ℝ) ≤ 3 / 5)]
+            norm_num
           LEAN
           lake env lean -DwarningAsError=true /tmp/SteeringAudit.lean | tee audit.log
           python3 - <<'PYEND'
           import re
           s=open("audit.log").read()
           rows=re.findall(r"'([^']+)' (?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)",s)
-          assert len(rows)==15,rows
+          assert len(rows)==27,rows
           for n,a in rows:
               assert set(filter(None,map(str.strip,a.split(",")))) <= {"propext","Classical.choice","Quot.sound"},(n,a)
           PYEND
           lake env leanchecker --verbose QuantumInfo.Measurements.SteeringBall
-          if grep -nE '\b(sorry|admit|native_decide|axiom)\b' QuantumInfo/Measurements/SteeringBall.lean; then exit 1; fi
+          lake env leanchecker --verbose QuantumInfo.Measurements.ThreeAxisSteering
+          if grep -nE '\b(sorry|admit|native_decide|axiom)\b' QuantumInfo/Measurements/SteeringBall.lean QuantumInfo/Measurements/ThreeAxisSteering.lean; then exit 1; fi
           lake env lean -DwarningAsError=true QuantumInfo/Measurements/SteeringBall.lean
+          lake env lean -DwarningAsError=true QuantumInfo/Measurements/ThreeAxisSteering.lean
