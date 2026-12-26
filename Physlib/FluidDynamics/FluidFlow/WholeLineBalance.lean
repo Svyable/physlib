@@ -52,6 +52,10 @@ noncomputable section
 
 private def cutoff (n : ℕ) : Set ℝ := Ioc (-(n : ℝ)) (n : ℝ)
 
+private lemma cutoff_order (n : ℕ) : -(n : ℝ) ≤ n := by
+  have hn : 0 ≤ (n : ℝ) := Nat.cast_nonneg n
+  linarith
+
 private lemma cutoff_mono : Monotone cutoff := by
   intro m n h
   have h' : (m : ℝ) ≤ n := by exact_mod_cast h
@@ -74,7 +78,7 @@ private lemma tendsto_interval_cutoff {f : ℝ → ℝ} (hf : Integrable f) :
   rw [hu, Measure.restrict_univ] at h
   apply h.congr
   intro n
-  rw [intervalIntegral.integral_of_le (by have hn : 0 ≤ (n : ℝ) := Nat.cast_nonneg n; linarith : -(n : ℝ) ≤ n)]
+  rw [intervalIntegral.integral_of_le (cutoff_order n)]
 
 private lemma tendsto_source_cutoff {source : ℝ → ℝ → ℝ} {t₀ t₁ : ℝ}
     (ht : t₀ ≤ t₁)
@@ -102,7 +106,7 @@ private lemma tendsto_source_cutoff {source : ℝ → ℝ → ℝ} {t₀ t₁ : 
     rw [← Measure.prod_restrict, Measure.restrict_univ,
       intervalIntegral.integral_of_le ht,
       integral_prod _]
-    · simp only [cutoff, intervalIntegral.integral_of_le (by have hn : 0 ≤ (n : ℝ) := Nat.cast_nonneg n; linarith : -(n : ℝ) ≤ n),
+    · simp only [cutoff, intervalIntegral.integral_of_le (cutoff_order n),
         uncurry_def]
     · have hi := hf.integrableOn (s := univ ×ˢ cutoff n)
       rwa [IntegrableOn, ← Measure.prod_restrict, Measure.restrict_univ] at hi
@@ -164,7 +168,7 @@ theorem wholeLine_inventory_balance (ht : t₀ ≤ t₁)
   have hfinite (n : ℕ) :=
     interval_inventory_balance (density := density) (flux := flux)
       (densityRate := densityRate) (fluxSlope := fluxSlope) (source := source)
-      (a := -(n : ℝ)) (b := (n : ℝ)) ht (by have hn : 0 ≤ (n : ℝ) := Nat.cast_nonneg n; linarith)
+      (a := -(n : ℝ)) (b := (n : ℝ)) ht (cutoff_order n)
       hDensity hFlux hDensityRate hFluxSlope
       (fun t ht' x _ => hTimeDeriv t ht' x)
       (fun t ht' x _ => hSpaceDeriv t ht' x) (fun t ht' x _ => hLocal t ht' x)
