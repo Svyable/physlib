@@ -592,6 +592,7 @@ public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.Automorphis
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.CalibratedStopping
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.CutPoincare
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.CutStopping
+public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.DirectedTest
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.EntropyBlindness
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.EntropyBracket
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.EntropyComparison
