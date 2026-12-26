@@ -1,0 +1,70 @@
+name: Holevo and kernel replay
+on:
+  push:
+    branches: ['research/finite-holevo']
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      LAKE_CACHE_DIR: .lake/cache
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Check exact head and install Lean
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Restore caches
+        run: |
+          lake exe cache get
+          LAKE_CONFIG="$PWD/lake-cache.toml" lake cache get --scope="physlib-master/$(tr '/:' '--' < lean-toolchain | tr -d '[:space:]')/physlib" || echo "Building locally"
+      - name: Compile and replay
+        run: |
+          set -euo pipefail
+          if grep -nE '\b(sorry|admit|native_decide|axiom)\b' QuantumInfo/Entropy/Holevo.lean; then exit 1; fi
+          lake build QuantumInfo.Entropy.Holevo
+          lake env lean -DwarningAsError=true QuantumInfo/Entropy/Holevo.lean
+          lake env leanchecker --verbose QuantumInfo.Entropy.Holevo
+          lake exe module_doc_lint
+          bash scripts/lint/required/lint-style.sh
+      - name: Audit axioms and regression tests
+        run: |
+          set -euo pipefail
+          cat > /tmp/CheckModel.lean <<'LEAN'
+          import QuantumInfo.Entropy.Holevo
+          noncomputable section
+          #print axioms Holevo.average
+          #print axioms Holevo.chi
+          #print axioms Holevo.support_average
+          #print axioms Holevo.average_channel
+          #print axioms Holevo.relative_term
+          #print axioms Holevo.relative_sum
+          #print axioms Holevo.channel_le
+          #print axioms Holevo.recovered_gap
+          #print axioms Holevo.chi_le_entropy
+          #print axioms Sᵥₙ_ofClassical
+          #print axioms Holevo.measure_average
+          #print axioms Holevo.information
+          #print axioms Holevo.information_eq_chi
+          #print axioms Holevo.measurement_le
+          #print axioms Holevo.measurement_eq_of_recovery
+          open Holevo
+          example (μ : ProbDistribution Bool) (x : Bool → MState Bool) (Λ : POVM Unit Bool) :
+              information Λ μ x ≤ Hₛ μ :=
+            (measurement_le Λ μ x).trans (chi_le_entropy μ x)
+          LEAN
+          lake env lean -DwarningAsError=true /tmp/CheckModel.lean | tee audit.log
+          python3 - <<'PY'
+          import re
+          results = re.findall(r"'([^']+)' (?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)", open("audit.log").read())
+          assert len(results) == 15, results
+          for name, axioms in results:
+              assert set(filter(None, map(str.strip, axioms.split(",")))) <= {"propext", "Classical.choice", "Quot.sound"}, name
+          PY
