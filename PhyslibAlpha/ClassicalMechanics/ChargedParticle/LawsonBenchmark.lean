@@ -124,7 +124,7 @@ lemma benchmark_loss {k : ℕ} (hk : 1 ≤ k) {T : ℝ} (ht : 0 ≤ T) :
     benchmarkVoltage, benchmarkCurrent]
   ring
 
-/-- A thermal-only design has a strictly positive deficit at every temperature. -/
+/-- A thermal-only design falls strictly short of the optimal allowance per temperature. -/
 lemma benchmark_bypass_loss (T : ℝ) :
     25 / 2 * T - benchmarkAllowance 0 T = 15 * (T - min T 1) + Real.sqrt T + 1 / 2 := by
   rw [benchmarkAllowance, generationLimit, capacity_zero]

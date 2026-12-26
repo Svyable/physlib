@@ -135,7 +135,7 @@ variable (B : Burn) {n T dt : ℝ} (X : ℝ)
 def bestAllowance (n T : ℝ) : ℝ :=
   lawsonAllowance B (sourceGain U I) n T (generationEnvelope U I A J T) X
 
-/-- All stage counts give exactly the band determined by the best ceiling.
+/-- The union over all counts is the band of the best generation ceiling.
 Membership still requires an actual strict layout, positive excess export and a
 funded fixed point in the coupled system. -/
 lemma count_products_eq (hU : ∀ i, 0 ≤ U i) (hI : ∀ i, 0 ≤ I i) (hs : 0 ≤ A.stageLoad)
