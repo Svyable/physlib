@@ -336,6 +336,7 @@ public import PhyslibAlpha.KineticTheory.Maxwellian.BiMaxwellian
 public import PhyslibAlpha.KineticTheory.Maxwellian.CoulombExchange
 public import PhyslibAlpha.KineticTheory.Maxwellian.DetailedBalance
 public import PhyslibAlpha.KineticTheory.Maxwellian.Entropy
+public import PhyslibAlpha.KineticTheory.Maxwellian.FastIonSlowing
 public import PhyslibAlpha.KineticTheory.Maxwellian.HeatExchange
 public import PhyslibAlpha.KineticTheory.Maxwellian.ScreenedActivity
 public import PhyslibAlpha.KineticTheory.Maxwellian.ScreenedCoulomb
