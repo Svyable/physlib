@@ -31,10 +31,6 @@ public import Physlib.ClassicalMechanics.HarmonicOscillator.Solution.Periodicity
 public import Physlib.ClassicalMechanics.HarmonicOscillator.Solution.SpecialPoints
 public import Physlib.ClassicalMechanics.HarmonicOscillator.Solution.Uniqueness
 public import Physlib.ClassicalMechanics.HarmonicOscillator.WithDim
-public import Physlib.ClassicalMechanics.Kuramoto.Basic
-public import Physlib.ClassicalMechanics.Kuramoto.Cut
-public import Physlib.ClassicalMechanics.Kuramoto.DirectedShipment
-public import Physlib.ClassicalMechanics.Kuramoto.RootedFlow
 public import Physlib.ClassicalMechanics.Lagrangian.Basic
 public import Physlib.ClassicalMechanics.Lagrangian.Chart
 public import Physlib.ClassicalMechanics.Lagrangian.CriticalPoint
@@ -73,8 +69,6 @@ public import Physlib.ClassicalMechanics.RigidBody.KineticEnergy
 public import Physlib.ClassicalMechanics.RigidBody.Motion
 public import Physlib.ClassicalMechanics.RigidBody.SolidSphere
 public import Physlib.ClassicalMechanics.Scattering.RigidSphere
-public import Physlib.ClassicalMechanics.StuartLandau.Basic
-public import Physlib.ClassicalMechanics.StuartLandau.Solution
 public import Physlib.ClassicalMechanics.Vibrations.LinearTriatomic.Basic
 public import Physlib.ClassicalMechanics.WaveEquation.Basic
 public import Physlib.ClassicalMechanics.WaveEquation.HarmonicWave
@@ -143,6 +137,7 @@ public import Physlib.Electromagnetism.TemperedDistributional.VectorPotential
 public import Physlib.Electromagnetism.ThreeDimension.Basic
 public import Physlib.Electromagnetism.ThreeDimension.MaxwellEquations
 public import Physlib.Electromagnetism.ThreeDimension.Observation
+public import Physlib.Electromagnetism.ThreeDimension.ObservationArray
 public import Physlib.Electromagnetism.Vacuum.Constant
 public import Physlib.Electromagnetism.Vacuum.HarmonicWave
 public import Physlib.Electromagnetism.Vacuum.IsPlaneWave
@@ -365,7 +360,6 @@ public import Physlib.Particles.SuperSymmetry.SU5.ChargeSpectrum.ZMod
 public import Physlib.Particles.SuperSymmetry.SU5.FieldLabels
 public import Physlib.Particles.SuperSymmetry.SU5.Potential
 public import Physlib.ProbabilisticTheory.Basic
-public import Physlib.ProbabilisticTheory.CStarAlgebra.AnticommutingBias
 public import Physlib.ProbabilisticTheory.CStarAlgebra.Basic
 public import Physlib.ProbabilisticTheory.CStarAlgebra.Centered
 public import Physlib.ProbabilisticTheory.CStarAlgebra.Channel
@@ -501,7 +495,6 @@ public import Physlib.QFT.QED.AnomalyCancellation.Permutations
 public import Physlib.QFT.QED.AnomalyCancellation.Sorts
 public import Physlib.QFT.QED.AnomalyCancellation.VectorLike
 public import Physlib.QuantumMechanics.Blackbody.PlancksLaw
-public import Physlib.QuantumMechanics.CyclicWork
 public import Physlib.QuantumMechanics.FiniteTarget
 public import Physlib.QuantumMechanics.FreeParticle.Basic
 public import Physlib.QuantumMechanics.HarmonicOscillator.Basic
@@ -527,11 +520,9 @@ public import Physlib.QuantumMechanics.HilbertSpaces.ProjectiveRetrodiction
 public import Physlib.QuantumMechanics.HilbertSpaces.Qubit.Basic
 public import Physlib.QuantumMechanics.HilbertSpaces.Qubit.Gates.Hadamard
 public import Physlib.QuantumMechanics.HilbertSpaces.Qubit.Gates.Pauli
-public import Physlib.QuantumMechanics.HilbertSpaces.Qubit.Gates.PauliBias
 public import Physlib.QuantumMechanics.HilbertSpaces.Qubit.Gates.Phase
 public import Physlib.QuantumMechanics.HilbertSpaces.Qubit.PauliChannel
 public import Physlib.QuantumMechanics.HilbertSpaces.Reversible
-public import Physlib.QuantumMechanics.HilbertSpaces.SingletonRetrodictionTariff
 public import Physlib.QuantumMechanics.HilbertSpaces.SpaceD.Basic
 public import Physlib.QuantumMechanics.HilbertSpaces.SpaceD.DirichletSubmodule
 public import Physlib.QuantumMechanics.HilbertSpaces.SpaceD.Fourier
@@ -767,7 +758,6 @@ public import Physlib.SpaceAndTime.WaveVectorSpace.Fourier.Basic
 public import Physlib.SpaceAndTime.WaveVectorSpace.Fourier.L2Space
 public import Physlib.SpaceAndTime.WaveVectorSpace.Fourier.SchwartzMap
 public import Physlib.StatisticalMechanics.ActivatedEscape.Basic
-public import Physlib.StatisticalMechanics.ActivatedEscape.Variance
 public import Physlib.StatisticalMechanics.BoltzmannConstant
 public import Physlib.StatisticalMechanics.CanonicalEnsemble.Basic
 public import Physlib.StatisticalMechanics.CanonicalEnsemble.EntropyProduction
@@ -794,8 +784,6 @@ public import Physlib.StringTheory.FTheory.SU5.Quanta.IsViable
 public import Physlib.StringTheory.FTheory.SU5.Quanta.TenQuanta
 public import Physlib.Thermodynamics.Basic
 public import Physlib.Thermodynamics.HeatNetwork
-public import Physlib.Thermodynamics.HeatNetwork.Connectivity
-public import Physlib.Thermodynamics.HeatNetwork.ConnectivityExamples
 public import Physlib.Thermodynamics.HeatNetwork.Convergence
 public import Physlib.Thermodynamics.HeatNetwork.ConvergenceExamples
 public import Physlib.Thermodynamics.HeatNetwork.Examples
