@@ -5,8 +5,10 @@ Authors: Sven Hardy Benson
 -/
 module
 
+public import PhyslibAlpha.KineticTheory.Maxwellian.Basic
 public import PhyslibAlpha.KineticTheory.Maxwellian.ScreenedCoulomb
-public import Mathlib.Analysis.InnerProductSpace.PiL2
+import Mathlib.Tactic.NormNum
+import Mathlib.Tactic.FunProp
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
@@ -25,6 +27,9 @@ incoming relative velocity. Completing the square in the joint Maxwellian
 gives a spherical conditional law centred at a multiple of v. Pair opposite
 fluctuations about that centre. For elastic deflection to w, the paired
 mean is independent of the fluctuation, even before thermal averaging.
+All dimensional inputs must be in coherent units. T and S are energies,
+K has units of energy times length and the rate has units of energy times
+volume per time.
 
 The radial law and the scattering law are the inputs in ScreenedCoulomb.
 The rate below is per pair. The screening average must be finite for its
@@ -69,7 +74,14 @@ def pairMass (a b : ℝ) : ℝ := a * b / (a + b)
 /-- Variance of one relative velocity component. -/
 def relativeVariance (a b T S : ℝ) : ℝ := T / a + S / b
 
-/-- Coefficient of the relative velocity in the conditional centre. -/
+/-- Convert physical temperatures into the thermal energies used below. -/
+lemma relativeVariance_eq {a b : ℝ} (ha : 0 < a) (hb : 0 < b)
+    (kB : BoltzmannConstant) (T S : Temperature) :
+    relativeVariance a b ((kB : ℝ) * (T : ℝ)) ((kB : ℝ) * (S : ℝ)) =
+      (velocityVariance a kB T : ℝ) + (velocityVariance b kB S : ℝ) := by
+  rw [relativeVariance, coe_velocityVariance ha, coe_velocityVariance hb]
+
+/-- Conditional centre coefficient divided by the reduced mass. -/
 def centreSlope (a b T S : ℝ) : ℝ := (T - S) / (a * S + b * T)
 
 /-- The negative log of the Maxwellian pair weight up to its constant. -/
@@ -173,5 +185,26 @@ lemma collision_heat_eq (K : ℝ) {a b T S : ℝ} (ha : 0 < a) (hb : 0 < b)
     ring, Real.sqrt_mul (by norm_num : (0 : ℝ) ≤ 2), Real.sqrt_div (by positivity)]
   unfold heatScale centreSlope
   field_simp
+
+/-- Every positive effective logarithm occurs for some constant screening.
+This is a realization within the angular law, without a plasma density model. -/
+lemma constant_screening_exists {L : ℝ} (hl : 0 < L) :
+    ∃ A : ℝ, 0 < A ∧ ∀ D, effectiveLog D (fun _ => A) = L := by
+  let f := fun z : ℝ => (z - (1 - exp (-z))) / 2
+  have hc : ContinuousOn f (Icc (2 * L) (2 * L + 1)) := by unfold f; fun_prop
+  have h₁ : f (2 * L) ≤ L := by
+    unfold f
+    linarith [Real.exp_le_one_iff.mpr (show -(2 * L) ≤ 0 by linarith)]
+  have h₂ : L ≤ f (2 * L + 1) := by unfold f; linarith [Real.exp_pos (-(2 * L + 1))]
+  obtain ⟨z, hz, he⟩ := intermediate_value_Icc (by linarith) hc ⟨h₁, h₂⟩
+  have h : 0 < exp z - 1 := sub_pos.mpr (Real.one_lt_exp_iff.mpr (by linarith [hz.1]))
+  refine ⟨1 / (exp z - 1), by positivity, fun D => ?_⟩
+  rw [effectiveLog_const, transportLog,
+    show (1 / (exp z - 1) + 1) / (1 / (exp z - 1)) = exp z by field_simp; ring,
+    Real.log_exp, show 1 / (1 / (exp z - 1) + 1) = 1 - exp (-z) by
+      rw [Real.exp_neg]
+      field_simp
+      ring]
+  exact he
 
 end KineticTheory
