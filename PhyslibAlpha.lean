@@ -578,6 +578,7 @@ public import PhyslibAlpha.Plasma.FreeStreaming
 public import PhyslibAlpha.Plasma.HelicalExcursion
 public import PhyslibAlpha.Plasma.LorentzCharacteristics
 public import PhyslibAlpha.Plasma.LorentzConfinement
+public import PhyslibAlpha.Plasma.MirrorBounce
 public import PhyslibAlpha.Plasma.MirrorExclusion
 public import PhyslibAlpha.Plasma.MomentBalance
 public import PhyslibAlpha.Plasma.MomentCorrector
