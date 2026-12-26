@@ -61,6 +61,7 @@ jobs:
           #print axioms QuantumRelaxation.UniformReset.limit_moves
           #print axioms QuantumRelaxation.UniformReset.separation
           #print axioms QuantumRelaxation.UniformReset.proper_margin
+          #print axioms QuantumRelaxation.UniformReset.robust_margin
           #print axioms QuantumRelaxation.UniformReset.width_le
           #print axioms QuantumRelaxation.UniformReset.unchanged_of_lt
           #print axioms QuantumRelaxation.UniformReset.sharp_width
@@ -71,7 +72,7 @@ jobs:
           python3 - <<'PY'
           import re
           rows = re.findall(r"depends on axioms:\s*\[([^\]]*)\]", open("audit.log").read())
-          assert len(rows) == 13, rows
+          assert len(rows) == 14, rows
           for row in rows:
               assert set(map(str.strip, row.split(","))) <= {"propext", "Classical.choice", "Quot.sound"}
           PY

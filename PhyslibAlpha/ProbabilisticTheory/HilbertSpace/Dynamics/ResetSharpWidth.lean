@@ -80,6 +80,43 @@ lemma proper_margin (hu : 0 < u) (hn : ∑ _i : ι, u = 1) :
   rw [(spectral e hu hn x.val x.property.1).1] at hh
   simp [entropy,hf,hu.ne'] at hh
 
+/-- A common false positive survives unequal jump rates throughout a box.
+In particular this applies to every symmetric matrix in the box, with no
+constraint on the relative order of its diagonal and off-diagonal entries. -/
+lemma robust_margin (hu : 0 < u) (hn : ∑ _i : ι, u = 1) :
+    ∃ t : ℚ, ∃ s : ℝ, 1 < s ∧ ∀ r : ι → ι → ℝ,
+      (∀ i j, u ≤ r i j ∧ r i j ≤ s * u) →
+      optimum e Q r < t ∧
+      ∀ x : Trial e Q, (∃ i, x.val.p i = u) → (t : ℝ) ≤ score r x := by
+  obtain ⟨t,ht,hs⟩ := proper_margin e hu hn
+  let a := optimum e Q R
+  let s := 1 + ((t : ℝ) - a) / (1 + |a|)
+  have hd : 0 < 1 + |a| := by positivity
+  have hg : 0 < (t : ℝ) - a := sub_pos.mpr ht
+  have h1 : 1 < s := lt_add_of_pos_right _ (div_pos hg hd)
+  have hb : s * a < (t : ℝ) := by
+    unfold s
+    rw [add_mul,one_mul,div_mul_eq_mul_div,add_comm,← lt_sub_iff_add_lt,div_lt_iff₀ hd]
+    exact mul_lt_mul_of_pos_left (by linarith [le_abs_self a]) hg
+  refine ⟨t,s,h1,?_⟩
+  intro r hr
+  have hp : 0 < s := zero_lt_one.trans h1
+  have hq (_ : ι) : 0 < u := hu
+  have ht' := trial_exists e hq hn
+  constructor
+  · refine lt_of_le_of_lt ?_ hb
+    apply (div_le_iff₀' hp).mp
+    refine le_ciInf fun x => (div_le_iff₀' hp).mpr ?_
+    refine (score_bound hq (fun i j => hu.le.trans (hr i j).1) x).trans ?_
+    rw [score_sum,score_sum,mul_sum]
+    refine sum_le_sum fun k _ => ?_
+    rw [← mul_assoc]
+    exact mul_le_mul_of_nonneg_right (hr _ _).2 (cost_nonneg hq x k)
+  intro x hx
+  refine (hs x hx).trans ?_
+  rw [score_sum,score_sum]
+  exact sum_le_sum fun k _ => mul_le_mul_of_nonneg_right (hr _ _).1 (cost_nonneg hq x k)
+
 /-! ## B. Rational width -/
 
 variable [DecidableEq ι]
@@ -88,8 +125,10 @@ variable [DecidableEq ι]
 def width (c : Code ι) :=
   (univ.filter fun i => probability c i ≠ base ι i).card
 
+omit [Nontrivial ι] [DecidableEq ι] in
 lemma width_le (c : Code ι) : width c ≤ Fintype.card ι := card_le_univ _
 
+omit [DecidableEq ι] in
 lemma unchanged_of_lt (c : Code ι) (hc : width c < Fintype.card ι) :
     ∃ i, (state e c).p i = 1 / (Fintype.card ι : ℝ) := by
   obtain ⟨i,hi⟩ : ∃ i, probability c i = base ι i := by
@@ -133,7 +172,8 @@ lemma sharp_width (k : ℕ) : Complete ι k ↔ Fintype.card ι ≤ k := by
       · have hh := quantum_mlsi e ρ (reset_network hv (fun _ : ι => le_rfl) hn) hp
         change (t:ℝ) * relative e ρ q ≤ dissipation e ρ q (refresh q)
         change v * 1 * relative e ρ q ≤ dissipation e ρ q (refresh q) at hh
-        rwa [← hz,mul_zero] at hh ⊢
+        rw [← hz,mul_zero] at hh ⊢
+        exact hh
       exact (le_div_iff₀ hz).mp (hs ⟨ρ,hp,hz⟩ (unchanged_of_lt e c (hc.trans_lt hk)))
     exact ht.not_ge ((sharp_constant e (fun _ : ι => hv) hn
       (fun _ _ => hv.le : ∀ i j, 0 ≤ refresh q i j)).2 ha)
