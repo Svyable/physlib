@@ -65,7 +65,7 @@ private lemma entry_mul_pos (P Q : Matrix ι ι ℝ)
     0 < (P * Q) i j := by
   rw [Matrix.mul_apply]
   exact (mul_pos hi hj).trans_le
-    (single_le_sum (fun l _ => mul_nonneg (hP.1 _ _) (hQ.1 _ _)) (mem_univ k))
+    (single_le_sum (fun l _ => mul_nonneg (hP.1 i l) (hQ.1 l j)) (mem_univ k))
 
 omit [Nonempty ι] in
 private lemma pow_entry_pos_of_path (P : Matrix ι ι ℝ)
@@ -86,6 +86,7 @@ private lemma pow_entry_pos_pad (P : Matrix ι ι ℝ)
     (i j : ι) {n m : ℕ} (hn : 0 < (P ^ n) i j) (hnm : n ≤ m) :
     0 < (P ^ m) i j := by
   obtain ⟨a, rfl⟩ := Nat.exists_eq_add_of_le hnm
+  clear hnm
   induction a with
   | zero => simpa using hn
   | succ a ih =>
@@ -132,7 +133,7 @@ lemma exists_euler_positive_block (h : ℝ) (hh : 0 < h)
   intro i j
   have h1 : n i j ≤ ∑ k, n i k := single_le_sum (fun _ _ => Nat.zero_le _) (mem_univ j)
   have h2 : (∑ k, n i k) ≤ ∑ l, ∑ k, n l k :=
-    single_le_sum (fun _ _ => Nat.zero_le _) (mem_univ i)
+    single_le_sum (fun l _ => Nat.zero_le (∑ k, n l k)) (mem_univ i)
   have hnB : n i j ≤ B := by
     unfold B
     omega
@@ -159,6 +160,7 @@ lemma exists_euler_contracting_block (h : ℝ) (hh : 0 < h)
 
 /-! ## B. Conserved mean and blockwise error -/
 
+omit [DecidableEq ι] in
 /-- Every temperature is within the oscillation of the capacity-weighted mean. -/
 lemma abs_sub_mean_le_oscillation (T : ι → ℝ) (i : ι) :
     |T i - N.mean T| ≤ oscillation T := by
@@ -297,6 +299,7 @@ lemma eulerKernel_eq_one_of_subsingleton [Subsingleton ι] (h : ℝ) :
     N.eulerKernel h = 1 :=
   N.eulerKernel_eq_one_of_isolated h (fun _ _ hj => False.elim (hj (Subsingleton.elim _ _)))
 
+omit [DecidableEq ι] in
 /-- The singleton's weighted mean is exactly its initial temperature. -/
 lemma mean_eq_of_subsingleton [Subsingleton ι] (T : ι → ℝ) (i : ι) :
     N.mean T = T i := by
