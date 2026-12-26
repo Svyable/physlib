@@ -25,6 +25,7 @@ sharp noise fraction tends to zero with the perturbation.
 - `Steering.perturbed_independent` verifies the spanning hypothesis for the whole family.
 - `Steering.perturbed_noise` bounds the exact threshold on both sides.
 - `Steering.arbitrarily_small_collapse` rules out a uniform positive threshold.
+- `Steering.interior_small_collapse` gives the same conclusion for interior points.
 
 ## iii. Table of contents
 
@@ -159,5 +160,26 @@ lemma arbitrarily_small_collapse {ε : ℝ} (hε : 0 < ε) :
     hb.1, hb.2.trans_lt ?_⟩
   rw [div_lt_iff₀ (by positivity)]
   linarith [mul_pos hd hε]
+
+/-- Even restricting the initial geometry to the open seven-label region gives no
+positive uniform lower bound on the amount of noise required for four labels. -/
+lemma interior_small_collapse {ε : ℝ} (hε : 0 < ε) :
+    ∃ p ∈ interior sevenRegion,
+      LinearIndependent ℝ ![(1 : HermitianMat Qubit ℂ), p.val.1, p.val.2.1, p.val.2.2] ∧
+      collapseNoise p.val.1 p.val.2.1 p.val.2.2 ∈ Set.Ioo 0 ε := by
+  obtain ⟨A, B, C, ha, hb, hc, hi, h, he⟩ := arbitrarily_small_collapse hε
+  obtain ⟨t, ht, _, hm⟩ := small_noise_seven h hε
+  have hw := (seven_window h ⟨ht.1.le, ht.2.le⟩).mp hm
+  refine ⟨attenuated ha hb hc t, seven_interior ha hb hc h ht hw, target_independent hi ht.1, ?_⟩
+  change collapseNoise (t • A) (t • B) (t • C) ∈ Set.Ioo 0 ε
+  rw [collapse_rescale A B C ⟨ht.1, ht.2.le⟩]
+  have hv := critical_bounds (by decide : 0 < 4) A B C
+  have hl := visibility_mono (by decide : 0 < 4) (by decide : 4 ≤ 6) A B C
+  refine ⟨lt_max_of_lt_right (div_pos ?_ ht.1), max_lt hε (lt_of_le_of_lt ?_ he.2)⟩
+  · unfold collapseNoise
+    linarith
+  · rw [div_le_iff₀ ht.1]
+    unfold collapseNoise
+    linarith [mul_le_of_le_one_right hv.1 ht.2.le]
 
 end Steering

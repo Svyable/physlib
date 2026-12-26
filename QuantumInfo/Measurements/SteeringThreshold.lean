@@ -24,6 +24,7 @@ The complementary noise fraction is the first point where four labels suffice.
 - `Steering.optimal_parent` proves attainment of the variational formula.
 - `Steering.label_visibility_iff` gives both directions for any positive label budget.
 - `Steering.collapse_iff` and `Steering.collapse_least` include the noise endpoint.
+- `Steering.collapse_rescale` computes the remaining noise after an initial attenuation.
 
 ## iii. Table of contents
 
@@ -155,5 +156,31 @@ lemma collapse_least (A B C : HermitianMat Qubit ℂ) :
   have ht : collapseNoise A B C ∈ Set.Icc (0 : ℝ) 1 :=
     ⟨sub_nonneg.mpr hb.2, sub_le_self _ hb.1⟩
   exact ⟨⟨ht, (collapse_iff ht).mpr le_rfl⟩, fun _ h => (collapse_iff h.1).mp h.2⟩
+
+/-- After preliminary attenuation by `t`, all critical visibilities scale by its reciprocal
+until they reach one. -/
+lemma critical_rescale (hn : 0 < n) (A B C : HermitianMat Qubit ℂ)
+    (ht : t ∈ Set.Ioc (0 : ℝ) 1) :
+    criticalVisibility n (t • A) (t • B) (t • C) = min 1 (criticalVisibility n A B C / t) := by
+  have he (s : ℝ) (hs : s ∈ Set.Icc (0 : ℝ) 1) :
+      s ≤ criticalVisibility n (t • A) (t • B) (t • C) ↔
+      s ≤ min 1 (criticalVisibility n A B C / t) := by
+    have hm : s * t ∈ Set.Icc (0 : ℝ) 1 :=
+      ⟨mul_nonneg hs.1 ht.1.le, (mul_le_of_le_one_right hs.1 ht.2).trans hs.2⟩
+    rw [le_min_iff, and_iff_right hs.2, le_div_iff₀ ht.1, ← label_visibility_iff hn hs,
+      ← label_visibility_iff hn hm, mul_smul, mul_smul, mul_smul]
+  have ha : min 1 (criticalVisibility n A B C / t) ∈ Set.Icc (0 : ℝ) 1 :=
+    ⟨le_min zero_le_one (div_nonneg (critical_bounds hn A B C).1 ht.1.le), min_le_left _ _⟩
+  exact le_antisymm ((he _ (critical_bounds hn _ _ _)).mp le_rfl) ((he _ ha).mpr le_rfl)
+
+/-- Exact additional noise fraction needed when the input is already noisy. -/
+lemma collapse_rescale (A B C : HermitianMat Qubit ℂ) (ht : t ∈ Set.Ioc (0 : ℝ) 1) :
+    collapseNoise (t • A) (t • B) (t • C) = max 0 ((collapseNoise A B C - (1 - t)) / t) := by
+  rw [collapseNoise, collapseNoise, critical_rescale (by decide) A B C ht]
+  rw [show 1 - criticalVisibility 4 A B C - (1 - t) = t - criticalVisibility 4 A B C by ring,
+    sub_div, div_self ht.1.ne']
+  rcases le_total 1 (criticalVisibility 4 A B C / t) with h | h
+  · rw [min_eq_left h, sub_self, max_eq_left (sub_nonpos.mpr h)]
+  · rw [min_eq_right h, max_eq_right (sub_nonneg.mpr h)]
 
 end Steering

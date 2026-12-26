@@ -13,11 +13,11 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
-          ref: 9fa8b92cf36fc7fbfe146f1ea7e4536f3c03fd01
+          ref: b1dcdad18aa646f401d7181cc89c5fee4131a78e
       - name: Check research head and install the pinned toolchain
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "9fa8b92cf36fc7fbfe146f1ea7e4536f3c03fd01"
+          test "$(git rev-parse HEAD)" = "b1dcdad18aa646f401d7181cc89c5fee4131a78e"
           curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
           ./scripts/lint/required/lint-style.sh
@@ -67,6 +67,8 @@ jobs:
           #print axioms Steering.collapseNoise
           #print axioms Steering.collapse_iff
           #print axioms Steering.collapse_least
+          #print axioms Steering.critical_rescale
+          #print axioms Steering.collapse_rescale
           #print axioms Steering.StrictFit
           #print axioms Steering.interval_of_radial
           #print axioms Steering.strict_center
@@ -115,6 +117,7 @@ jobs:
           #print axioms Steering.perturb_fit
           #print axioms Steering.perturbed_noise
           #print axioms Steering.arbitrarily_small_collapse
+          #print axioms Steering.interior_small_collapse
           #print axioms Steering.Hits
           #print axioms Steering.bias_factor
           #print axioms Steering.missed_corner
@@ -147,8 +150,20 @@ jobs:
           #print axioms Steering.row_square
           #print axioms Steering.rational_fit
           #print axioms Steering.tight_certificate
+          #print axioms Steering.interior_certificate_threshold
 
           open Steering
+
+          example : ∃ p ∈ interior sevenRegion,
+              LinearIndependent ℝ ![(1 : HermitianMat Qubit ℂ), p.val.1, p.val.2.1, p.val.2.2] ∧
+              collapseNoise p.val.1 p.val.2.1 p.val.2.2 ∈ Set.Ioo 0 (1/10000) :=
+            interior_small_collapse (by norm_num)
+
+          example :
+              let t := (9999/10000 : ℝ)
+              collapseNoise (t • testA pauliTriad) (t • testB pauliTriad) (t • testC pauliTriad) ∈
+                Set.Ioc (0 : ℝ) (1099/9999) :=
+            interior_certificate_threshold pauliTriad
 
           example : collapseNoise (testA pauliTriad) (testB pauliTriad) (testC pauliTriad) ∈
               Set.Ioc (1/10000 : ℝ) (11/100) :=
@@ -209,7 +224,7 @@ jobs:
           import re
           s=open("audit.log").read()
           rows=re.findall(r"'([^']+)' (?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)",s)
-          assert len(rows)==104,rows
+          assert len(rows)==108,rows
           for n,a in rows:
               assert set(filter(None,map(str.strip,a.split(",")))) <= {"propext","Classical.choice","Quot.sound"},(n,a)
           PYEND

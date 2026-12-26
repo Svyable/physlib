@@ -24,6 +24,7 @@ in `Steering.tetrahedron_maximum` without assuming that it is an optimizer.
 
 - `Steering.rational_fit` verifies the four-label model.
 - `Steering.tight_certificate` narrows the interval for the exact noise threshold.
+- `Steering.interior_certificate_threshold` applies the bound to the strictly noisy input.
 
 ## iii. Table of contents
 
@@ -124,5 +125,17 @@ lemma tight_certificate (P : Triad) :
     (by constructor <;> norm_num : (11/100 : ℝ) ∈ Set.Icc 0 1)).mp ?_⟩
   rw [show 1 - (11/100 : ℝ) = 89/100 by norm_num]
   exact rational_fit P
+
+/-- Starting at the certified interior point, this bounds the *additional* noise.
+The strict positivity follows from the impossibility of using six labels. -/
+lemma interior_certificate_threshold (P : Triad) :
+    let t := (9999/10000 : ℝ)
+    collapseNoise (t • testA P) (t • testB P) (t • testC P) ∈ Set.Ioc (0 : ℝ) (1099/9999) := by
+  dsimp only
+  rw [collapse_rescale _ _ _ (by constructor <;> norm_num : (9999/10000 : ℝ) ∈ Set.Ioc 0 1)]
+  obtain ⟨hl, hu⟩ := tight_certificate P
+  refine ⟨lt_max_of_lt_right (div_pos (by linarith) (by norm_num)), max_le (by norm_num) ?_⟩
+  rw [div_le_iff₀ (by norm_num)]
+  linarith
 
 end Steering
