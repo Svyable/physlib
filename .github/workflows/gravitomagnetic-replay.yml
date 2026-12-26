@@ -15,11 +15,11 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
-          ref: a67b63e65615d6f38f17e6dfdd13cacb8c311d55
+          ref: f1ae3a7efd648e88b782e7a6bfb9f37b99b638fa
       - name: Confirm source and install Lean
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "a67b63e65615d6f38f17e6dfdd13cacb8c311d55"
+          test "$(git rev-parse HEAD)" = "f1ae3a7efd648e88b782e7a6bfb9f37b99b638fa"
           if grep -nE '\b(sorry|admit|native_decide|axiom)\b' PhyslibAlpha/Relativity/General/Metrics/Linearized/GravitomagneticTidal.lean PhyslibAlpha/Relativity/General/Metrics/Linearized/GaugeInvariance.lean PhyslibAlpha/Relativity/General/Metrics/Linearized/GravitomagneticGauge.lean; then exit 1; fi
           cat lean-toolchain
           curl --retry 5 --retry-all-errors -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
