@@ -45,7 +45,7 @@ argument allows zero energies and any finite number of particles.
 
 ## iv. References
 
-* W. Kraus, CERN Accelerator School, Ion Sources, 2012,
+* W. Kraus, Ion Sources for Fusion, CERN Accelerator School (2012),
   [slide 7](https://cas.web.cern.ch/sites/default/files/lectures/senec-2012/krausi-ii.pdf#page=7),
   for the two stopping terms. [ref: kraus_2012_slowing]
 -/
@@ -75,7 +75,6 @@ lemma stopping_partition {α β U x : ℝ} (ha : 0 < α) (hb : 0 < β) (hu : 0 <
   dsimp only
   rw [Real.sqrt_mul hu.le, Real.sqrt_sq hx.le, slowingKernel]
   field_simp
-  ring
 
 lemma slowing_integrable {k a b : ℝ} (hk : 0 ≤ k) (ha : 0 ≤ a) (hb : 0 ≤ b) :
     IntervalIntegrable (slowingKernel k) volume a b := by
@@ -103,7 +102,6 @@ lemma slowing_line_integral (k a b : ℝ) :
     (∫ x in a..b, (2 / (1 + k)) * x ^ 1) = (b ^ 2 - a ^ 2) / (1 + k) := by
   rw [intervalIntegral.integral_const_mul, integral_pow]
   norm_num
-  ring
 
 /-- Supporting line at unit energy, obtained by comparing incremental
 deposition to the ion share at the reference energy. -/
@@ -122,7 +120,8 @@ lemma slowing_tangent {k v : ℝ} (hk : 0 ≤ k) (hv : 0 ≤ v) :
     rw [slowing_line_integral, one_pow] at hm
     rw [← intervalIntegral.integral_add_adjacent_intervals
       (slowing_integrable hk le_rfl hv) (slowing_integrable hk hv zero_le_one)]
-    linarith
+    rw [← neg_sub 1 (v ^ 2), neg_div]
+    linarith only [hm]
   · have hm := intervalIntegral.integral_mono_on h (slowing_integrable hk zero_le_one hv)
       (hi 1 v) (fun x hx => by
         have hx' := zero_le_one.trans hx.1
