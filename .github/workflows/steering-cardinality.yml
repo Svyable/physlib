@@ -13,11 +13,11 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
-          ref: e68b862e970469be59f3939eb1b28ebdd922f66c
+          ref: ce3bcdbe6806b821dd1d23aa655fe84809a90f73
       - name: Check research head and install the pinned toolchain
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "e68b862e970469be59f3939eb1b28ebdd922f66c"
+          test "$(git rev-parse HEAD)" = "ce3bcdbe6806b821dd1d23aa655fe84809a90f73"
           curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
           ./scripts/lint/required/lint-style.sh
@@ -28,7 +28,7 @@ jobs:
           lake exe cache get
           export LAKE_CACHE_DIR=.lake/cache
           LAKE_CONFIG="$PWD/lake-cache.toml" lake cache get --scope="physlib-master/$(tr '/:' '--' < lean-toolchain | tr -d '[:space:]')/physlib" || echo "Building from source"
-          lake build QuantumInfo.Measurements.SteeringZonotope QuantumInfo.Measurements.SteeringCardinality QuantumInfo.Measurements.SteeringCorners QuantumInfo.Measurements.SteeringRigidity QuantumInfo.Measurements.SteeringMinimum QuantumInfo.Measurements.SteeringMedian
+          lake build QuantumInfo.Measurements.SteeringZonotope QuantumInfo.Measurements.SteeringCardinality QuantumInfo.Measurements.SteeringCorners QuantumInfo.Measurements.SteeringRigidity QuantumInfo.Measurements.SteeringMinimum QuantumInfo.Measurements.SteeringMedian QuantumInfo.Measurements.SteeringBalance QuantumInfo.Measurements.SteeringSeven
       - name: Audit all new declarations and replay each module
         run: |
           set -euo pipefail
@@ -39,6 +39,8 @@ jobs:
           import QuantumInfo.Measurements.SteeringRigidity
           import QuantumInfo.Measurements.SteeringMinimum
           import QuantumInfo.Measurements.SteeringMedian
+          import QuantumInfo.Measurements.SteeringBalance
+          import QuantumInfo.Measurements.SteeringSeven
           #print axioms Steering.Covered
           #print axioms Steering.covered_iff
           #print axioms Steering.generatorBlock
@@ -107,8 +109,29 @@ jobs:
           #print axioms Steering.radial_le
           #print axioms Steering.traceless_square
           #print axioms Steering.radial_length
+          #print axioms Steering.vertices
+          #print axioms Steering.fit_cost
+          #print axioms Steering.center_trace
+          #print axioms Steering.balanced_center
+          #print axioms Steering.excess_weights
+          #print axioms Steering.spend_slack
+          #print axioms Steering.pairCell
+          #print axioms Steering.cell_positive
+          #print axioms Steering.cell_sum
+          #print axioms Steering.cell_diff
+          #print axioms Steering.balanced_pairs
+          #print axioms Steering.remove_generator
+          #print axioms Steering.pairRows
+          #print axioms Steering.select_pairs
+          #print axioms Steering.pair_reports
+          #print axioms Steering.seven_of_center
+          #print axioms Steering.sharp_seven
 
           open Steering
+
+          example : IsLeast {n : ℕ | ∀ A B C : HermitianMat Qubit ℂ,
+              A.trace = 0 → B.trace = 0 → C.trace = 0 → FitsCenter A B C → FitsLabels A B C n} 7 :=
+            sharp_seven
 
           example (A B C : HermitianMat Qubit ℂ) (ha : A.trace = 0) (hb : B.trace = 0) (hc : C.trace = 0) :
               (∃ n, IsLeast (labelSizes A B C) n ∧ 4 < n) ↔
@@ -193,7 +216,7 @@ jobs:
           import re
           s=open("audit.log").read()
           rows=re.findall(r"'([^']+)' (?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)",s)
-          assert len(rows)==68,rows
+          assert len(rows)==85,rows
           for n,a in rows:
               assert set(filter(None,map(str.strip,a.split(",")))) <= {"propext","Classical.choice","Quot.sound"},(n,a)
           PYEND
@@ -203,10 +226,14 @@ jobs:
           lake env leanchecker --verbose QuantumInfo.Measurements.SteeringRigidity
           lake env leanchecker --verbose QuantumInfo.Measurements.SteeringMinimum
           lake env leanchecker --verbose QuantumInfo.Measurements.SteeringMedian
-          if grep -nE '\b(sorry|admit|native_decide|axiom)\b' QuantumInfo/Measurements/SteeringZonotope.lean QuantumInfo/Measurements/SteeringCardinality.lean QuantumInfo/Measurements/SteeringCorners.lean QuantumInfo/Measurements/SteeringRigidity.lean QuantumInfo/Measurements/SteeringMinimum.lean QuantumInfo/Measurements/SteeringMedian.lean; then exit 1; fi
+          lake env leanchecker --verbose QuantumInfo.Measurements.SteeringBalance
+          lake env leanchecker --verbose QuantumInfo.Measurements.SteeringSeven
+          if grep -nE '\b(sorry|admit|native_decide|axiom)\b' QuantumInfo/Measurements/SteeringZonotope.lean QuantumInfo/Measurements/SteeringCardinality.lean QuantumInfo/Measurements/SteeringCorners.lean QuantumInfo/Measurements/SteeringRigidity.lean QuantumInfo/Measurements/SteeringMinimum.lean QuantumInfo/Measurements/SteeringMedian.lean QuantumInfo/Measurements/SteeringBalance.lean QuantumInfo/Measurements/SteeringSeven.lean; then exit 1; fi
           lake env lean -DwarningAsError=true QuantumInfo/Measurements/SteeringZonotope.lean
           lake env lean -DwarningAsError=true QuantumInfo/Measurements/SteeringCardinality.lean
           lake env lean -DwarningAsError=true QuantumInfo/Measurements/SteeringCorners.lean
           lake env lean -DwarningAsError=true QuantumInfo/Measurements/SteeringRigidity.lean
           lake env lean -DwarningAsError=true QuantumInfo/Measurements/SteeringMinimum.lean
           lake env lean -DwarningAsError=true QuantumInfo/Measurements/SteeringMedian.lean
+          lake env lean -DwarningAsError=true QuantumInfo/Measurements/SteeringBalance.lean
+          lake env lean -DwarningAsError=true QuantumInfo/Measurements/SteeringSeven.lean

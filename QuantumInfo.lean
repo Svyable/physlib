@@ -86,6 +86,7 @@ public import QuantumInfo.Measurements.PurificationSteering
 public import QuantumInfo.Measurements.RemoteCalibration
 public import QuantumInfo.Measurements.Steering
 public import QuantumInfo.Measurements.SteeringAngles
+public import QuantumInfo.Measurements.SteeringBalance
 public import QuantumInfo.Measurements.SteeringBall
 public import QuantumInfo.Measurements.SteeringCardinality
 public import QuantumInfo.Measurements.SteeringCenter
@@ -99,6 +100,7 @@ public import QuantumInfo.Measurements.SteeringLift
 public import QuantumInfo.Measurements.SteeringMedian
 public import QuantumInfo.Measurements.SteeringMinimum
 public import QuantumInfo.Measurements.SteeringRigidity
+public import QuantumInfo.Measurements.SteeringSeven
 public import QuantumInfo.Measurements.SteeringZonotope
 public import QuantumInfo.Measurements.ThreeAxisSteering
 public import QuantumInfo.Operators.Unitary
