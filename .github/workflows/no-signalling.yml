@@ -47,9 +47,9 @@ jobs:
               (∑ x, (M.measure ((L x ⊗ᶜᵖ N) ρ).traceLeft x : ℝ)) / 4 = 1 / 4 := by
             simpa using M.uniform_guess_success L N ρ
           example (M : POVM (Fin 2) (Fin 2)) (L : Fin 2 → CPTPMap (Fin 2) (Fin 2)) :
-              (∑ x, (M.measure ((L x ⊗ᶜᵖ CPTPMap.id)
+              (∑ x, (M.measure ((L x ⊗ᶜᵖ (CPTPMap.id (dIn := Fin 2)))
                 (MState.pure (Ket.MES (Fin 2)))).traceLeft x : ℝ)) / 2 = 1 / 2 := by
-            simpa using M.uniform_guess_success L CPTPMap.id (MState.pure (Ket.MES (Fin 2)))
+            simpa only [Fintype.card_fin, Nat.cast_ofNat] using M.uniform_guess_success L (CPTPMap.id (dIn := Fin 2)) (MState.pure (Ket.MES (Fin 2)))
           LEAN
           lake env lean -DwarningAsError=true /tmp/NoSignalCheck.lean | tee audit.log
           python3 - <<'PY'
