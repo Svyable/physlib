@@ -1,0 +1,51 @@
+name: mirror-endpoints kernel audit
+on:
+  pull_request:
+    paths:
+      - 'Physlib/QuantumMechanics/MirrorEndpoints.lean'
+      - '.github/workflows/mirror-endpoints.yml'
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha }}
+      - name: Check head and install Lean
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "${{ github.event.pull_request.head.sha }}"
+          curl --retry 4 --retry-all-errors -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Build and check source
+        run: |
+          set -euo pipefail
+          if grep -nE '\b(sorry|admit|native_decide)\b|^[[:space:]]*axiom ' Physlib/QuantumMechanics/MirrorEndpoints.lean; then exit 1; fi
+          lake exe cache get
+          LAKE_CONFIG=lake-cache.toml lake cache get --scope="physlib-master/$(tr '/:' '--' < lean-toolchain | tr -d '[:space:]')/physlib" || true
+          lake build Physlib.QuantumMechanics.MirrorEndpoints
+          lake env lean -DwarningAsError=true Physlib/QuantumMechanics/MirrorEndpoints.lean
+      - name: Audit dependencies and replay module
+        run: |
+          set -euo pipefail
+          cat > /tmp/Audit.lean <<'LEAN'
+          import Physlib.QuantumMechanics.MirrorEndpoints
+          #print axioms QuantumMechanics.DynamicalCasimir.MirrorEndpoints.orthogonal
+          #print axioms QuantumMechanics.DynamicalCasimir.MirrorEndpoints.parseval
+          #print axioms QuantumMechanics.DynamicalCasimir.MirrorEndpoints.endpoint
+          #print axioms QuantumMechanics.DynamicalCasimir.MirrorEndpoints.excess
+          #print axioms QuantumMechanics.DynamicalCasimir.MirrorEndpoints.stress_iff
+          LEAN
+          lake env lean /tmp/Audit.lean | tee audit.log
+          python3 - <<'PYTHON'
+          import re
+          rows = re.findall(r"'([^']+)' (?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)", open('audit.log').read())
+          assert len(rows) == 5, rows
+          for name, deps in rows:
+              assert set(filter(None, map(str.strip, deps.split(',')))) <= {'propext','Classical.choice','Quot.sound'}, (name, deps)
+          PYTHON
+          lake env leanchecker --verbose Physlib.QuantumMechanics.MirrorEndpoints
