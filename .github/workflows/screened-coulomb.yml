@@ -1,7 +1,7 @@
 name: Screened Coulomb exchange
 on:
   pull_request:
-    branches: [research/screened-base, research/screened-transport, research/screened-boron-base, research/boron-screening, research/boron-ignition]
+    branches: [research/screened-moment-base]
 permissions:
   contents: read
 jobs:
@@ -49,7 +49,8 @@ jobs:
           if test -f PhyslibAlpha/ClassicalMechanics/ChargedParticle/BoronCutoff.lean; then
             mods+=(PhyslibAlpha.ClassicalMechanics.ChargedParticle.BoronCutoff)
           fi
-          test "${#mods[@]}" -ge 1
+          mods+=(PhyslibAlpha.KineticTheory.Maxwellian.ScreenedMoment)
+          test "${#mods[@]}" -eq 4
           for mod in "${mods[@]}"; do
             file="${mod//.//}.lean"
             if grep -nE '\b(sorry|admit|axiom|native_decide)\b' "$file"; then exit 1; fi
