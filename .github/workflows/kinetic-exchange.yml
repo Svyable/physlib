@@ -1,7 +1,7 @@
 name: Kinetic heat exchange
 on:
   pull_request:
-    branches: [research/kinetic-exchange-base, research/maxwellian-balance, research/boron-exchange-base]
+    branches: [research/kinetic-exchange-base, research/maxwellian-balance, research/boron-exchange-base, research/elastic-event-base]
 permissions:
   contents: read
 jobs:
@@ -40,6 +40,7 @@ jobs:
           if test -f PhyslibAlpha/ClassicalMechanics/ChargedParticle/BoronExchange.lean; then
             mods+=(PhyslibAlpha.ClassicalMechanics.ChargedParticle.BoronExchange)
           fi
+          mods+=(PhyslibAlpha.KineticTheory.Maxwellian.HeadOnCollision)
           for mod in "${mods[@]}"; do
             file="${mod//.//}.lean"
             if grep -nE '\b(sorry|admit|axiom|native_decide)\b' "$file"; then exit 1; fi
