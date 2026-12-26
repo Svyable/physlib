@@ -68,7 +68,8 @@ variable {L : WallLoss} {q : ℝ} {J : LorentzCurrentDensity 3} {t : Time} {a b 
 lemma MatchesBox.outward {c : SpeedOfLight} (hm : L.MatchesBox q c J t a b) :
     J.boxOutwardCurrent c t a b =
       q * (L.ionSide - L.electronSide - (L.electronEnd - L.ionEnd)) := by
-  rw [LorentzCurrentDensity.boxOutwardCurrent, Fin.sum_univ_three, hm.1, hm.2]
+  rw [LorentzCurrentDensity.boxOutwardCurrent, Fin.sum_univ_three]
+  refine (congrArg₂ (· + ·) hm.1 hm.2).trans ?_
   ring
 
 /-!
