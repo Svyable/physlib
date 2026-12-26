@@ -188,8 +188,8 @@ lemma measurement_le (Λ : POVM Y D) (μ : ProbDistribution M) (x : M → MState
   rw [information_eq_chi]
   exact channel_le _ _ _
 
-/-- If the measured signals admit a common recovery channel, the
-measurement extracts the full Holevo information. -/
+/-- A common recovery channel for all signals after measurement implies
+that the measurement extracts the full Holevo information. -/
 lemma measurement_eq_of_recovery (Λ : POVM Y D) (μ : ProbDistribution M)
     (x : M → MState D) (Ψ : CPTPMap Y D)
     (h : ∀ i, Ψ (MState.ofClassical (Λ.measure (x i))) = x i) :
