@@ -1,0 +1,76 @@
+name: UnboundedFeedback and kernel replay
+on:
+  push:
+    branches: ['research/unbounded-feedback']
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      LAKE_CACHE_DIR: .lake/cache
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Check exact head and install Lean
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Restore caches
+        run: |
+          lake exe cache get
+          LAKE_CONFIG="$PWD/lake-cache.toml" lake cache get --scope="physlib-master/$(tr '/:' '--' < lean-toolchain | tr -d '[:space:]')/physlib" || echo "Building locally"
+      - name: Compile and replay
+        run: |
+          set -euo pipefail
+          if grep -nE '\b(sorry|admit|native_decide|axiom)\b' QuantumInfo/Measurements/UnboundedFeedback.lean; then exit 1; fi
+          lake build QuantumInfo.Measurements.UnboundedFeedback
+          lake env lean -DwarningAsError=true QuantumInfo/Measurements/UnboundedFeedback.lean
+          lake env leanchecker --verbose QuantumInfo.Measurements.UnboundedFeedback
+          lake exe module_doc_lint
+          bash scripts/lint/required/lint-style.sh
+      - name: Audit axioms and regression tests
+        run: |
+          set -euo pipefail
+          cat > /tmp/CheckModel.lean <<'LEAN'
+          import QuantumInfo.Measurements.UnboundedFeedback
+          noncomputable section
+          #print axioms GuessTrial.BinaryChannel.Feedback.cut
+          #print axioms GuessTrial.BinaryChannel.Feedback.Calibrated
+          #print axioms GuessTrial.BinaryChannel.Feedback.cut_within
+          #print axioms GuessTrial.BinaryChannel.Feedback.step_nonneg
+          #print axioms GuessTrial.BinaryChannel.Feedback.info_mono
+          #print axioms GuessTrial.BinaryChannel.Feedback.length_mono
+          #print axioms GuessTrial.BinaryChannel.Feedback.totalInfo
+          #print axioms GuessTrial.BinaryChannel.Feedback.meanLength
+          #print axioms GuessTrial.BinaryChannel.Feedback.IntegrableLength
+          #print axioms GuessTrial.BinaryChannel.Feedback.info_limit
+          #print axioms GuessTrial.BinaryChannel.Feedback.length_limit
+          #print axioms GuessTrial.BinaryChannel.Feedback.unbounded_le
+          #print axioms GuessTrial.BinaryChannel.Feedback.deficit_mono
+          #print axioms GuessTrial.BinaryChannel.Feedback.tail_bound
+          #print axioms GuessTrial.BinaryChannel.Feedback.increment_limit
+          open GuessTrial GuessTrial.BinaryChannel GuessTrial.BinaryChannel.Feedback
+          def silent : Protocol Bool Unit := ⟨fun _ ↦ true, fun _ _ ↦ 0, fun s _ ↦ s⟩
+
+          example (n : ℕ) : cut silent (n + 1) () = .stop := by rw [cut]; rfl
+
+          example (p : Protocol Bool Unit) (u : Prob)
+              (hc : Feedback.Calibrated p u u) (hf : IntegrableLength p () (fun _ ↦ 1/2)) :
+              totalInfo p () (fun _ ↦ 1/2) ≤ 0 := by
+            have h := unbounded_le p hc () (fun _ ↦ 1/2) (fun _ ↦ by norm_num) hf
+            rwa [(capacity_zero_iff _ _).mpr rfl, mul_zero] at h
+          LEAN
+          lake env lean -DwarningAsError=true /tmp/CheckModel.lean | tee audit.log
+          python3 - <<'PY'
+          import re
+          results = re.findall(r"'([^']+)' (?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)", open("audit.log").read())
+          assert len(results) == 15, results
+          for name, axioms in results:
+              assert set(filter(None, map(str.strip, axioms.split(",")))) <= {"propext", "Classical.choice", "Quot.sound"}, name
+          PY
