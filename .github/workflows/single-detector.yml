@@ -1,0 +1,54 @@
+name: Single detector kernel replay
+on:
+  pull_request:
+    branches: [master]
+permissions:
+  contents: read
+jobs:
+  replay:
+    if: github.head_ref == 'research/single-detector-vacuum' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      LAKE_CACHE_DIR: .lake/cache
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Verify head and install Lean
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "${{ github.event.pull_request.head.sha }}"
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Restore dependencies
+        run: |
+          lake exe cache get
+          LAKE_CONFIG="$PWD/lake-cache.toml" lake cache get --scope="physlib-master/$(tr '/:' '--' < lean-toolchain | tr -d '[:space:]')/physlib" || echo "Building locally"
+      - name: Build detector modules
+        run: |
+          set -euo pipefail
+          lake build Physlib.Electromagnetism.Vacuum.IsPlaneWave 2>&1 | tee build.log
+          ! grep 'declaration uses.*sorry' build.log
+      - name: Audit dependencies
+        run: |
+          set -euo pipefail
+          echo 'import Physlib.Electromagnetism.Vacuum.IsPlaneWave' > /tmp/Detector.lean
+          echo '#print axioms ClassicalMechanics.planeWave_delayed_signal' >> /tmp/Detector.lean
+          for n in fields_eq_of_detector_eq direction_of_field_differences electric_record_constant_of_ne fields_constant_of_electric_record fields_eq_of_single_detector fields_eq_of_analytic_window; do
+            echo "#print axioms Electromagnetism.ElectromagneticPotential.IsPlaneWave.$n" >> /tmp/Detector.lean
+          done
+          lake env lean /tmp/Detector.lean | tee audit.log
+          python3 - <<'PY'
+          import re
+          rows = re.findall(r"depends on axioms:\s*\[([^\]]*)\]", open("audit.log").read())
+          assert len(rows) == 7, rows
+          for row in rows:
+              assert set(map(str.strip, row.split(","))) <= {"propext", "Classical.choice", "Quot.sound"}, row
+          PY
+      - name: Independent kernel replay
+        run: |
+          lake env leanchecker --verbose Physlib.ClassicalMechanics.WaveEquation.Basic
+          lake env leanchecker --verbose Physlib.Electromagnetism.Vacuum.IsPlaneWave
