@@ -1,0 +1,83 @@
+name: RetainedSpinMemory and kernel replay
+on:
+  push:
+    branches: ['research/retained-spin-memory']
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      LAKE_CACHE_DIR: .lake/cache
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Check exact head and install Lean
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Restore caches
+        run: |
+          lake exe cache get
+          LAKE_CONFIG="$PWD/lake-cache.toml" lake cache get --scope="physlib-master/$(tr '/:' '--' < lean-toolchain | tr -d '[:space:]')/physlib" || echo "Building locally"
+      - name: Compile and replay
+        run: |
+          set -euo pipefail
+          if grep -nE '\b(sorry|admit|native_decide|axiom)\b' QuantumInfo/Measurements/RetainedSpinMemory.lean; then exit 1; fi
+          lake build QuantumInfo.Measurements.RetainedSpinMemory
+          lake env lean -DwarningAsError=true QuantumInfo/Measurements/RetainedSpinMemory.lean
+          lake env leanchecker --verbose QuantumInfo.Measurements.RetainedSpinMemory
+          lake exe module_doc_lint
+          bash scripts/lint/required/lint-style.sh
+      - name: Audit axioms and regression tests
+        run: |
+          set -euo pipefail
+          cat > /tmp/CheckModel.lean <<'LEAN'
+          import QuantumInfo.Measurements.RetainedSpinMemory
+          noncomputable section
+          #print axioms GuessTrial.OpenSpin.advance
+          #print axioms GuessTrial.OpenSpin.split_live
+          #print axioms GuessTrial.OpenSpin.branch_nonneg
+          #print axioms GuessTrial.OpenSpin.raw
+          #print axioms GuessTrial.OpenSpin.weighted
+          #print axioms GuessTrial.OpenSpin.weighted_positive
+          #print axioms GuessTrial.OpenSpin.weighted_bound
+          #print axioms GuessTrial.OpenSpin.condition
+          #print axioms GuessTrial.OpenSpin.recover
+          #print axioms GuessTrial.OpenSpin.likelihood
+          #print axioms GuessTrial.OpenSpin.report_law
+          #print axioms GuessTrial.OpenSpin.forget_report
+          #print axioms GuessTrial.OpenSpin.retained
+          #print axioms GuessTrial.OpenSpin.retained_le
+          #print axioms GuessTrial.OpenSpin.phaseState
+          #print axioms GuessTrial.OpenSpin.phase_square
+          #print axioms GuessTrial.OpenSpin.phase_trace
+          #print axioms GuessTrial.OpenSpin.phaseMemory
+          #print axioms GuessTrial.OpenSpin.phaseProbe
+          #print axioms GuessTrial.OpenSpin.distinguish_phase
+          open GuessTrial GuessTrial.OpenSpin Matrix
+          open scoped Matrix.Norms.Elementwise ComplexOrder
+          example : (raw phaseProbe (phaseMemory false) : ℝ) = 0 :=
+            distinguish_phase.2.2
+
+          example (a b : Prob) :
+              (Receptor.mix (raw phaseProbe (phaseMemory true)) a b : ℝ) = (b : ℝ) := by
+            simp only [Receptor.mix, distinguish_phase.2.1, sub_self, zero_mul, zero_add, one_mul]
+
+          example (a b : Prob) :
+              (Receptor.mix (raw phaseProbe (phaseMemory false)) a b : ℝ) = (a : ℝ) := by
+            simp only [Receptor.mix, distinguish_phase.2.2, sub_zero, one_mul, zero_mul, add_zero]
+          LEAN
+          lake env lean -DwarningAsError=true /tmp/CheckModel.lean | tee audit.log
+          python3 - <<'PY'
+          import re
+          results = re.findall(r"'([^']+)' (?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)", open("audit.log").read())
+          assert len(results) == 20, results
+          for name, axioms in results:
+              assert set(filter(None, map(str.strip, axioms.split(",")))) <= {"propext", "Classical.choice", "Quot.sound"}, name
+          PY
