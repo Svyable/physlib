@@ -1,7 +1,7 @@
 name: Multistage direct conversion
 on:
   pull_request:
-    branches: ['research/mirror-collector', 'research/multistage-voltage', 'research/multistage-loss', 'research/multistage-output', 'research/multistage-plant', 'research/space-charge-feedback', 'research/plasma-ignition', 'research/plasma-stability', 'research/sustained-conversion', 'research/plasma-response', 'research/coupled-stability', 'research/plasma-burn-window', 'research/net-export-ceiling', 'research/generalized-lawson', 'research/lawson-current', 'research/stable-lawson', 'research/collector-count', 'research/global-lawson', 'research/lawson-example', 'research/stable-global-lawson', 'research/maxwellian-rate', 'research/maxwellian-lawson', 'research/fusion-fuels', 'research/fusion-thresholds']
+    branches: ['research/mirror-collector', 'research/multistage-voltage', 'research/multistage-loss', 'research/multistage-output', 'research/multistage-plant', 'research/space-charge-feedback', 'research/plasma-ignition', 'research/plasma-stability', 'research/sustained-conversion', 'research/plasma-response', 'research/coupled-stability', 'research/plasma-burn-window', 'research/net-export-ceiling', 'research/generalized-lawson', 'research/lawson-current', 'research/stable-lawson', 'research/collector-count', 'research/global-lawson', 'research/lawson-example', 'research/stable-global-lawson', 'research/maxwellian-rate', 'research/maxwellian-lawson', 'research/fusion-fuels', 'research/fusion-thresholds', 'research/fusion-export']
 permissions:
   contents: read
 jobs:
@@ -35,7 +35,7 @@ jobs:
           python3 scripts/lint/required/alpha/noAlphaImports.py
           scripts/lint/required/alpha/alphaPythonLinters.sh
           git diff --exit-code
-          for mod in Multistage RecoveryLoss CollectorOutput PlantBalance SpaceCharge IgnitionThreshold OperatingStability SustainedConversion PlasmaResponse CoupledStability BurnWindow ExportCeiling Lawson LawsonDesign StableLawson CollectorCount GlobalLawson LawsonBenchmark StableBenchmark MaxwellianRate MaxwellianLawson FusionFuels FusionThresholds FusionExport; do
+          for mod in Multistage RecoveryLoss CollectorOutput PlantBalance SpaceCharge IgnitionThreshold OperatingStability SustainedConversion PlasmaResponse CoupledStability BurnWindow ExportCeiling Lawson LawsonDesign StableLawson CollectorCount GlobalLawson LawsonBenchmark StableBenchmark MaxwellianRate MaxwellianLawson FusionFuels FusionThresholds FusionExport FusionUncertainty; do
             src="$dir/$mod.lean"
             if grep -nE '\b(sorry|admit|axiom|native_decide)\b' "$src"; then exit 1; fi
             lake build "$ns.$mod"
@@ -48,7 +48,7 @@ jobs:
           python3 - <<'PY'
           import re
           rows = re.findall(r"'([^']+)' depends on axioms:\s*\[([^\]]*)\]", open("/tmp/axioms.log").read())
-          assert len({name for name, _ in rows}) == 197, rows
+          assert len({name for name, _ in rows}) == 203, rows
           for name, axioms in rows:
               assert set(map(str.strip, axioms.split(','))) <= {'propext', 'Classical.choice', 'Quot.sound'}, name
           print('Audited',len(rows),'declarations.')
@@ -680,5 +680,21 @@ jobs:
             intro h
             have he := (fuel_export_strict testRecovery F le_rfl one_pos h).2
             simp [exportYield, testRecovery, fuelThreshold] at he
+          LEAN
+          lake env lean -DwarningAsError=true /tmp/Check.lean
+          cat >/tmp/Check.lean <<'LEAN'
+          import PhyslibAlpha.ClassicalMechanics.ChargedParticle.FusionUncertainty
+          import Mathlib.Tactic.Linarith
+          open ClassicalMechanics.DirectConverter
+          example (F : FusionFuel) : sInf (ignitionProducts (fuelSection F)) = fuelThreshold F := by
+            have hi (T : ℝ) (ht : 0 < T) : MeasureTheory.IntegrableOn
+                (fun E => fuelSection F E * (1 * Real.sqrt E) * relativeDensity T E) (Set.Ioi 0) := by
+              by_contra h
+              have hz : maxwellRate 1 (fuelSection F) T = 0 := MeasureTheory.integral_undef h
+              rw [fuel_section_rate F ht, fuel_heating_eq F ht] at hz
+              exact (mul_pos ht (fuel_yield_pos F ht)).ne' hz
+            have h := (perturbed_lawson_bounds F (δ := 0) hi (by simp) le_rfl
+              (by simpa using fuel_yield_pos F (fuel_temperature_pos F))).2
+            simpa [fuelThreshold] using h
           LEAN
           lake env lean -DwarningAsError=true /tmp/Check.lean
