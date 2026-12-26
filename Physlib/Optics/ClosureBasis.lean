@@ -275,13 +275,13 @@ variable {J : Type*} [Fintype J]
 
 /-- An injective additive readout cannot compress the phase tuple. Restricting to half
 turns makes both the test alphabet and the output alphabet binary. -/
-lemma phase_minimal (L : (Edge ι → Real.Angle) →+ (J → Real.Angle))
-    (h : Function.Injective L) : Fintype.card (Edge ι) ≤ Fintype.card J := by
+lemma angle_minimal {K : Type*} [Fintype K] (L : (K → Real.Angle) →+ (J → Real.Angle))
+    (h : Function.Injective L) : Fintype.card K ≤ Fintype.card J := by
   classical
-  let encode (b : Edge ι → Bool) (e : Edge ι) : Real.Angle :=
+  let encode (b : K → Bool) (e : K) : Real.Angle :=
     if b e then (Real.pi : Real.Angle) else 0
-  let read (b : Edge ι → Bool) (j : J) : Bool := decide (L (encode b) j = 0)
-  have hr (b : Edge ι → Bool) (j : J) :
+  let read (b : K → Bool) (j : J) : Bool := decide (L (encode b) j = 0)
+  have hr (b : K → Bool) (j : J) :
       L (encode b) j = if read b j then 0 else (Real.pi : Real.Angle) := by
     have hn : (2 : ℕ) • encode b = 0 := by
       funext e
@@ -303,6 +303,11 @@ lemma phase_minimal (L : (Edge ι → Real.Angle) →+ (J → Real.Angle))
   have hh := Fintype.card_le_of_injective read hi
   simp only [Fintype.card_fun, Fintype.card_bool] at hh
   exact (Nat.pow_le_pow_iff_right (by decide : 1 < 2)).mp hh
+
+/-- Specialization to the complete array. -/
+lemma phase_minimal (L : (Edge ι → Real.Angle) →+ (J → Real.Angle))
+    (h : Function.Injective L) : Fintype.card (Edge ι) ≤ Fintype.card J :=
+  angle_minimal L h
 
 /-- An injective real-linear readout needs at least one output per log coordinate. -/
 lemma amplitude_minimal (L : (Other R → ℝ) →ₗ[ℝ] (J → ℝ)) (h : Function.Injective L) :
