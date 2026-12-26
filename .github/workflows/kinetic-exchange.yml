@@ -1,0 +1,69 @@
+name: Kinetic heat exchange
+on:
+  pull_request:
+    branches: [research/kinetic-exchange-base, research/maxwellian-balance, research/boron-exchange-base]
+permissions:
+  contents: read
+jobs:
+  replay:
+    if: github.repository == 'Svyable/physlib' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Verify head and pinned toolchain
+        env:
+          EXPECTED: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED"
+          git rev-parse HEAD
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          export PATH="$HOME/.elan/bin:$PATH"
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          lean --version
+          lake exe cache get
+      - name: Check imports, build and replay each module independently
+        run: |
+          set -euo pipefail
+          python3 scripts/lint/required/alpha/alphaFileImports.py
+          python3 scripts/lint/required/alpha/noAlphaImports.py
+          scripts/lint/required/alpha/alphaPythonLinters.sh
+          git diff --exit-code
+          mods=(PhyslibAlpha.KineticTheory.Maxwellian.DetailedBalance)
+          if test -f PhyslibAlpha/KineticTheory/Maxwellian/HeatExchange.lean; then
+            mods+=(PhyslibAlpha.KineticTheory.Maxwellian.HeatExchange)
+          fi
+          if test -f PhyslibAlpha/ClassicalMechanics/ChargedParticle/BoronExchange.lean; then
+            mods+=(PhyslibAlpha.ClassicalMechanics.ChargedParticle.BoronExchange)
+          fi
+          for mod in "${mods[@]}"; do
+            file="${mod//.//}.lean"
+            if grep -nE '\b(sorry|admit|axiom|native_decide)\b' "$file"; then exit 1; fi
+            scripts/lint/required/lint-style.py "$file"
+            lake build -KCI "$mod"
+            lake env lean -DwarningAsError=true "$file"
+            lake env leanchecker --verbose "$mod"
+            ns=KineticTheory
+            if [[ "$mod" == *BoronExchange ]]; then ns=ClassicalMechanics.DirectConverter; fi
+            echo "import $mod" >/tmp/Audit.lean
+            awk -v n="$ns" '/^lemma / {print "#print axioms " n "." $2}' "$file" >>/tmp/Audit.lean
+            lake env lean -DwarningAsError=true /tmp/Audit.lean | tee /tmp/results
+            python3 - <<'PY'
+          import re
+          src = open('/tmp/Audit.lean').read()
+          out = open('/tmp/results').read()
+          names = set(re.findall(r'^#print axioms (\S+)', src, re.M))
+          audit = re.findall(r"'([^']+)' depends on axioms:\s*\[([^\]]*)\]", out)
+          pure = re.findall(r"'([^']+)' does not depend on any axioms", out)
+          assert names and names == {k for k, _ in audit} | set(pure)
+          for k, aa in audit:
+              assert set(map(str.strip, aa.split(','))) <= {'propext','Classical.choice','Quot.sound'}, k
+          print('Audited',len(names),'declarations.')
+          PY
+          done
+      - name: Check module documentation
+        run: lake exe module_doc_lint
