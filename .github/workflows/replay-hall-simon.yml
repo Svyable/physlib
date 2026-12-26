@@ -180,12 +180,12 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
-          ref: b7fce5c80646920dc56781f2c773f4371b8be148
+          ref: 6196bd44f6b651613fa2d9c68c4f6986b3a851df
           clean: false
-      - name: Maxwell wall losses at b7fce5c80
+      - name: Maxwell wall losses at 6196bd44f
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "b7fce5c80646920dc56781f2c773f4371b8be148"
+          test "$(git rev-parse HEAD)" = "6196bd44f6b651613fa2d9c68c4f6986b3a851df"
           lean --version
           if sed -E '/^[[:space:]]*\/--.*-\/[[:space:]]*$/d' PhyslibAlpha/Plasma/SimonBalance/Box.lean | grep -nE '\b(sorry|admit|native_decide|axiom)\b'; then exit 1; fi
           scope="physlib-master/$(tr '/:' '--' < lean-toolchain | tr -d '[:space:]')"
