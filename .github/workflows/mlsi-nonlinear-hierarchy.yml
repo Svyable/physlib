@@ -21,23 +21,35 @@ jobs:
         run: |
           set -euo pipefail
           lake exe cache get
-          if grep -nE '\b(sorry|admit|native_decide)\b|^[[:space:]]*axiom ' PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/RationalSubdivision.lean PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/ProductRelaxation.lean; then exit 1; fi
-          lake build PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.RationalSubdivision PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ProductRelaxation
+          if grep -nE '\b(sorry|admit|native_decide)\b|^[[:space:]]*axiom ' PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/RationalSubdivision.lean PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/ProductRelaxation.lean PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/WeightExclusion.lean; then exit 1; fi
+          if ! lake build PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.RationalSubdivision PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ProductRelaxation PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.WeightExclusion; then
+            cp PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/RationalSubdivision.lean /tmp/Check.lean
+            sed -n '/^namespace QuantumRelaxation.Grid/,$p' PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/ProductRelaxation.lean >> /tmp/Check.lean
+            sed -n '/^namespace QuantumRelaxation.Grid/,$p' PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/WeightExclusion.lean >> /tmp/Check.lean
+            lake env lean /tmp/Check.lean
+            exit 1
+          fi
           lake env lean -DwarningAsError=true PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/RationalSubdivision.lean
           lake env lean -DwarningAsError=true PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/ProductRelaxation.lean
+          lake env lean -DwarningAsError=true PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/WeightExclusion.lean
           cat > /tmp/Regression.lean <<'LEAN'
           import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.RationalSubdivision
           import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ProductRelaxation
+          import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.WeightExclusion
           open QuantumRelaxation.Grid PosPoly
           #eval excluded [(num 2, var (0 : Fin 1))] (fun _ => 1) 2
           #eval excluded [(num 1, var (0 : Fin 1))] (fun _ => 1) 2
           #eval boxRejected (1/25) 1 0
+          #eval excluded productRules (spike (1/100)) 3
+          #eval excluded rowRules (spike (1/100)) 3
+          #eval excluded rowRules (spike (17/40)) 1
           LEAN
           lake env lean /tmp/Regression.lean | tee regression.log
-          test "$(cat regression.log)" = "$(printf 'true\nfalse\ntrue')"
+          test "$(cat regression.log)" = "$(printf 'true\nfalse\ntrue\nfalse\ntrue\nfalse')"
           cat > /tmp/Audit.lean <<'LEAN'
           import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.RationalSubdivision
           import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ProductRelaxation
+          import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.WeightExclusion
           #print axioms QuantumRelaxation.Grid.eval_cast
           #print axioms QuantumRelaxation.Grid.eval_continuous
           #print axioms QuantumRelaxation.Grid.eval_order
@@ -50,15 +62,25 @@ jobs:
           #print axioms QuantumRelaxation.Grid.six_nonneg
           #print axioms QuantumRelaxation.Grid.boxRejected_sound
           #print axioms QuantumRelaxation.Grid.nonlinear_gain
+          #print axioms QuantumRelaxation.Grid.diagonal_budget
+          #print axioms QuantumRelaxation.Grid.row_models_iff
+          #print axioms QuantumRelaxation.Grid.physical_rows
+          #print axioms QuantumRelaxation.Grid.row_sound
+          #print axioms QuantumRelaxation.Grid.spike_survives
+          #print axioms QuantumRelaxation.Grid.spike_budget
+          #print axioms QuantumRelaxation.Grid.spike_threshold
+          #print axioms QuantumRelaxation.Grid.improved_mass
+          #print axioms QuantumRelaxation.Grid.physical_spike
+          #print axioms QuantumRelaxation.Grid.row_incomplete
           LEAN
           lake env lean /tmp/Audit.lean | tee audit.log
           python3 - <<'PY'
           import re
           rows = re.findall(r"depends on axioms:\s*\[([^\]]*)\]", open("audit.log").read())
-          assert len(rows) == 12, rows
+          assert len(rows) == 22, rows
           for row in rows:
               assert set(map(str.strip, row.split(","))) <= {"propext", "Classical.choice", "Quot.sound"}
           PY
-          for mod in PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.RationalSubdivision PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ProductRelaxation; do
+          for mod in PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.RationalSubdivision PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ProductRelaxation PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.WeightExclusion; do
             lake env leanchecker --verbose "$mod"
           done

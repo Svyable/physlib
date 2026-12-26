@@ -656,6 +656,7 @@ public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.SeparationD
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.SharpEntropy
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.SplitEntropy
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.SwapStopping
+public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.WeightExclusion
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.JointSpectral.Basic
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.OrthonormalMeasurement
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.State.Density
