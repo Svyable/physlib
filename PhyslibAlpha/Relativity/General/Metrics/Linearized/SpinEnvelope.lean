@@ -64,7 +64,7 @@ private lemma spin_scale (s : ℝ) (F : SpinField) :
   have he (k : Fin 5) : spinContrasts (spinSlice ((s : ℂ) • F) 0 0 0 0) k =
       (s : ℂ) * spinContrasts (spinSlice F 0 0 0 0) k := by
     fin_cases k <;> simp [spinSlice, spinContrasts] <;> ring
-  apply Prod.ext <;> funext k <;> simp [spinObservation, he]
+  apply Prod.ext <;> funext k <;> simp only [spinObservation, he] <;> simp
 
 /-!
 ## B. Fixed positive budget
