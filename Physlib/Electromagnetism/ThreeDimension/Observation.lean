@@ -24,11 +24,17 @@ using electric differences and the magnetic value at one reference time.
 ## ii. Key results
 
 - `delayed_vacuum_wave` constructs a delayed solution of all four equations.
+- `invisible_iff_directional_sum` tests the magnetic and electric records.
+- `invisible_iff_mode_sums` tests independent temporal modes.
+- `invisible_four` gives an explicit nonzero example.
 
 ## iii. Table of contents
 
 - A. Polarized vacuum fields
 - B. Delayed signals
+- C. Cancellation at a stationary detector
+- D. Independent temporal modes
+- E. A nonzero invisible superposition
 
 ## iv. References
 
@@ -139,5 +145,139 @@ lemma delayed_vacuum_wave (F : FreeSpace) (x : Space) (T : ℝ) :
     intro he
     have := congrArg (fun v : V => v 2) he
     norm_num [b] at this
+
+/-!
+## C. Cancellation at a stationary detector
+
+The magnetic field of each plane wave contains an unknown constant matrix.
+Subtracting a reference event allows one to test cancellation with just
+the electric histories, propagation directions and one total magnetic sample.
+-/
+
+open ElectromagneticPotential
+
+section
+
+variable {ι : Type} [Fintype ι] {d : ℕ} {F : FreeSpace}
+  {A : ι → ElectromagneticPotential d} {s : ι → Direction d}
+
+/-- The contribution to the magnetic matrix determined by a direction and
+electric vector, without the constant background. -/
+def magneticContribution (F : FreeSpace) (s : Direction d)
+    (e : EuclideanSpace ℝ (Fin d)) (ij : Fin d × Fin d) : ℝ :=
+  1 / F.c.1 * (s.unit ij.2 * e ij.1 - s.unit ij.1 * e ij.2)
+
+/-- Total magnetic change equals the change in the summed directional
+contributions. No choice of the individual background matrices is needed. -/
+lemma magnetic_change_sum (P : ∀ k, IsPlaneWave F (A k) (s k))
+    (hA : ∀ k, ContDiff ℝ 2 (A k)) (x : Space d) (t u : Time) (ij : Fin d × Fin d) :
+    (∑ k, (A k).magneticFieldMatrix F.c t x ij) -
+      (∑ k, (A k).magneticFieldMatrix F.c u x ij) =
+    (∑ k, magneticContribution F (s k) ((A k).electricField F.c t x) ij) -
+      (∑ k, magneticContribution F (s k) ((A k).electricField F.c u x) ij) := by
+  obtain ⟨i, j⟩ := ij
+  rw [← Finset.sum_sub_distrib, ← Finset.sum_sub_distrib]
+  refine Finset.sum_congr rfl fun k _ => ?_
+  obtain ⟨C, hC⟩ := (P k).magneticFieldMatrix_eq_propogator_cross_electricField (hA k) i j
+  rw [hC, hC, add_sub_add_right_eq_sub]
+  rfl
+
+/-- A finite superposition is invisible exactly when the electric contributions
+cancel, the total magnetic field vanishes once, and the directional contributions
+have constant sum. This applies in particular to smooth vacuum plane waves. -/
+lemma invisible_iff_directional_sum (P : ∀ k, IsPlaneWave F (A k) (s k))
+    (hA : ∀ k, ContDiff ℝ 2 (A k)) (x : Space d) (u : Time) :
+    (∀ t, (∑ k, (A k).electricField F.c t x) = 0 ∧
+      ∀ ij, (∑ k, (A k).magneticFieldMatrix F.c t x ij) = 0) ↔
+    (∀ t, (∑ k, (A k).electricField F.c t x) = 0) ∧
+    (∀ ij, (∑ k, (A k).magneticFieldMatrix F.c u x ij) = 0) ∧
+    ∀ t ij, (∑ k, magneticContribution F (s k) ((A k).electricField F.c t x) ij) =
+      ∑ k, magneticContribution F (s k) ((A k).electricField F.c u x) ij := by
+  constructor
+  · intro h
+    refine ⟨fun t => (h t).1, (h u).2, fun t ij => sub_eq_zero.mp ?_⟩
+    rw [← magnetic_change_sum P hA x t u ij, (h t).2, (h u).2, sub_zero]
+  · rintro ⟨he, hb, hw⟩ t
+    refine ⟨he t, fun ij => ?_⟩
+    have h := magnetic_change_sum P hA x t u ij
+    rwa [hb, sub_zero, hw, sub_self] at h
+
+end
+
+/-!
+## D. Independent temporal modes
+-/
+
+/-- For any collection of detector channels, expand each wave's trace in
+a common linearly independent family of time signals. Invisibility is
+equivalent to cancellation of the coefficients separately in every mode
+and channel. Channels may include all electric and magnetic components. -/
+lemma invisible_iff_mode_sums {ι κ J : Type} [Fintype ι] [Fintype κ]
+    (trace : ι → Time → J → ℝ) (mode : κ → Time → ℝ) (a : ι → κ → J → ℝ)
+    (hi : LinearIndependent ℝ mode)
+    (hexp : ∀ i t j, trace i t j = ∑ k, a i k j * mode k t) :
+    (∀ t j, (∑ i, trace i t j) = 0) ↔ ∀ k j, (∑ i, a i k j) = 0 := by
+  have hsum (t : Time) (j : J) :
+      (∑ i, trace i t j) = ∑ k, (∑ i, a i k j) * mode k t := by
+    simp_rw [hexp, Finset.sum_mul]
+    rw [Finset.sum_comm]
+  constructor
+  · intro h k j
+    refine Fintype.linearIndependent_iff.mp hi (fun l => ∑ i, a i l j) ?_ k
+    funext t
+    simpa only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Pi.zero_apply,
+      hsum] using h t j
+  · intro h t j
+    simp [hsum, h]
+
+/-!
+## E. A nonzero invisible superposition
+-/
+
+private def axisDirection (i : Fin 3) : Direction :=
+  ⟨Space.basis i, Space.basis.orthonormal.1 i⟩
+
+private def reverseDirection (s : Direction) : Direction :=
+  ⟨-s.unit, by rw [norm_neg, s.norm]⟩
+
+set_option maxHeartbeats 1600000 in
+/-- Four quadratic plane waves in two opposite pairs give zero electric and
+magnetic records for all time at the origin, yet have nonzero total electric
+field one unit along the first axis. -/
+lemma invisible_four (F : FreeSpace) :
+    ∃ E B : Fin 4 → Time → Space → V, (∀ k, VacuumFields F (E k) (B k)) ∧
+      (∀ t, (∑ k, E k t 0) = 0 ∧ (∑ k, B k t 0) = 0) ∧
+      (∑ k, E k 0 (Space.basis 0) 2) ≠ 0 := by
+  let s : Fin 4 → Direction := ![axisDirection 0, reverseDirection (axisDirection 0),
+    axisDirection 1, reverseDirection (axisDirection 1)]
+  let z : V := WithLp.toLp 2 ![0, 0, F.c.1]
+  let x : V := WithLp.toLp 2 ![(1 : ℝ), 0, 0]
+  let y : V := WithLp.toLp 2 ![0, (1 : ℝ), 0]
+  let a : Fin 4 → V := ![z, z, -z, -z]
+  let b : Fin 4 → V := ![-y, y, -x, x]
+  let wave := fun (v : Fin 4 → V) (k : Fin 4) =>
+    planeWave (fun u => u ^ 2 • v k) F.c (s k)
+  have hc : F.μ₀ * F.ε₀ * F.c.1 * F.c.1 = 1 := by
+    rw [mul_assoc (F.μ₀ * F.ε₀), ← sq, F.c_sq]
+    field_simp
+  refine ⟨wave a, wave b, ?_, ?_, ?_⟩
+  · intro k
+    refine polarized_vacuum F (s k) (a k) (b k) ?_ ?_ ?_ ?_
+      (f := fun u => u ^ 2) (by fun_prop)
+    · fin_cases k <;> norm_num [s, a, z, axisDirection, reverseDirection,
+        Fin.sum_univ_succ, Space.basis_apply]
+    · fin_cases k <;> norm_num [s, b, x, y, axisDirection, reverseDirection,
+        Fin.sum_univ_succ, Space.basis_apply]
+    · intro i
+      fin_cases k <;> fin_cases i <;> norm_num [s, a, b, x, y, z, axisDirection,
+        reverseDirection, Space.basis_apply, neg_mul, mul_neg, hc]
+    · intro i
+      fin_cases k <;> fin_cases i <;> norm_num [s, a, b, x, y, z, axisDirection,
+        reverseDirection, Space.basis_apply]
+  · intro t
+    simp [wave, planeWave, a, b, Fin.sum_univ_succ, smul_neg] <;> abel
+  · norm_num [wave, planeWave, s, a, z, axisDirection, reverseDirection,
+      inner_neg_right, Fin.sum_univ_succ, Space.basis_apply]
+    all_goals have := F.c.pos; linarith
 
 end Electromagnetism.ThreeDimension
