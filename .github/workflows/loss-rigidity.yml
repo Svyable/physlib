@@ -51,6 +51,7 @@ jobs:
           #print axioms GuessTrial.OpenSpin.Holevo.exact_cut_live
           #print axioms GuessTrial.OpenSpin.Holevo.equality_forces_live
           #print axioms GuessTrial.OpenSpin.Holevo.strict_recombination
+          #print axioms GuessTrial.OpenSpin.Holevo.strict_first
           open GuessTrial.OpenSpin.Holevo GuessTrial.OpenSpin
           example (x : Bool → Memory Bool) (w : Bool → ℝ) (hw : ∀ i, 0 ≤ w i)
               (hx : ∀ i, 0 < (alive (x i) : ℝ)) (h : liveMass x w < ∑ i, w i) :
@@ -61,7 +62,7 @@ jobs:
           python3 - <<'PY'
           import re
           results = re.findall(r"'([^']+)' (?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)", open("audit.log").read())
-          assert len(results) == 11, results
+          assert len(results) == 12, results
           for name, axioms in results:
               assert set(filter(None, map(str.strip, axioms.split(",")))) <= {"propext", "Classical.choice", "Quot.sound"}, name
           PY

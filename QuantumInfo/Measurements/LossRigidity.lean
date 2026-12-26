@@ -174,7 +174,7 @@ omit [Nonempty M] [DecidableEq D] in
 lemma paid_hidden_nonneg (n : ℕ) (s : S) (w : M → ℝ) (hw : ∀ i, 0 ≤ w i) :
     0 ≤ paid P (fun t ↦ hidden (x t)) n s w := by
   refine le_trans ?_ (paid_mono P _ (fun t v h ↦ hidden_nonneg _ _ h) s w hw (Nat.zero_le n))
-  rw [paid]
+  simp only [paid]
   split
   · exact hidden_nonneg _ _ hw
   · exact le_rfl
@@ -254,6 +254,27 @@ lemma strict_recombination (s : Bank D M) (w : M → ℝ) (hw : ∀ i, 0 ≤ w i
   have he := tendsto_nhds_unique hl (absorbed_limit a b stop probe model s w hw hf)
   rw [hq] at he
   linarith only [he, hp, live_le s.2 w hw, hn]
+
+/-- Even one lossy initial interval suffices, whatever probes or controls
+are chosen later. This test does not require evaluating the infinite tail. -/
+lemma strict_first (s : Bank D M) (w : M → ℝ) (hw : ∀ i, 0 ≤ w i)
+    (hn : ∑ i, w i = 1) (hx : ∀ i, 0 < w i → 0 < (alive (s.2 i) : ℝ))
+    (hf : IntegrableLength Q s w) (hs : (Q).done s ≠ true)
+    (hp : 0 < intervalLoss model s w) :
+    let q := value Q (fun t ↦ liveMass t.2) s w
+    joint Q Prod.snd s w < meanLength Q s w * capacity a b +
+      binEntropy q + q * log (Fintype.card D) := by
+  have hl := absorbed_limit a b stop probe model s w hw hf
+  refine strict_recombination a b stop probe model s w hw hn hx hf (hp.trans_le ?_) hl
+  apply ge_of_tendsto hl
+  filter_upwards [eventually_ge_atTop 1] with n hn'
+  cases n with
+  | zero => omega
+  | succ n =>
+    simp only [absorbed, hs, ↓reduceIte]
+    exact le_add_of_nonneg_right (add_nonneg
+      (absorbed_nonneg _ _ _ _ _ n _ _ (hit_nonneg hw _))
+      (absorbed_nonneg _ _ _ _ _ n _ _ (miss_nonneg hw _)))
 
 end GuessTrial.OpenSpin.Holevo
 
