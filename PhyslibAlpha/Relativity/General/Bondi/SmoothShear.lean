@@ -24,6 +24,7 @@ doubled. Only the positions of the frame vectors enter the calculation.
 ## ii. Key results
 
 - `scalar_spin` derives invariance from radial dependence.
+- `smooth_spin_law` gives the rotation of the two components.
 - `smooth_electric` gives the shifted bi-Laplacian.
 - `smooth_magnetic` gives the magnetic kernel.
 
@@ -146,6 +147,34 @@ private lemma lift_add (f g : SmoothField) : f.val + g.val = (f + g : SmoothFiel
 private lemma lift_sub (f g : SmoothField) : f.val - g.val = (f - g : SmoothField).val := rfl
 
 private lemma lift_neg (f : SmoothField) : -f.val = (-f : SmoothField).val := rfl
+
+/-- Infinitesimal change under a rotation of the tangent basis at fixed sky position. -/
+noncomputable def vertical (f : Entries → ℝ) (v : Entries) : ℝ :=
+  fderiv ℝ f v (spinVelocity v)
+
+private lemma vertical_drive (f : SmoothField) : vertical f.val = (R f).val := rfl
+
+/-- The two shear components transform with spin two under tangent rotations. -/
+lemma smooth_spin_law {f : Entries → ℝ} (hf : ContDiff ℝ ∞ f) (hs : RadialScalar f) :
+    vertical (plusFn f) = crossFn f + crossFn f ∧
+    vertical (crossFn f) = -(plusFn f + plusFn f) := by
+  let g : SmoothField := ⟨f, hf⟩
+  have hg := scalar_spin (f := g) hs
+  have he (p : SmoothField) : R (H p) = K p + H (R p) :=
+    sub_eq_iff_eq_add.mp (smooth_rotate_east p)
+  have hn (p : SmoothField) : R (K p) = -(H p) + K (R p) := by
+    rw [← smooth_rotate_north p]
+    abel
+  change vertical (plusFn g.val) = crossFn g.val + crossFn g.val ∧
+    vertical (crossFn g.val) = -(plusFn g.val + plusFn g.val)
+  simp only [plusFn, crossFn, east_flow, north_flow, lift_add, lift_sub, lift_neg, vertical_drive]
+  constructor
+  · apply congrArg (fun z : SmoothField => z.val)
+    simp only [map_sub, map_add, he, hn, hg, map_zero, map_neg]
+    abel
+  · apply congrArg (fun z : SmoothField => z.val)
+    simp only [map_add, he, hn, hg, map_zero, map_neg]
+    abel
 
 /-- Double divergence of the doubled electric shear, without a polynomial hypothesis. -/
 lemma smooth_electric {f : Entries → ℝ} (hf : ContDiff ℝ ∞ f) (hs : RadialScalar f) :
