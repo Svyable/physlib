@@ -72,7 +72,7 @@ def modes (q : D → Prob) (i : D) : Memory D :=
   ⟨diagonal (fun j ↦ ((if j = i then (q i : ℝ) else 0 : ℝ) : ℂ)),
     posSemidef_diagonal_iff.mpr (fun j ↦ by
       split <;> simp [(q i).2.1]), by
-    simpa [trace_diagonal] using (q i).2.2⟩
+    exact le_trans (le_of_eq (by simp [trace_diagonal])) (q i).2.2⟩
 
 lemma modes_alive (q : D → Prob) (i : D) : alive (modes q i) = q i := by
   apply Subtype.ext
