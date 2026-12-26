@@ -941,6 +941,7 @@ public import PhyslibAlpha.Relativity.General.Metrics.Linearized.TidalSensing
 public import PhyslibAlpha.Relativity.General.Metrics.Linearized.TraceReversed
 public import PhyslibAlpha.Relativity.General.Metrics.Linearized.VacuumAdaptive
 public import PhyslibAlpha.Relativity.General.Metrics.Linearized.VacuumCurvature
+public import PhyslibAlpha.Relativity.General.Metrics.Linearized.VacuumEvolution
 public import PhyslibAlpha.Relativity.General.Metrics.Linearized.VacuumFrame
 public import PhyslibAlpha.Relativity.General.Metrics.Linearized.VacuumMinimax
 public import PhyslibAlpha.Relativity.General.Metrics.Linearized.VacuumPairs
