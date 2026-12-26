@@ -1,0 +1,55 @@
+name: Singleton retrodiction tariff focused replay
+on:
+  pull_request:
+    paths:
+      - 'Physlib/QuantumMechanics/HilbertSpaces/SingletonRetrodictionTariff.lean'
+      - '.github/workflows/singleton-retrodiction-tariff.yml'
+permissions:
+  contents: read
+jobs:
+  singleton-retrodiction-tariff:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+      - name: Install pinned Lean and dependencies
+        run: |
+          curl --proto '=https' --tlsv1.2 -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Cache and exact source build
+        run: |
+          lake exe cache get
+          lake build Physlib.QuantumMechanics.HilbertSpaces.SingletonRetrodictionTariff
+          lake env lean -DwarningAsError=true Physlib/QuantumMechanics/HilbertSpaces/SingletonRetrodictionTariff.lean
+          ! grep -En '\b(sorry|admit|native_decide)\b' Physlib/QuantumMechanics/HilbertSpaces/SingletonRetrodictionTariff.lean
+      - name: Standard axiom audit
+        run: |
+          cat > AuditSingletonRetrodiction.lean <<'LEAN'
+          module
+          import Physlib.QuantumMechanics.HilbertSpaces.SingletonRetrodictionTariff
+          #print axioms QuantumMechanics.basisQuery_inner
+          #print axioms QuantumMechanics.basisQuery_binaryRetrodiction
+          #print axioms QuantumMechanics.singletonTariff_pos
+          #print axioms QuantumMechanics.singletonTariff_le_sum_abs
+          #print axioms QuantumMechanics.exists_singletonTariff_real_sharp
+          #print axioms QuantumMechanics.singletonTariff_perfect
+          #print axioms QuantumMechanics.singletonTariff_success_bound
+          #print axioms QuantumMechanics.exists_singletonTariff_sharp
+          #print axioms QuantumMechanics.singletonTariff_two_ninety
+          #print axioms QuantumMechanics.exists_two_ninety_actual
+          LEAN
+          lake env lean -DwarningAsError=true AuditSingletonRetrodiction.lean | tee audit-singleton-retrodiction.log
+          python3 - <<'PY'
+          import re
+          text = open("audit-singleton-retrodiction.log").read()
+          audits = re.findall(r"'([^']+)' depends on axioms: \[([^\]]*)\]", text)
+          allowed = {"propext", "Classical.choice", "Quot.sound"}
+          expected = {"QuantumMechanics.basisQuery_inner", "QuantumMechanics.basisQuery_binaryRetrodiction", "QuantumMechanics.singletonTariff_pos", "QuantumMechanics.singletonTariff_le_sum_abs", "QuantumMechanics.exists_singletonTariff_real_sharp", "QuantumMechanics.singletonTariff_perfect", "QuantumMechanics.singletonTariff_success_bound", "QuantumMechanics.exists_singletonTariff_sharp", "QuantumMechanics.singletonTariff_two_ninety", "QuantumMechanics.exists_two_ninety_actual"}
+          assert {n for n,a in audits} == expected, audits
+          for n, a in audits:
+              assert set(a.replace("\n", "").replace(" ", "").split(",")) <= allowed, (n,a)
+          print(f"{len(audits)} standard-only audits verified")
+          PY
+      - name: Independent kernel replay
+        run: lake env leanchecker --verbose Physlib.QuantumMechanics.HilbertSpaces.SingletonRetrodictionTariff
