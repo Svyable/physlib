@@ -45,7 +45,7 @@ jobs:
               (hg : ∀ s, fderiv ℝ κ (x s) = 0) {t : ℝ} (ht : 0 ≤ t) :
               centre κ x v t = centre κ x v 0 := by
             have e := h.gradient_bound hi hd (G := 0) ht (fun s _ => by simp [hg])
-            simpa using e
+            simpa [sub_eq_zero] using e
           example {Ω : ℂ → ℝ} {x v : ℝ → ℂ} (h : Motion Ω x v) (hv : v 0 = 0) (t : ℝ) :
               v t = 0 := by simpa [hv] using h.speed_eq t
           EOF
