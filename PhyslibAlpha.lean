@@ -594,6 +594,7 @@ public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.BoxSeparati
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.CalibratedStopping
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.CellPrecision
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.CellSearch
+public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.CostGeometry
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.CutPoincare
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.CutStopping
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.DirectedTest
