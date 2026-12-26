@@ -1,0 +1,83 @@
+name: MLSI adaptive width replay
+on:
+  push:
+    branches: ['research/mlsi-adaptive-width']
+permissions:
+  contents: read
+jobs:
+  kernel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install Lean
+        run: |
+          test "$(git rev-parse HEAD)" = "${{ github.sha }}"
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Build and replay
+        run: |
+          set -euo pipefail
+          lake exe cache get
+          if grep -nE '\b(sorry|admit|native_decide)\b|^[[:space:]]*axiom ' PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/ResetSpectrum.lean PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/ResetQutrit.lean PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/ResetWidth.lean PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/ResetDecision.lean PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/ResetThreshold.lean; then exit 1; fi
+          lake build PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ResetSpectrum PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ResetQutrit PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ResetWidth PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ResetDecision PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ResetThreshold
+          lake env lean -DwarningAsError=true PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/ResetSpectrum.lean
+          lake env lean -DwarningAsError=true PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/ResetQutrit.lean
+          lake env lean -DwarningAsError=true PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/ResetWidth.lean
+          lake env lean -DwarningAsError=true PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/ResetDecision.lean
+          lake env lean -DwarningAsError=true PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/ResetThreshold.lean
+          cat > /tmp/Regression.lean <<'LEAN'
+          import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ResetThreshold
+          open QuantumRelaxation.UniformReset QuantumRelaxation.Grid
+          #eval acceptsTwo (Fin 2)
+          #eval acceptsTwo (Fin 3)
+          #eval passes (base (Fin 3)) (fun _ => base (Fin 3)) 2 (sample 0 1 2)
+          #eval passes (base (Fin 3)) (fun _ => base (Fin 3)) 2
+            ([(fun _ => (1,0),1)],fun i => if i = 0 then 3 else if i = 1 then 1 else 2)
+          #eval passes (base (Fin 4)) (fun _ => base (Fin 4)) 2 (sample 0 1 3)
+          #eval probability (witness (0 : Fin 127)) 0
+          LEAN
+          lake env lean /tmp/Regression.lean | tee regression.log
+          test "$(cat regression.log)" = "$(printf 'true\nfalse\nfalse\ntrue\nfalse\n64 / 127')"
+          cat > /tmp/Audit.lean <<'LEAN'
+          import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ResetSpectrum
+          import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ResetQutrit
+          import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ResetWidth
+          import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ResetDecision
+          import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ResetThreshold
+          #print axioms QuantumRelaxation.UniformReset.spectral
+          #print axioms QuantumRelaxation.UniformReset.diagonal_iff
+          #print axioms QuantumRelaxation.UniformReset.restrict_sum
+          #print axioms QuantumRelaxation.UniformReset.local_mass
+          #print axioms QuantumRelaxation.UniformReset.local_formula
+          #print axioms QuantumRelaxation.UniformReset.two_pass
+          #print axioms QuantumRelaxation.UniformReset.three_fail
+          #print axioms QuantumRelaxation.UniformReset.below_two
+          #print axioms QuantumRelaxation.UniformReset.bounded_ratio
+          #print axioms QuantumRelaxation.UniformReset.capped
+          #print axioms QuantumRelaxation.UniformReset.narrow_pass
+          #print axioms QuantumRelaxation.UniformReset.spike_norm
+          #print axioms QuantumRelaxation.UniformReset.spike_fails
+          #print axioms QuantumRelaxation.UniformReset.base_pos
+          #print axioms QuantumRelaxation.UniformReset.base_norm
+          #print axioms QuantumRelaxation.UniformReset.witness_spectrum
+          #print axioms QuantumRelaxation.UniformReset.check_iff
+          #print axioms QuantumRelaxation.UniformReset.adaptive_obstruction
+          #print axioms QuantumRelaxation.UniformReset.dimension_iff
+          #print axioms QuantumRelaxation.UniformReset.sample_spectrum
+          #print axioms QuantumRelaxation.UniformReset.reject_three
+          #print axioms QuantumRelaxation.UniformReset.levels_iff
+          LEAN
+          lake env lean /tmp/Audit.lean | tee audit.log
+          python3 - <<'PY'
+          import re
+          rows = re.findall(r"depends on axioms:\s*\[([^\]]*)\]", open("audit.log").read())
+          assert len(rows) == 22, rows
+          for row in rows:
+              assert set(map(str.strip, row.split(","))) <= {"propext", "Classical.choice", "Quot.sound"}
+          PY
+          for mod in PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ResetSpectrum PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ResetQutrit PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ResetWidth PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ResetDecision PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ResetThreshold; do
+            lake env leanchecker --verbose "$mod"
+          done

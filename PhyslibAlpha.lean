@@ -611,6 +611,11 @@ public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.QuantumEntr
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.QubitEntropy
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.RationalEntropy
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.RationalFrames
+public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ResetDecision
+public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ResetQutrit
+public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ResetSpectrum
+public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ResetThreshold
+public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ResetWidth
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.SharpEntropy
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.SplitEntropy
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.JointSpectral.Basic
