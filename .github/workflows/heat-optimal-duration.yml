@@ -1,0 +1,51 @@
+name: Optimal duration heat audit
+on:
+  pull_request:
+    paths:
+      - 'Physlib/Thermodynamics/HeatNetwork/OptimalDuration.lean'
+      - '.github/workflows/heat-optimal-duration.yml'
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha }}
+      - name: Exact head and pinned Lean
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "${{ github.event.pull_request.head.sha }}"
+          curl --retry 4 --retry-all-errors -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Build warning-fatal source
+        run: |
+          set -euo pipefail
+          if grep -nE '\b(sorry|admit|native_decide)\b|^[[:space:]]*axiom ' Physlib/Thermodynamics/HeatNetwork/OptimalDuration.lean; then exit 1; fi
+          lake exe cache get
+          lake build Physlib.Thermodynamics.HeatNetwork.OptimalDuration
+          lake env lean -DwarningAsError=true Physlib/Thermodynamics/HeatNetwork/OptimalDuration.lean
+      - name: Audit and replay
+        run: |
+          set -euo pipefail
+          cat > /tmp/Audit.lean <<'LEAN'
+          module
+          import Physlib.Thermodynamics.HeatNetwork.OptimalDuration
+          #print axioms Thermodynamics.HeatNetwork.activeDuration_le_of_exact
+          #print axioms Thermodynamics.HeatNetwork.spectralStep_duration
+          #print axioms Thermodynamics.HeatNetwork.optimal_schedule_duration
+          #print axioms Thermodynamics.HeatNetwork.OptimalConsensusExamples.triangle_duration_bound
+          #print axioms Thermodynamics.HeatNetwork.OptimalConsensusExamples.triangle_duration_attained
+          LEAN
+          lake env lean /tmp/Audit.lean | tee audit.log
+          python3 - <<'PYTHON'
+          import re
+          rows = re.findall(r"'([^']+)' (?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)", open('audit.log').read())
+          assert {n for n, _ in rows} == {"Thermodynamics.HeatNetwork.activeDuration_le_of_exact", "Thermodynamics.HeatNetwork.spectralStep_duration", "Thermodynamics.HeatNetwork.optimal_schedule_duration", "Thermodynamics.HeatNetwork.OptimalConsensusExamples.triangle_duration_bound", "Thermodynamics.HeatNetwork.OptimalConsensusExamples.triangle_duration_attained"}, rows
+          for n, deps in rows:
+              assert set(filter(None, map(str.strip, deps.split(',')))) <= {'propext','Classical.choice','Quot.sound'}, (n,deps)
+          print(f"{len(rows)} standard-only audits verified")
+          PYTHON
+          lake env leanchecker --verbose Physlib.Thermodynamics.HeatNetwork.OptimalDuration
