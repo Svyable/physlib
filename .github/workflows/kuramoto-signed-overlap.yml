@@ -1,0 +1,61 @@
+name: Kuramoto signed-overlap replay
+on:
+  push:
+    branches: ['research/kuramoto-signed-overlap']
+  pull_request:
+    paths:
+      - 'Physlib/ClassicalMechanics/Kuramoto/SignedOverlap*.lean'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  kernel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Exact head and toolchain
+        run: |
+          set -euxo pipefail
+          test "$(git rev-parse HEAD)" = "${{ github.event.pull_request.head.sha || github.sha }}"
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Build actual Physlib signed-overlap modules
+        run: |
+          set -euxo pipefail
+          lake exe cache get
+          lake build Physlib.ClassicalMechanics.Kuramoto.SignedOverlapRegression
+          for f in SignedOverlap SignedOverlapRegression; do
+            lake env lean -DwarningAsError=true "Physlib/ClassicalMechanics/Kuramoto/$f.lean"
+            if grep -nE '\b(sorry|admit|native_decide)\b|^[[:space:]]*axiom ' "Physlib/ClassicalMechanics/Kuramoto/$f.lean"; then exit 1; fi
+          done
+      - name: Audit and replay actual modules
+        run: |
+          set -euxo pipefail
+          cat > /tmp/KuramotoSignedOverlapAudit.lean <<'LEAN'
+          import Physlib.ClassicalMechanics.Kuramoto.SignedOverlapRegression
+          open ClassicalMechanics
+          #print axioms KuramotoNetwork.jointGram_apply
+          #print axioms KuramotoNetwork.walkIncidence_sq
+          #print axioms KuramotoNetwork.incidenceSquare_sum_eq_detourResistance
+          #print axioms KuramotoNetwork.jointGram_diag
+          #print axioms KuramotoNetwork.jointGram_zero_of_disjoint
+          #print axioms KuramotoNetwork.jointGram_eq_diagonal_of_disjoint
+          #print axioms KuramotoNetwork.signedEnergy_nonneg_iff_disjointTariffs
+          #print axioms KuramotoNetwork.backtrack_signed_cancellation
+          #print axioms KuramotoNetwork.offTree_signed_cancellation
+          LEAN
+          lake env lean -DwarningAsError=true /tmp/KuramotoSignedOverlapAudit.lean | tee audit.log
+          python3 - <<'PY'
+          import re
+          s=open("audit.log").read()
+          rows=re.findall(r"'([^']+)' (?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)",s)
+          assert len(rows)==9,rows
+          for n,a in rows:
+              assert set(filter(None,map(str.strip,a.split(",")))) <= {"propext","Classical.choice","Quot.sound"},(n,a)
+          PY
+          lake env leanchecker --verbose Physlib.ClassicalMechanics.Kuramoto.SignedOverlap
+          lake env leanchecker --verbose Physlib.ClassicalMechanics.Kuramoto.SignedOverlapRegression
