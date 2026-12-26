@@ -89,8 +89,8 @@ private lemma cyclic_test (a : ι) (A : H →L[ℂ] H) :
   all_goals
     first
     | intro b _ hb
-      simp [mul_apply_eq_comp, proj, inner_smul_right, orthonormal_iff_ite.mp ρ.basis.orthonormal, hb, Ne.symm hb]
-    | simp [mul_apply_eq_comp, proj, inner_smul_right, ρ.basis.orthonormal.1]
+      simp [mul_apply_eq_comp, proj, orthonormal_iff_ite.mp ρ.basis.orthonormal, hb, Ne.symm hb]
+    | simp [mul_apply_eq_comp, proj, ρ.basis.orthonormal.1]
 
 /-! ## B. Generator tests -/
 
