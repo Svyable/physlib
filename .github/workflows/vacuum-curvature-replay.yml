@@ -15,12 +15,12 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
-          ref: fff8b4f76956cda1357bee7e4914535f2e0dc111
+          ref: f6d520a82e719adccee2920d329d0026a68a8281
       - name: Confirm source and install Lean
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "fff8b4f76956cda1357bee7e4914535f2e0dc111"
-          if grep -nE '\b(sorry|admit|native_decide|axiom)\b' PhyslibAlpha/Relativity/General/Metrics/Linearized/TidalRealization.lean PhyslibAlpha/Relativity/General/Metrics/Linearized/VacuumCurvature.lean PhyslibAlpha/Relativity/General/Metrics/Linearized/VacuumPairs.lean PhyslibAlpha/Relativity/General/Metrics/Linearized/VacuumRecovery.lean PhyslibAlpha/Relativity/General/Metrics/Linearized/VacuumRealization.lean PhyslibAlpha/Relativity/General/Metrics/Linearized/VacuumSensing.lean; then exit 1; fi
+          test "$(git rev-parse HEAD)" = "f6d520a82e719adccee2920d329d0026a68a8281"
+          if grep -nE '\b(sorry|admit|native_decide|axiom)\b' PhyslibAlpha/Relativity/General/Metrics/Linearized/TidalRealization.lean PhyslibAlpha/Relativity/General/Metrics/Linearized/VacuumCurvature.lean PhyslibAlpha/Relativity/General/Metrics/Linearized/VacuumPairs.lean PhyslibAlpha/Relativity/General/Metrics/Linearized/VacuumRecovery.lean PhyslibAlpha/Relativity/General/Metrics/Linearized/VacuumRealization.lean PhyslibAlpha/Relativity/General/Metrics/Linearized/VacuumSensing.lean PhyslibAlpha/Relativity/General/Metrics/Linearized/VacuumAdaptive.lean; then exit 1; fi
           cat lean-toolchain
           curl --retry 5 --retry-all-errors -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
@@ -50,6 +50,9 @@ jobs:
           lake build PhyslibAlpha.Relativity.General.Metrics.Linearized.VacuumSensing
           lake env lean -DwarningAsError=true PhyslibAlpha/Relativity/General/Metrics/Linearized/VacuumSensing.lean
           lake env leanchecker --verbose PhyslibAlpha.Relativity.General.Metrics.Linearized.VacuumSensing
+          lake build PhyslibAlpha.Relativity.General.Metrics.Linearized.VacuumAdaptive
+          lake env lean -DwarningAsError=true PhyslibAlpha/Relativity/General/Metrics/Linearized/VacuumAdaptive.lean
+          lake env leanchecker --verbose PhyslibAlpha.Relativity.General.Metrics.Linearized.VacuumAdaptive
       - name: Audit public declarations
         run: |
           set -euo pipefail
@@ -60,6 +63,7 @@ jobs:
           import PhyslibAlpha.Relativity.General.Metrics.Linearized.VacuumRecovery
           import PhyslibAlpha.Relativity.General.Metrics.Linearized.VacuumRealization
           import PhyslibAlpha.Relativity.General.Metrics.Linearized.VacuumSensing
+          import PhyslibAlpha.Relativity.General.Metrics.Linearized.VacuumAdaptive
           #print axioms GeneralRelativity.Metrics.Linearized.tidalQuadratic_smooth
           #print axioms GeneralRelativity.Metrics.Linearized.tidalQuadratic_second
           #print axioms GeneralRelativity.Metrics.Linearized.exists_constant_vacuum_tides
@@ -86,12 +90,15 @@ jobs:
           #print axioms GeneralRelativity.Metrics.Linearized.vacuumDecode_error
           #print axioms GeneralRelativity.Metrics.Linearized.vacuumRead_decode
           #print axioms GeneralRelativity.Metrics.Linearized.exists_invisible_vacuum_curvature
+          #print axioms GeneralRelativity.Metrics.Linearized.vacuumRecord_unique
+          #print axioms GeneralRelativity.Metrics.Linearized.vacuumRecord_blind_component
+          #print axioms GeneralRelativity.Metrics.Linearized.vacuumRecord_unbounded_error
           LEAN
           lake env lean -DwarningAsError=true /tmp/TidalAudit.lean | tee audit.log
           python3 - <<'PY'
           import re
           rows=re.findall(r"'([^']+)' (?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)",open("audit.log").read())
-          assert len(rows)==26,rows
+          assert len(rows)==29,rows
           for n,a in rows:
               assert set(filter(None,map(str.strip,a.split(",")))) <= {"propext","Classical.choice","Quot.sound"},(n,a)
           PY
