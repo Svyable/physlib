@@ -22,7 +22,7 @@ jobs:
       - name: Compile with warnings as errors
         run: |
           set -euo pipefail
-          lake exe cache get Mathlib/Analysis/Calculus/MeanValue.lean Mathlib/Analysis/Calculus/Deriv/{Add,Comp,Mul,Prod}.lean Mathlib/Tactic/{LinearCombination,NormNum,Ring}.lean
+          lake exe cache get Mathlib.Analysis.Calculus.MeanValue Mathlib.Analysis.Calculus.Deriv.{Add,Comp,Mul,Prod} Mathlib.Tactic.{LinearCombination,NormNum,Ring}
           src=PhyslibAlpha/FluidDynamics/ShearAlfven.lean
           if grep -nE '\b(sorry|admit|native_decide|axiom)\b' "$src"; then exit 1; fi
           lake build PhyslibAlpha.FluidDynamics.ShearAlfven
