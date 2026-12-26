@@ -1,0 +1,65 @@
+name: Collisionless transport and sampled equilibria
+on:
+  push:
+    branches: ['verify/stellarator-streaming']
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          ref: 9912245e47f4a50569e156be9d0b429a3de6a3eb
+      - name: Verify source revision and install elan
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = 9912245e47f4a50569e156be9d0b429a3de6a3eb
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Compile with warnings as errors
+        run: |
+          set -euo pipefail
+          lake exe cache get Mathlib.MeasureTheory.Group.AddCircle Mathlib.MeasureTheory.Measure.Prod Mathlib.MeasureTheory.Integral.Lebesgue.Map Mathlib.Topology.Instances.Irrational Mathlib.Tactic.FieldSimp Mathlib.Tactic.FunProp Mathlib.Analysis.Normed.Group.AddCircle Mathlib.Topology.Instances.AddCircle.DenseSubgroup Mathlib.Algebra.Ring.Periodic Mathlib.Topology.DenseEmbedding Mathlib.Tactic.Abel Mathlib.Tactic.NormNum
+          src=PhyslibAlpha/Plasma/FreeStreaming.lean
+          if grep -nE '\b(sorry|admit|native_decide|axiom)\b' "$src"; then exit 1; fi
+          lake build PhyslibAlpha.Plasma.FreeStreaming
+          lake env lean -DwarningAsError=true "$src"
+      - name: Audit axioms and test resonant velocities
+        run: |
+          set -euo pipefail
+          cat > /tmp/StreamingTest.lean <<'EOF'
+          import PhyslibAlpha.Plasma.FreeStreaming
+          import Mathlib.Tactic.NormNum
+          open Plasma.FreeStreaming
+          #print axioms Plasma.FreeStreaming.measurePreserving_flow
+          #print axioms Plasma.FreeStreaming.particleNumber_eq
+          #print axioms Plasma.FreeStreaming.flow_eq_circuit
+          #print axioms Plasma.FreeStreaming.stationary_iff
+          noncomputable def cold (v : ℝ) (θ : UnitAddCircle) : ℝ := if v = 0 then ‖θ‖ else 0
+          example (t v : ℝ) (θ : UnitAddCircle) : cold v (flow t (v, θ)).2 = cold v θ := by
+            by_cases h : v = 0
+            · subst v
+              simp [flow]
+            · simp [cold, h]
+          example (θ : UnitAddCircle) (h : θ ≠ 0) : cold 0 θ ≠ cold 0 0 := by
+            simp [cold, h]
+          example (v : ℝ) (θ : UnitAddCircle) : flow 0 (v, θ) = (v, θ) := by
+            simp [flow]
+          EOF
+          lake env lean -DwarningAsError=true /tmp/StreamingTest.lean | tee /tmp/audit.log
+          python3 - <<'PY'
+          import re
+          rows = re.findall(r"'([^']+)' (?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)", open('/tmp/audit.log').read())
+          assert len(rows) == 4, rows
+          for name, ax in rows:
+              assert set(filter(None, map(str.strip, ax.split(',')))) <= {'propext','Quot.sound','Classical.choice'}, (name, ax)
+          PY
+      - name: Replay module independently
+        run: lake env leanchecker --verbose PhyslibAlpha.Plasma.FreeStreaming
+      - name: Alpha style and module documentation
+        run: |
+          ./scripts/lint/required/alpha/alphaPythonLinters.sh
+          lake exe module_doc_lint
