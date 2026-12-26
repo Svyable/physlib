@@ -52,11 +52,19 @@ deriving instance Fintype for Leg
 /-- Globally smooth real functions of the entries of a frame. -/
 abbrev smoothFunctions : AddSubgroup (Entries → ℝ) where
   carrier := {f | ContDiff ℝ ∞ f}
-  zero_mem' := contDiff_const
-  add_mem' := fun ha hb => ContDiff.add ha hb
+  zero_mem' := by
+    change ContDiff ℝ ∞ (fun _ : Entries => (0 : ℝ))
+    exact contDiff_const
+  add_mem' := by
+    intro f g hf hg
+    change ContDiff ℝ ∞ f at hf
+    change ContDiff ℝ ∞ g at hg
+    change ContDiff ℝ ∞ (fun x => f x + g x)
+    exact hf.add hg
   neg_mem' := by
     intro f hf
     change ContDiff ℝ ∞ f at hf
+    change ContDiff ℝ ∞ (fun x => -f x)
     exact hf.neg
 
 /-- The ambient functions can be restricted to the orthonormal frame bundle. -/
