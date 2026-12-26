@@ -13,11 +13,11 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
-          ref: 33263feef2839a36353798419b85b09534207d7b
+          ref: 426c100a9caa62dadf2b2a42be15ab0bb54cc486
       - name: Check research head and install the pinned toolchain
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "33263feef2839a36353798419b85b09534207d7b"
+          test "$(git rev-parse HEAD)" = "426c100a9caa62dadf2b2a42be15ab0bb54cc486"
           curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
           ./scripts/lint/required/lint-style.sh
@@ -28,7 +28,7 @@ jobs:
           lake exe cache get
           export LAKE_CACHE_DIR=.lake/cache
           LAKE_CONFIG="$PWD/lake-cache.toml" lake cache get --scope="physlib-master/$(tr '/:' '--' < lean-toolchain | tr -d '[:space:]')/physlib" || echo "Building from source"
-          lake build QuantumInfo.Measurements.SteeringResidual QuantumInfo.Measurements.SteeringRational QuantumInfo.Measurements.SteeringProjection QuantumInfo.Measurements.SteeringRounding QuantumInfo.Measurements.SteeringDensity QuantumInfo.Measurements.SteeringArithmetic QuantumInfo.Measurements.SteeringEndpoints
+          lake build QuantumInfo.Measurements.SteeringResidual QuantumInfo.Measurements.SteeringRational QuantumInfo.Measurements.SteeringProjection QuantumInfo.Measurements.SteeringRounding QuantumInfo.Measurements.SteeringDensity QuantumInfo.Measurements.SteeringArithmetic QuantumInfo.Measurements.SteeringEndpoints QuantumInfo.Measurements.SteeringDeterministic QuantumInfo.Measurements.SteeringPatternBound
       - name: Audit all new declarations and replay each module
         run: |
           set -euo pipefail
@@ -40,6 +40,8 @@ jobs:
           import QuantumInfo.Measurements.SteeringDensity
           import QuantumInfo.Measurements.SteeringArithmetic
           import QuantumInfo.Measurements.SteeringEndpoints
+          import QuantumInfo.Measurements.SteeringDeterministic
+          import QuantumInfo.Measurements.SteeringPatternBound
           #print axioms Steering.BlochList
           #print axioms Steering.Balanced
           #print axioms Steering.momentSum
@@ -106,6 +108,28 @@ jobs:
           #print axioms Steering.OptimalTrial
           #print axioms Steering.endpoint_model
           #print axioms Steering.optimal_endpoints
+          #print axioms Steering.BitSix
+          #print axioms Steering.routed
+          #print axioms Steering.bit_response
+          #print axioms Steering.agreement
+          #print axioms Steering.agreement_cost
+          #print axioms Steering.bit_pattern
+          #print axioms Steering.mixed_agreement
+          #print axioms Steering.bit_sum_bound
+          #print axioms Steering.routed_six
+          #print axioms Steering.bit_of_blocks
+          #print axioms Steering.bit_from_pairs
+          #print axioms Steering.bitVisibility
+          #print axioms Steering.bit_window
+          #print axioms Steering.pair_lengths
+          #print axioms Steering.deterministic_iff
+          #print axioms Steering.randomization_advantage
+          #print axioms Steering.scoreNum
+          #print axioms Steering.row_mean
+          #print axioms Steering.gain_mean
+          #print axioms Steering.HitsLists
+          #print axioms Steering.pattern_hits
+          #print axioms Steering.pattern_bound
 
           open Steering
 
@@ -117,6 +141,12 @@ jobs:
             rw [endpoint_eq pauliTriad hk]
             exact (finite_interval pauliTriad hk hn).1
 
+          example : AtCount pauliTriad (1 - 989642/1000000) 6 ∧
+              ¬ BitSix ((989642/1000000 : ℝ) • testA pauliTriad)
+                ((989642/1000000 : ℝ) • testB pauliTriad) ((989642/1000000 : ℝ) • testC pauliTriad) := by
+            apply randomization_advantage
+            exact ⟨by linarith [bit_window.2], le_rfl⟩
+
           example : AtCount pauliTriad (10358/1000000) 6 := (rational_minima pauliTriad).1
 
           LEAN
@@ -125,7 +155,7 @@ jobs:
           import re
           s=open("audit.log").read()
           rows=re.findall(r"'([^']+)' (?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)",s)
-          assert len(rows)==66,rows
+          assert len(rows)==88,rows
           for n,a in rows:
               assert set(filter(None,map(str.strip,a.split(",")))) <= {"propext","Classical.choice","Quot.sound"},(n,a)
           PYEND
@@ -136,7 +166,9 @@ jobs:
           lake env leanchecker --verbose QuantumInfo.Measurements.SteeringDensity
           lake env leanchecker --verbose QuantumInfo.Measurements.SteeringArithmetic
           lake env leanchecker --verbose QuantumInfo.Measurements.SteeringEndpoints
-          if grep -nE '\b(sorry|admit|native_decide|axiom)\b' QuantumInfo/Measurements/SteeringResidual.lean QuantumInfo/Measurements/SteeringRational.lean QuantumInfo/Measurements/SteeringProjection.lean QuantumInfo/Measurements/SteeringRounding.lean QuantumInfo/Measurements/SteeringDensity.lean QuantumInfo/Measurements/SteeringArithmetic.lean QuantumInfo/Measurements/SteeringEndpoints.lean; then exit 1; fi
+          lake env leanchecker --verbose QuantumInfo.Measurements.SteeringDeterministic
+          lake env leanchecker --verbose QuantumInfo.Measurements.SteeringPatternBound
+          if grep -nE '\b(sorry|admit|native_decide|axiom)\b' QuantumInfo/Measurements/SteeringResidual.lean QuantumInfo/Measurements/SteeringRational.lean QuantumInfo/Measurements/SteeringProjection.lean QuantumInfo/Measurements/SteeringRounding.lean QuantumInfo/Measurements/SteeringDensity.lean QuantumInfo/Measurements/SteeringArithmetic.lean QuantumInfo/Measurements/SteeringEndpoints.lean QuantumInfo/Measurements/SteeringDeterministic.lean QuantumInfo/Measurements/SteeringPatternBound.lean; then exit 1; fi
           lake env lean -DwarningAsError=true QuantumInfo/Measurements/SteeringResidual.lean
           lake env lean -DwarningAsError=true QuantumInfo/Measurements/SteeringRational.lean
           lake env lean -DwarningAsError=true QuantumInfo/Measurements/SteeringProjection.lean
@@ -144,3 +176,5 @@ jobs:
           lake env lean -DwarningAsError=true QuantumInfo/Measurements/SteeringDensity.lean
           lake env lean -DwarningAsError=true QuantumInfo/Measurements/SteeringArithmetic.lean
           lake env lean -DwarningAsError=true QuantumInfo/Measurements/SteeringEndpoints.lean
+          lake env lean -DwarningAsError=true QuantumInfo/Measurements/SteeringDeterministic.lean
+          lake env lean -DwarningAsError=true QuantumInfo/Measurements/SteeringPatternBound.lean
