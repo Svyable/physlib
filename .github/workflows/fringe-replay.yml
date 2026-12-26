@@ -1,7 +1,7 @@
 name: Fringe source and kernel replay
 on:
   push:
-    branches: ['research/imaging-frontier', 'research/noisy-aperture']
+    branches: ['research/imaging-frontier', 'research/noisy-aperture', 'research/array-matching']
 permissions:
   contents: read
 jobs:
@@ -26,7 +26,7 @@ jobs:
           mkdir -p "$dir"
           export LEAN_PATH="$PWD/.lake/build/lib/lean:$(lake env printenv LEAN_PATH)"
           failed=0
-          for module in FringeContrast BinaryResolution SpatialAliasing SparseHarmonics SourceCoherence NoisyAperture; do
+          for module in FringeContrast BinaryResolution SpatialAliasing SparseHarmonics SourceCoherence NoisyAperture ArrayMatching; do
             src=Physlib/Optics/$module.lean
             if grep -nE '\b(sorry|admit|native_decide)\b|^[[:space:]]*axiom ' "$src"; then exit 1; fi
             if lean -DwarningAsError=true -o "$dir/$module.olean" "$src"; then
