@@ -119,7 +119,6 @@ def density (x : Memory D) : MState (D ⊕ Unit) where
   nonneg := HermitianMat.zero_le_iff.mpr
     (attach_positive x.positive (sub_nonneg.mpr (alive x).2.2))
   tr := by
-    rw [HermitianMat.trace_eq_re_trace]
     change (trace (attachLoss x.live (1 - (trace x.live).re))).re = 1
     simp [attachLoss, trace_fromBlocks, trace_diagonal]
 
@@ -129,7 +128,7 @@ lemma extension_entropy (ρ : MState (D ⊕ Unit)) {X : Op D} (h : PosSemidef X)
     (hp : (trace X).re ≤ 1) (he : ρ.m = attachLoss X (1 - (trace X).re)) :
     Sᵥₙ ρ = flagged X h 1 := by
   rw [state_entropy, entropy_roots, he, ← entropy_roots (attach_positive h (sub_nonneg.mpr hp))]
-  exact attach_entropy _ _
+  exact attach_entropy h (sub_nonneg.mpr hp)
 
 variable (x : M → Memory D) (μ : ProbDistribution M)
 
@@ -138,10 +137,14 @@ lemma average_density :
       attachLoss (pool x (fun i ↦ (μ i : ℝ))) (1 - liveMass x (fun i ↦ (μ i : ℝ))) := by
   change (∑ i, (μ i : ℝ) • (density (x i)).M).mat = _
   rw [HermitianMat.mat_finset_sum]
+  simp only [HermitianMat.mat_smul]
+  change (∑ i, (μ i : ℝ) • attachLoss (x i).live (1 - (alive (x i) : ℝ))) = _
+  have hμ : ∑ i, ((μ i : ℝ) : ℂ) = 1 := by
+    rw [← Complex.ofReal_sum, μ.normalized, Complex.ofReal_one]
   apply Matrix.ext
   rintro (i | ⟨⟩) (j | ⟨⟩) <;>
-    simp [HermitianMat.mat_smul, density, attachLoss, pool, Matrix.sum_apply, liveMass,
-      Complex.real_smul, mul_sub, Finset.sum_sub_distrib, μ.normalized]
+    simp [attachLoss, pool, Matrix.sum_apply, liveMass,
+      Complex.real_smul, mul_sub, Finset.sum_sub_distrib, hμ]
 
 lemma chi_normalized :
     chi x (fun i ↦ (μ i : ℝ)) = quantumGap μ (fun i ↦ density (x i)) := by
