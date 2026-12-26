@@ -38,6 +38,7 @@ jobs:
           #print axioms Thermodynamics.HeatNetwork.physicalEigenvalue_nonneg
           #print axioms Thermodynamics.HeatNetwork.mem_activeSpectrum
           #print axioms Thermodynamics.HeatNetwork.activeSpectrum_pos
+          #print axioms Thermodynamics.HeatNetwork.reciprocal_required_of_exact
           #print axioms Thermodynamics.HeatNetwork.exact_consensus_at_iff
           #print axioms Thermodynamics.HeatNetwork.activeSpectrum_card_le_of_exact
           #print axioms Thermodynamics.HeatNetwork.spectralStep_nonneg
@@ -49,12 +50,21 @@ jobs:
           #print axioms Thermodynamics.HeatNetwork.scheduledEuler_exact
           #print axioms Thermodynamics.HeatNetwork.spectrumAdmissible_of_exact
           #print axioms Thermodynamics.HeatNetwork.exists_optimal_admissible_schedule
+          #print axioms Thermodynamics.HeatNetwork.OptimalConsensusExamples.triangle_connected
+          #print axioms Thermodynamics.HeatNetwork.OptimalConsensusExamples.triangle_exit_le_five
+          #print axioms Thermodynamics.HeatNetwork.OptimalConsensusExamples.mode_eight_eigen
+          #print axioms Thermodynamics.HeatNetwork.OptimalConsensusExamples.mode_six_eigen
+          #print axioms Thermodynamics.HeatNetwork.OptimalConsensusExamples.mode_eight_pair
+          #print axioms Thermodynamics.HeatNetwork.OptimalConsensusExamples.mode_six_pair
+          #print axioms Thermodynamics.HeatNetwork.OptimalConsensusExamples.triangle_no_one_step
+          #print axioms Thermodynamics.HeatNetwork.OptimalConsensusExamples.triangle_step_margin
+          #print axioms Thermodynamics.HeatNetwork.OptimalConsensusExamples.triangle_two_steps
           LEAN
           lake env lean /tmp/Audit.lean | tee audit.log
           python3 - <<'PYTHON'
           import re
           rows = re.findall(r"'([^']+)' (?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)", open('audit.log').read())
-          assert {n for n, _ in rows} == {"Thermodynamics.HeatNetwork.physicalMode_pair_self", "Thermodynamics.HeatNetwork.physicalEigenvalue_eq_dissipation", "Thermodynamics.HeatNetwork.physicalEigenvalue_nonneg", "Thermodynamics.HeatNetwork.mem_activeSpectrum", "Thermodynamics.HeatNetwork.activeSpectrum_pos", "Thermodynamics.HeatNetwork.exact_consensus_at_iff", "Thermodynamics.HeatNetwork.activeSpectrum_card_le_of_exact", "Thermodynamics.HeatNetwork.spectralStep_nonneg", "Thermodynamics.HeatNetwork.spectralStep_zero", "Thermodynamics.HeatNetwork.spectralStep_summable", "Thermodynamics.HeatNetwork.spectralStep_hits", "Thermodynamics.HeatNetwork.scheduledEuler_update", "Thermodynamics.HeatNetwork.spectralStep_margin", "Thermodynamics.HeatNetwork.scheduledEuler_exact", "Thermodynamics.HeatNetwork.spectrumAdmissible_of_exact", "Thermodynamics.HeatNetwork.exists_optimal_admissible_schedule"}, rows
+          assert {n for n, _ in rows} == {"Thermodynamics.HeatNetwork.physicalMode_pair_self", "Thermodynamics.HeatNetwork.physicalEigenvalue_eq_dissipation", "Thermodynamics.HeatNetwork.physicalEigenvalue_nonneg", "Thermodynamics.HeatNetwork.mem_activeSpectrum", "Thermodynamics.HeatNetwork.activeSpectrum_pos", "Thermodynamics.HeatNetwork.reciprocal_required_of_exact", "Thermodynamics.HeatNetwork.exact_consensus_at_iff", "Thermodynamics.HeatNetwork.activeSpectrum_card_le_of_exact", "Thermodynamics.HeatNetwork.spectralStep_nonneg", "Thermodynamics.HeatNetwork.spectralStep_zero", "Thermodynamics.HeatNetwork.spectralStep_summable", "Thermodynamics.HeatNetwork.spectralStep_hits", "Thermodynamics.HeatNetwork.scheduledEuler_update", "Thermodynamics.HeatNetwork.spectralStep_margin", "Thermodynamics.HeatNetwork.scheduledEuler_exact", "Thermodynamics.HeatNetwork.spectrumAdmissible_of_exact", "Thermodynamics.HeatNetwork.exists_optimal_admissible_schedule", "Thermodynamics.HeatNetwork.OptimalConsensusExamples.triangle_connected", "Thermodynamics.HeatNetwork.OptimalConsensusExamples.triangle_exit_le_five", "Thermodynamics.HeatNetwork.OptimalConsensusExamples.mode_eight_eigen", "Thermodynamics.HeatNetwork.OptimalConsensusExamples.mode_six_eigen", "Thermodynamics.HeatNetwork.OptimalConsensusExamples.mode_eight_pair", "Thermodynamics.HeatNetwork.OptimalConsensusExamples.mode_six_pair", "Thermodynamics.HeatNetwork.OptimalConsensusExamples.triangle_no_one_step", "Thermodynamics.HeatNetwork.OptimalConsensusExamples.triangle_step_margin", "Thermodynamics.HeatNetwork.OptimalConsensusExamples.triangle_two_steps"}, rows
           for n, deps in rows:
               assert set(filter(None, map(str.strip, deps.split(',')))) <= {'propext','Classical.choice','Quot.sound'}, (n,deps)
           print(f"{len(rows)} standard-only audits verified")

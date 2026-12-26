@@ -34,6 +34,7 @@ result for the continuous equation.
 - A. Active spectrum
 - B. Exact finite-horizon criterion and lower bound
 - C. Optimal admissible schedule
+- D. A sharp two-step example
 
 ## iv. References
 
@@ -106,6 +107,23 @@ lemma activeSpectrum_pos (T : ι → ℝ) {lam : ℝ} (hl : lam ∈ N.activeSpec
 
 /-! ## B. Exact finite-horizon criterion and lower bound -/
 
+omit [DecidableEq ι] in
+/-- Exact consensus requires a reciprocal hit for any initially active nonzero
+physical eigenmode, independently of the chosen eigenbasis. -/
+lemma reciprocal_required_of_exact (v : ι → ℝ) (lam : ℝ) (hl : lam ≠ 0)
+    (hv : ∀ i, N.generator v i = lam * v i) (h : ℕ → ℝ)
+    (T : ℕ → ι → ℝ)
+    (ht : ∀ n i, T (n + 1) i = T n i + h n * (N.inflow (T n) i / N.capacity i))
+    (m : ℕ) (hcons : ∀ i, T m i = N.mean (T 0))
+    (ha : N.weightedPair v (T 0) ≠ 0) :
+    ∃ n < m, lam * h n = 1 := by
+  have hT : T m = fun _ => N.mean (T 0) := funext hcons
+  have hz : N.weightedPair v (T m) = 0 := by
+    rw [hT, N.weightedPair_constant, N.eigenmode_heat_zero v lam hl hv, mul_zero]
+  rw [N.mode_product v lam hv h T ht m] at hz
+  obtain ⟨n, hn, hp⟩ := Finset.prod_eq_zero_iff.mp ((mul_eq_zero.mp hz).resolve_right ha)
+  exact ⟨n, mem_range.mp hn, by linarith only [hp]⟩
+
 variable [Nonempty ι]
 
 /-- Exact consensus at step m is equivalent to hitting every initially active
@@ -121,17 +139,9 @@ lemma exact_consensus_at_iff (hconn : N.Connected)
   constructor
   · intro hcons lam hlam
     obtain ⟨k, hk, hk0, ha⟩ := (N.mem_activeSpectrum (T 0) lam).mp hlam
-    have hT : T m = R := funext hcons
-    have hz : N.weightedPair (N.physicalMode k) (T m) = 0 := by
-      rw [hT]
-      change N.weightedPair (N.physicalMode k) (fun _ => r) = 0
-      rw [N.weightedPair_constant, N.eigenmode_heat_zero _ _ hk0 (N.physicalMode_eigen k),
-        mul_zero]
-    rw [N.mode_product _ _ (N.physicalMode_eigen k) h T ht m] at hz
-    obtain ⟨n, hn, hp⟩ := Finset.prod_eq_zero_iff.mp ((mul_eq_zero.mp hz).resolve_right ha)
-    refine ⟨n, mem_range.mp hn, ?_⟩
-    rw [hk] at hp
-    linarith only [hp]
+    rw [← hk]
+    exact N.reciprocal_required_of_exact _ _ hk0 (N.physicalMode_eigen k)
+      h T ht m hcons ha
   · intro hkill i
     have hR : N.heat R = N.heat (T 0) := by
       have hz := N.heat_sub_mean_eq_zero (T 0)
@@ -191,7 +201,7 @@ lemma activeSpectrum_card_le_of_exact (hconn : N.Connected) (h : ℕ → ℝ)
   calc
     _ ≤ ((range m).image (fun n => (h n)⁻¹)).card := card_le_card hsub
     _ ≤ (range m).card := card_image_le
-    _ = m := card_range
+    _ = m := card_range m
 
 /-! ## C. Optimal admissible schedule -/
 
@@ -228,7 +238,7 @@ lemma spectralStep_hits (T : ι → ℝ) {lam : ℝ} (hl : lam ∈ N.activeSpect
   let k := (N.activeSpectrum T).equivFin x
   refine ⟨k.val, k.isLt, ?_⟩
   unfold spectralStep
-  rw [dif_pos k.isLt]
+  rw [dite_eq_left k.isLt]
   change lam * (↑((N.activeSpectrum T).equivFin.symm k) : ℝ)⁻¹ = 1
   dsimp [k]
   rw [Equiv.symm_apply_apply]
@@ -238,8 +248,8 @@ omit [DecidableEq ι] [Nonempty ι] in
 /-- The actual discrete temperature trajectory for a specified schedule. -/
 def scheduledEuler (h : ℕ → ℝ) (T : ι → ℝ) : ℕ → ι → ℝ
   | 0 => T
-  | n + 1 => fun i => N.scheduledEuler h T n i +
-      h n * (N.inflow (N.scheduledEuler h T n) i / N.capacity i)
+  | n + 1 => fun i => scheduledEuler h T n i +
+      h n * (N.inflow (scheduledEuler h T n) i / N.capacity i)
 
 omit [DecidableEq ι] [Nonempty ι] in
 lemma scheduledEuler_update (h : ℕ → ℝ) (T : ι → ℝ) (n : ℕ) (i : ι) :
@@ -305,5 +315,106 @@ lemma exists_optimal_admissible_schedule (hconn : N.Connected) (T : ι → ℝ)
       (N.scheduledEuler_update h T) (N.activeSpectrum T).card he
 
 end
+
+/-! ## D. A sharp two-step example -/
+
+namespace OptimalConsensusExamples
+
+noncomputable section
+
+/-- Unit capacities on a triangle with conductance 2 on edges incident
+to body 1, and conductance 3 on the remaining edge. -/
+def triangle : HeatNetwork (Fin 3) where
+  capacity := fun _ => 1
+  conductance := fun i j => if i = j then 0 else if i = 1 ∨ j = 1 then 2 else 3
+  capacity_pos := fun _ => zero_lt_one
+  conductance_nonneg := fun i j => by
+    by_cases h : i = j
+    · simp [h]
+    · by_cases h' : i = 1 ∨ j = 1 <;> simp [h, h']
+  conductance_symm := fun i j => by
+    by_cases h : i = j
+    · subst j
+      rfl
+    · simp [h, Ne.symm h, or_comm]
+
+lemma triangle_connected : triangle.Connected := by
+  intro i j
+  by_cases h : i = j
+  · subst j
+    exact .refl
+  · apply Relation.ReflTransGen.single
+    simp only [triangle, h, ite_false]
+    split <;> norm_num
+
+lemma triangle_exit_le_five (i : Fin 3) : triangle.exitRate i ≤ 5 := by
+  fin_cases i <;> norm_num [exitRate, eulerRate, triangle, Fin.sum_univ_succ]
+
+/-- Two different physical modes, with eigenvalues eight and six. -/
+def modeEight (i : Fin 3) : ℝ := if i = 0 then 1 else if i = 2 then -1 else 0
+
+def modeSix (i : Fin 3) : ℝ := if i = 1 then -2 else 1
+
+lemma mode_eight_eigen (i : Fin 3) :
+    triangle.generator modeEight i = 8 * modeEight i := by
+  fin_cases i <;> norm_num [generator, inflow, triangle, modeEight, Fin.sum_univ_succ]
+
+lemma mode_six_eigen (i : Fin 3) :
+    triangle.generator modeSix i = 6 * modeSix i := by
+  fin_cases i <;> norm_num [generator, inflow, triangle, modeSix, Fin.sum_univ_succ]
+
+lemma mode_eight_pair (T : Fin 3 → ℝ) :
+    triangle.weightedPair modeEight T = T 0 - T 2 := by
+  norm_num [weightedPair, triangle, modeEight, Fin.sum_univ_succ]
+  ring
+
+lemma mode_six_pair (T : Fin 3 → ℝ) :
+    triangle.weightedPair modeSix T = T 0 - 2 * T 1 + T 2 := by
+  norm_num [weightedPair, triangle, modeSix, Fin.sum_univ_succ]
+  ring
+
+/-- For an initial profile with both modes present, no single step can attain
+consensus, even without the diagonal cap. -/
+lemma triangle_no_one_step (T : Fin 3 → ℝ)
+    (ha : T 0 ≠ T 2) (hb : T 0 - 2 * T 1 + T 2 ≠ 0) (h : ℕ → ℝ) :
+    ¬ ∀ i, triangle.scheduledEuler h T 1 i = triangle.mean T := by
+  intro he
+  have h8 : triangle.weightedPair modeEight T ≠ 0 := by
+    rw [mode_eight_pair]
+    exact sub_ne_zero.mpr ha
+  have h6 : triangle.weightedPair modeSix T ≠ 0 := by rwa [mode_six_pair]
+  obtain ⟨n, hn, h₁⟩ := triangle.reciprocal_required_of_exact modeEight 8
+    (by norm_num) mode_eight_eigen h (triangle.scheduledEuler h T)
+    (triangle.scheduledEuler_update h T) 1 he h8
+  obtain ⟨m, hm, h₂⟩ := triangle.reciprocal_required_of_exact modeSix 6
+    (by norm_num) mode_six_eigen h (triangle.scheduledEuler h T)
+    (triangle.scheduledEuler_update h T) 1 he h6
+  have en : n = 0 := by omega
+  have em : m = 0 := by omega
+  rw [en] at h₁
+  rw [em] at h₂
+  linarith only [h₁, h₂]
+
+/-- Reciprocal steps, followed by zero increments. -/
+def triangleStep (n : ℕ) : ℝ := if n = 0 then 1 / 6 else if n = 1 then 1 / 8 else 0
+
+lemma triangle_step_margin (n : ℕ) (i : Fin 3) :
+    triangleStep n * triangle.exitRate i ≤ 1 - (1 / 6 : ℝ) := by
+  have h := triangle_exit_le_five i
+  unfold triangleStep
+  split
+  · linarith
+  · split <;> linarith
+
+/-- Two admissible steps attain exact consensus for every initial profile. -/
+lemma triangle_two_steps (T : Fin 3 → ℝ) (i : Fin 3) :
+    triangle.scheduledEuler triangleStep T 2 i = triangle.mean T := by
+  fin_cases i <;>
+    norm_num [scheduledEuler, triangleStep, inflow, triangle, mean, heat,
+      Fin.sum_univ_succ] <;> ring
+
+end
+
+end OptimalConsensusExamples
 
 end Thermodynamics.HeatNetwork
