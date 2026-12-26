@@ -30,23 +30,24 @@ jobs:
       - name: Build detector modules
         run: |
           set -euo pipefail
-          lake build Physlib.Electromagnetism.ThreeDimension.Observation 2>&1 | tee build.log
+          lake build Physlib.Electromagnetism.ThreeDimension.ObservationArray 2>&1 | tee build.log
           ! grep 'declaration uses.*sorry' build.log
       - name: Audit dependencies
         run: |
           set -euo pipefail
-          echo 'import Physlib.Electromagnetism.ThreeDimension.Observation' > /tmp/Detector.lean
-          for n in polarized_vacuum delayed_vacuum_wave magnetic_change_sum invisible_iff_directional_sum invisible_iff_mode_sums invisible_small invisible_four least_invisible_count; do
+          echo 'import Physlib.Electromagnetism.ThreeDimension.ObservationArray' > /tmp/Detector.lean
+          for n in polarized_vacuum delayed_vacuum_wave magnetic_change_sum invisible_iff_directional_sum invisible_iff_mode_sums invisible_small invisible_four least_invisible_count four_le_invisible; do
             echo "#print axioms Electromagnetism.ThreeDimension.$n" >> /tmp/Detector.lean
           done
           lake env lean /tmp/Detector.lean | tee audit.log
           python3 - <<'PY'
           import re
           rows = re.findall(r"depends on axioms:\s*\[([^\]]*)\]", open("audit.log").read())
-          assert len(rows) == 8, rows
+          assert len(rows) == 9, rows
           for row in rows:
               assert set(map(str.strip, row.split(","))) <= {"propext", "Classical.choice", "Quot.sound"}, row
           PY
       - name: Independent kernel replay
         run: |
           lake env leanchecker --verbose Physlib.Electromagnetism.ThreeDimension.Observation
+          lake env leanchecker --verbose Physlib.Electromagnetism.ThreeDimension.ObservationArray
