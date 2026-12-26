@@ -84,7 +84,8 @@ lemma read_error (Λ : S → POVM Y (D ⊕ Unit)) (s : S) (w : M → ℝ)
       (fun t v hv ↦ by
         simp only [mul_one, mul_neg, ← sub_eq_add_neg]
         exact sub_nonneg.mpr (measured_bounds _ _ _ hv).2) s w hw hk
-    simp only [paid_linear, mul_one, mul_neg, ← sub_eq_add_neg] at hm
+    rw [paid_linear P g f, paid_linear P g f] at hm
+    simp only [mul_one, mul_neg, ← sub_eq_add_neg] at hm
     simpa only [partialInfo, prefixRead, add_sub_add_left_eq_sub] using hm
 
 /-! ## B. Optimization and limit -/
