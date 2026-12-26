@@ -6,6 +6,7 @@ Authors: Sven Hardy Benson
 module
 
 public import PhyslibAlpha.Relativity.General.Bondi.SkyCounterexample
+public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 
 /-!
