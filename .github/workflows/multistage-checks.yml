@@ -35,7 +35,7 @@ jobs:
           python3 scripts/lint/required/alpha/noAlphaImports.py
           scripts/lint/required/alpha/alphaPythonLinters.sh
           git diff --exit-code
-          for mod in Multistage RecoveryLoss CollectorOutput PlantBalance SpaceCharge IgnitionThreshold OperatingStability; do
+          for mod in Multistage RecoveryLoss CollectorOutput PlantBalance SpaceCharge IgnitionThreshold OperatingStability SustainedConversion; do
             src="$dir/$mod.lean"
             if grep -nE '\b(sorry|admit|axiom|native_decide)\b' "$src"; then exit 1; fi
             lake build "$ns.$mod"
@@ -48,7 +48,7 @@ jobs:
           python3 - <<'PY'
           import re
           rows = re.findall(r"'([^']+)' depends on axioms:\s*\[([^\]]*)\]", open("/tmp/axioms.log").read())
-          assert len({name for name, _ in rows}) == 63, rows
+          assert len({name for name, _ in rows}) == 68, rows
           for name, axioms in rows:
               assert set(map(str.strip, axioms.split(','))) <= {'propext', 'Classical.choice', 'Quot.sound'}, name
           print('Audited',len(rows),'declarations.')
@@ -205,5 +205,59 @@ jobs:
             apply below_ignition <;> norm_num [ignition]
           example : ∃ n : ℕ, (heaterStep (1 / 2) (3 / 2) 4 5)^[n] 1000 = 0 := by
             apply overload_shutdown <;> norm_num
+          LEAN
+          lake env lean -DwarningAsError=true /tmp/Check.lean
+          cat >/tmp/Check.lean <<'LEAN'
+          import PhyslibAlpha.ClassicalMechanics.ChargedParticle.SustainedConversion
+          import Mathlib.Tactic.NormNum
+          import Mathlib.Tactic.Linarith
+          open ClassicalMechanics.DirectConverter
+          noncomputable def demoPlant : Plant := ⟨0, 1, 1, 1 / 8, 3 / 8⟩
+          noncomputable def voltage (_ : Unit) : ℝ := 4
+          noncomputable def amps (_ : Unit) : ℝ := 1
+          lemma demo_capacity : capacity voltage amps 1 = 4 := by
+            have hc := (zero_loss_iff voltage amps 1 (by intro i; norm_num [voltage])
+              (by intro i; norm_num [amps])).mpr (by norm_num [activeLevels, amps, voltage])
+            simpa [voltage, amps] using (sub_eq_zero.mp hc).symm
+          example : StableRun (heaterCycle voltage amps demoPlant 1 {3} 4 1) 6 := by
+            rw [heaterCycle_eq, strictPower_singleton _ _ (by norm_num)]
+            norm_num [demoPlant, sourceGain, margin, power, saturationDrive, demand, voltage, amps]
+            rw [stable_step_iff (by norm_num) (by norm_num) (by norm_num) (by norm_num)]
+            norm_num [operating]
+          example : ¬ StableRun (heaterStep (1 / 2) (3 / 2) 4 4) 4 := by
+            rw [stable_step_iff (by norm_num) (by norm_num) (by norm_num) (by norm_num)]
+            norm_num
+          example (E : ℝ) (he : 0 ≤ E) :
+              (∃ s : Finset ℝ, s.card ≤ 1 ∧
+                ∃ x, StableRun (heaterCycle voltage amps demoPlant 1 s (planarLimit (1 / 2) 4 1) E) x) ↔
+                  E < 4 := by
+            have h : Real.sqrt 4 = 2 := by
+              rw [show (4 : ℝ) = 2 ^ 2 by norm_num]
+              exact Real.sqrt_sq (by norm_num)
+            rw [planar_supply_iff voltage amps demoPlant 1 (by norm_num) (by norm_num)
+              (by norm_num) (by intro i; norm_num [amps]) (by norm_num [amps]) rfl
+              (by norm_num [margin, demoPlant]) (by norm_num [sourceGain, demoPlant, voltage, amps])
+              (by norm_num [sourceGain, demoPlant, voltage, amps])
+              (by norm_num [demoPlant]; linarith), demo_capacity]
+            norm_num [demoPlant, sourceGain, voltage, amps, margin, h]
+            constructor <;> intro h' <;> linarith
+          example : ¬ ∃ s : Finset ℝ, s.card ≤ 1 ∧
+              ∃ x, StableRun (heaterCycle voltage amps demoPlant 1 s (planarLimit (1 / 2) 4 2) 0) x := by
+            have h : Real.sqrt 4 = 2 := by
+              rw [show (4 : ℝ) = 2 ^ 2 by norm_num]
+              exact Real.sqrt_sq (by norm_num)
+            rw [planar_supply_iff voltage amps demoPlant 1 (by norm_num) (by norm_num)
+              (by norm_num) (by intro i; norm_num [amps]) (by norm_num [amps]) rfl
+              (by norm_num [margin, demoPlant]) (by norm_num [sourceGain, demoPlant, voltage, amps])
+              (by norm_num [sourceGain, demoPlant, voltage, amps]) (by norm_num [demoPlant]), demo_capacity]
+            norm_num [demoPlant, sourceGain, voltage, amps, margin, h]
+          example : ¬ ∃ s : Finset ℝ, s.card ≤ 1 ∧ ∃ x,
+              StableRun (heaterCycle voltage amps {demoPlant with recirculation := 3 / 4} 1 s 4 0) x := by
+            rw [stable_design_iff voltage amps _ 1 (by intro i; norm_num [amps])
+              (by norm_num [amps]) (by norm_num) (by norm_num [margin, demoPlant])
+              (by norm_num [sourceGain, demoPlant, voltage, amps])
+              (by norm_num [sourceGain, demoPlant, voltage, amps]) (by norm_num [demand, demoPlant]),
+              demo_capacity]
+            norm_num [demoPlant, sourceGain, voltage, amps, margin, demand]
           LEAN
           lake env lean -DwarningAsError=true /tmp/Check.lean
