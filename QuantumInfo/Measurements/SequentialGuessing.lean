@@ -166,7 +166,8 @@ lemma crossing_mul_le (trial : List Outcome → GuessTrial X d) {u v T : ℝ}
       (mul_le_mul_of_nonneg_left (ih (miss :: h)) hf))
       (mul_le_mul_of_nonneg_left (ih (discard :: h)) hd))
     refine le_trans ?_ (mul_le_of_le_one_left (pos h) (hm h))
-    simp [score, List.count_cons, pow_succ]
+    apply le_of_eq
+    simp [score, pow_succ]
     ring
 
 /-- A preselected score crosses the threshold with probability at most `1 / T`

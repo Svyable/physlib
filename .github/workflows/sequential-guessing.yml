@@ -44,9 +44,9 @@ jobs:
           #print axioms GuessTrial.crossing_mul_le
           #print axioms GuessTrial.crossing_le
           open GuessTrial
-          
+
           variable {d : Type} [Fintype d] [DecidableEq d]
-          
+
           lemma four_target_monitor (trial : List Outcome → GuessTrial (Fin 4) d)
               (hp : ∀ h x, ((trial h).prior x : ℝ) = 1 / 4)
               (hd : ∀ h x, x ≠ 0 → TrDistance ((trial h).state x) ((trial h).state 0) ≤ 1 / 21)
@@ -60,16 +60,16 @@ jobs:
                 norm_num
             exact crossing_le trial model (by norm_num) (by norm_num) (by norm_num)
               (by norm_num) (by norm_num) (by norm_num) n
-          
+
           lemma forty_retained (h : List Outcome) (hh : h.count .hit = 20) (hf : h.count .miss = 20) :
               20 ≤ score (3/2) (7/9) h := by
             rw [score, hh, hf]
             norm_num
-          
+
           lemma nineteen_pairs :
               (3 / 2 : ℝ) ^ 19 * (7 / 9 : ℝ) ^ 19 < 20 := by
             norm_num
-          
+
           lemma too_many_discards :
               1 < (1 / 4 : ℝ) * (3 / 2) + (1 / 4) * (7 / 9) + 1 / 2 := by
             norm_num
