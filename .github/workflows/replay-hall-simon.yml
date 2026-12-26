@@ -1,7 +1,7 @@
 name: Plasma kernel replay
 on:
-  push:
-    branches: ['verification/hall-and-simon-replay']
+  pull_request:
+    branches: ['research/simon-wall-balance']
 permissions:
   contents: read
 jobs:
