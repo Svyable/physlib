@@ -12,11 +12,11 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
-          ref: d9c589411410ad5c950acdae2a87e96cc8b9dd48
+          ref: 8bcad3bfe8fb3917c5e2cf332df5dcb0f3994e2d
       - name: Verify source revision and install elan
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = d9c589411410ad5c950acdae2a87e96cc8b9dd48
+          test "$(git rev-parse HEAD)" = 8bcad3bfe8fb3917c5e2cf332df5dcb0f3994e2d
           curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
       - name: Compile with warnings as errors
@@ -37,6 +37,9 @@ jobs:
           #print axioms Plasma.Gyro.frozen_deriv
           #print axioms Plasma.Gyro.frozen_add
           #print axioms Plasma.Gyro.circle_second
+          #print axioms Plasma.Gyro.frozen_rate
+          #print axioms Plasma.Gyro.circle_necessary
+          #print axioms Plasma.Gyro.circle_iff
           open Plasma.Gyro Real Matrix
           example (d w : Vec) : frozen d w (2 * π) = w := by simp [frozen]
           example (d : Vec) (t : ℝ) : frozen d d t = d := by simp [frozen, cross_self]
@@ -45,7 +48,7 @@ jobs:
           python3 - <<'PY'
           import re
           rows = re.findall(r"'([^']+)' (?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)", open('/tmp/audit.log').read())
-          assert len(rows) == 4, rows
+          assert len(rows) == 7, rows
           for name, ax in rows:
               assert set(filter(None, map(str.strip, ax.split(',')))) <= {'propext','Quot.sound','Classical.choice'}, (name, ax)
           PY
