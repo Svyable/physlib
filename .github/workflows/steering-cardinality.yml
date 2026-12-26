@@ -13,11 +13,11 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
-          ref: 14fbf616494a9d6500517507fa57264c63f8806f
+          ref: 744531fe3a17946ee6dad1050e335c8276d2190b
       - name: Check research head and install the pinned toolchain
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "14fbf616494a9d6500517507fa57264c63f8806f"
+          test "$(git rev-parse HEAD)" = "744531fe3a17946ee6dad1050e335c8276d2190b"
           curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
           ./scripts/lint/required/lint-style.sh
@@ -28,7 +28,7 @@ jobs:
           lake exe cache get
           export LAKE_CACHE_DIR=.lake/cache
           LAKE_CONFIG="$PWD/lake-cache.toml" lake cache get --scope="physlib-master/$(tr '/:' '--' < lean-toolchain | tr -d '[:space:]')/physlib" || echo "Building from source"
-          lake build QuantumInfo.Measurements.SteeringZonotope QuantumInfo.Measurements.SteeringCardinality QuantumInfo.Measurements.SteeringCorners
+          lake build QuantumInfo.Measurements.SteeringZonotope QuantumInfo.Measurements.SteeringCardinality QuantumInfo.Measurements.SteeringCorners QuantumInfo.Measurements.SteeringRigidity QuantumInfo.Measurements.SteeringMinimum
       - name: Audit all new declarations and replay each module
         run: |
           set -euo pipefail
@@ -36,6 +36,8 @@ jobs:
           import QuantumInfo.Measurements.SteeringZonotope
           import QuantumInfo.Measurements.SteeringCardinality
           import QuantumInfo.Measurements.SteeringCorners
+          import QuantumInfo.Measurements.SteeringRigidity
+          import QuantumInfo.Measurements.SteeringMinimum
           #print axioms Steering.Covered
           #print axioms Steering.covered_iff
           #print axioms Steering.generatorBlock
@@ -72,6 +74,31 @@ jobs:
           #print axioms Steering.spin_square
           #print axioms Steering.skew_bound
           #print axioms Steering.corner_bound
+          #print axioms Steering.FullDirection
+          #print axioms Steering.unit_bias
+          #print axioms Steering.sharp_dot
+          #print axioms Steering.saturated_signs
+          #print axioms Steering.report_mean
+          #print axioms Steering.paired_report
+          #print axioms Steering.probe_axis
+          #print axioms Steering.probe_cross
+          #print axioms Steering.axisVector
+          #print axioms Steering.axis_trace
+          #print axioms Steering.axis_corr
+          #print axioms Steering.face_moments
+          #print axioms Steering.sum_support
+          #print axioms Steering.weight_total
+          #print axioms Steering.faceEnsemble
+          #print axioms Steering.face_response
+          #print axioms Steering.face_realized
+          #print axioms Steering.face_minimum
+          #print axioms Steering.face_feasible
+          #print axioms Steering.pairCount
+          #print axioms Steering.count_formula
+          #print axioms Steering.pair_eq_one
+          #print axioms Steering.count_four
+          #print axioms Steering.face_four_iff
+          #print axioms Steering.seven_labels
 
           open Steering
 
@@ -83,20 +110,93 @@ jobs:
           example (A B C : HermitianMat Qubit ℂ) (h : FitsCenter A B C) : FitsLabels A B C 8 :=
             eight_of_center h
 
+          example : FullDirection (2/3) (2/3) (1/3) := by
+            constructor <;> norm_num
+
+          example (d : ℝ) (h : 0 < d) (hu : d < 1 / 3) :
+              IsLeast (labelSizes (axisVector pauliTriad (2/3) (2/3 * -d) (1/3 * -d))
+                (axisVector pauliTriad (2/3 * -d) (2/3) (1/3 * -d))
+                (axisVector pauliTriad (2/3 * -d) (2/3 * -d) (1/3))) 7 :=
+            seven_labels pauliTriad (by constructor <;> norm_num : FullDirection (2/3) (2/3) (1/3)) h hu
+
+          example : IsLeast (labelSizes (axisVector pauliTriad (2/3) (2/3 * (0)) (1/3 * (0)))
+              (axisVector pauliTriad (2/3 * (0)) (2/3) (1/3 * (0)))
+              (axisVector pauliTriad (2/3 * (0)) (2/3 * (0)) (1/3))) 4 := by
+            have hc : cornerCount (0) (0) (0) = 4 := by
+              rw [count_formula]
+              norm_num [pairCount, skewLimit, min_def]
+            rw [← hc]
+            apply face_minimum pauliTriad (by constructor <;> norm_num)
+            norm_num [skewLimit, min_def]
+
+          example : IsLeast (labelSizes (axisVector pauliTriad (2/3) (2/3 * (1/4)) (1/3 * (1/4)))
+              (axisVector pauliTriad (2/3 * (1/4)) (2/3) (1/3 * (1/4)))
+              (axisVector pauliTriad (2/3 * (1/4)) (2/3 * (1/4)) (1/3))) 5 := by
+            have hc : cornerCount (1/4) (1/4) (1/4) = 5 := by
+              rw [count_formula]
+              norm_num [pairCount, skewLimit, min_def]
+            rw [← hc]
+            apply face_minimum pauliTriad (by constructor <;> norm_num)
+            norm_num [skewLimit, min_def]
+
+          example : IsLeast (labelSizes (axisVector pauliTriad (2/3) (2/3 * (1/2)) (1/3 * (0)))
+              (axisVector pauliTriad (2/3 * (1/2)) (2/3) (1/3 * (0)))
+              (axisVector pauliTriad (2/3 * (0)) (2/3 * (0)) (1/3))) 6 := by
+            have hc : cornerCount (1/2) (0) (0) = 6 := by
+              rw [count_formula]
+              norm_num [pairCount, skewLimit, min_def]
+            rw [← hc]
+            apply face_minimum pauliTriad (by constructor <;> norm_num)
+            norm_num [skewLimit, min_def]
+
+          example : IsLeast (labelSizes (axisVector pauliTriad (2/3) (2/3 * (-1/4)) (1/3 * (-1/4)))
+              (axisVector pauliTriad (2/3 * (-1/4)) (2/3) (1/3 * (-1/4)))
+              (axisVector pauliTriad (2/3 * (-1/4)) (2/3 * (-1/4)) (1/3))) 7 := by
+            have hc : cornerCount (-1/4) (-1/4) (-1/4) = 7 := by
+              rw [count_formula]
+              norm_num [pairCount, skewLimit, min_def]
+            rw [← hc]
+            apply face_minimum pauliTriad (by constructor <;> norm_num)
+            norm_num [skewLimit, min_def]
+
+          example : IsLeast (labelSizes (axisVector pauliTriad (2/3) (2/3 * (-1/3)) (1/3 * (-1/3)))
+              (axisVector pauliTriad (2/3 * (-1/3)) (2/3) (1/3 * (-1/3)))
+              (axisVector pauliTriad (2/3 * (-1/3)) (2/3 * (-1/3)) (1/3))) 6 := by
+            have hc : cornerCount (-1/3) (-1/3) (-1/3) = 6 := by
+              rw [count_formula]
+              norm_num [pairCount, skewLimit, min_def]
+            rw [← hc]
+            apply face_minimum pauliTriad (by constructor <;> norm_num)
+            norm_num [skewLimit, min_def]
+
+          example : IsLeast (labelSizes (axisVector pauliTriad (2/3) (2/3 * (1)) (1/3 * (1)))
+              (axisVector pauliTriad (2/3 * (1)) (2/3) (1/3 * (1)))
+              (axisVector pauliTriad (2/3 * (1)) (2/3 * (1)) (1/3))) 2 := by
+            have hc : cornerCount (1) (1) (1) = 2 := by
+              rw [count_formula]
+              norm_num [pairCount, skewLimit, min_def]
+            rw [← hc]
+            apply face_minimum pauliTriad (by constructor <;> norm_num)
+            norm_num [skewLimit, min_def]
+
           LEAN
           lake env lean -DwarningAsError=true /tmp/SteeringAudit.lean | tee audit.log
           python3 - <<'PYEND'
           import re
           s=open("audit.log").read()
           rows=re.findall(r"'([^']+)' (?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)",s)
-          assert len(rows)==36,rows
+          assert len(rows)==61,rows
           for n,a in rows:
               assert set(filter(None,map(str.strip,a.split(",")))) <= {"propext","Classical.choice","Quot.sound"},(n,a)
           PYEND
           lake env leanchecker --verbose QuantumInfo.Measurements.SteeringZonotope
           lake env leanchecker --verbose QuantumInfo.Measurements.SteeringCardinality
           lake env leanchecker --verbose QuantumInfo.Measurements.SteeringCorners
-          if grep -nE '\b(sorry|admit|native_decide|axiom)\b' QuantumInfo/Measurements/SteeringZonotope.lean QuantumInfo/Measurements/SteeringCardinality.lean QuantumInfo/Measurements/SteeringCorners.lean; then exit 1; fi
+          lake env leanchecker --verbose QuantumInfo.Measurements.SteeringRigidity
+          lake env leanchecker --verbose QuantumInfo.Measurements.SteeringMinimum
+          if grep -nE '\b(sorry|admit|native_decide|axiom)\b' QuantumInfo/Measurements/SteeringZonotope.lean QuantumInfo/Measurements/SteeringCardinality.lean QuantumInfo/Measurements/SteeringCorners.lean QuantumInfo/Measurements/SteeringRigidity.lean QuantumInfo/Measurements/SteeringMinimum.lean; then exit 1; fi
           lake env lean -DwarningAsError=true QuantumInfo/Measurements/SteeringZonotope.lean
           lake env lean -DwarningAsError=true QuantumInfo/Measurements/SteeringCardinality.lean
           lake env lean -DwarningAsError=true QuantumInfo/Measurements/SteeringCorners.lean
+          lake env lean -DwarningAsError=true QuantumInfo/Measurements/SteeringRigidity.lean
+          lake env lean -DwarningAsError=true QuantumInfo/Measurements/SteeringMinimum.lean
