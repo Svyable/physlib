@@ -21,6 +21,7 @@ jobs:
         run: |
           set -euo pipefail
           lake exe cache get
+          if grep -nE '\b(sorry|admit|native_decide)\b|^[[:space:]]*axiom ' Physlib/StatisticalMechanics/ReversibleFlow.lean; then exit 1; fi
           lake build Physlib.StatisticalMechanics.ReversibleFlow
           lake env lean -DwarningAsError=true Physlib/StatisticalMechanics/ReversibleFlow.lean
           cat > /tmp/Audit.lean <<'LEAN'
