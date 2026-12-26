@@ -478,6 +478,7 @@ private lemma group_zero (hn : Fintype.card ι ≤ 3) (s : ι → Direction) (v 
   by_contra hvj
   exact hj (hs i hi j (direction_of_small_sum hn s v hp hz i j hvi hvj))
 
+omit [Fintype ι] in
 private lemma shifted_sum_deriv (p : ι → ℝ → V) (hp : ∀ i, Differentiable ℝ (p i))
     (q : ι → ℝ) (S : Finset ι) (u : ℝ) :
     HasDerivAt (fun z => ∑ i ∈ S, p i (q i + z))
