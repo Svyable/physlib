@@ -7,6 +7,7 @@ module
 
 public import PhyslibAlpha.Plasma.NonuniformCentre
 public import Mathlib.LinearAlgebra.CrossProduct
+import Mathlib.Analysis.Calculus.Deriv.Comp
 import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.Analysis.Calculus.FDeriv.Mul
@@ -145,15 +146,17 @@ lemma parallel_turn {z : Vec} (hb : DifferentiableAt ℝ b z)
   unfold along bend curvature weight
   change _ ⨯₃ fderiv ℝ (k • b) z _ = _
   rw [hd]
-  simp only [ContinuousLinearMap.add_apply, ContinuousLinearMap.smul_apply,
-    ContinuousLinearMap.smulRight_apply, map_smul, LinearMap.smul_apply, map_add,
-    cross_self, smul_zero, add_zero, smul_smul]
+  let w := (u ⬝ᵥ b z) • b z
+  change w ⨯₃ (k z • fderiv ℝ b z w + fderiv ℝ k z w • b z) = _
+  unfold w
+  simp only [map_smul, LinearMap.smul_apply, map_add, cross_self, smul_zero, add_zero,
+    smul_smul]
   congr 1
   ring
 
 private lemma cancel {d : Vec} {c : ℝ} (hd : d ⬝ᵥ d = 1) (hc : c ≠ 0) (u : Vec) :
     u + (c⁻¹ • (u ⨯₃ d)) ⨯₃ (c • d) = along d u := by
-  rw [map_smul, LinearMap.smul_apply, map_smul, inv_smul_smul₀ hc,
+  rw [map_smul, map_smul, LinearMap.smul_apply, smul_inv_smul₀ hc,
     cross_cross_eq_smul_sub_smul, hd, one_smul, along]
   abel
 
@@ -164,7 +167,7 @@ lemma Motion.centre_deriv (h : Motion b k x v) (t : ℝ) :
   have hw : DifferentiableAt ℝ (weight b k) (x t) := (h.freq t).smul (h.dir t)
   have hd := hw.hasFDerivAt.comp_hasDerivAt t (h.position t)
   refine ((h.position t).add (cross_deriv (h.velocity t) hd)).congr_deriv ?_
-  change v t + ((_ ⨯₃ (k (x t) • b (x t))) +
+  change v t + (((k (x t))⁻¹ • (v t ⨯₃ b (x t))) ⨯₃ (k (x t) • b (x t)) +
     v t ⨯₃ fderiv ℝ (weight b k) (x t) (v t)) = _
   rw [← add_assoc, cancel (h.unit t) (h.nz t), transport,
     ← parallel_turn (h.dir t) (h.freq t)]
