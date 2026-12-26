@@ -73,4 +73,6 @@ def isolated : HeatNetwork Bool where
 lemma isolated_control : isolated.dissipation initial = 0 ∧ initial false ≠ initial true := by
   norm_num [isolated, dissipation, initial]
 
+end
+
 end Thermodynamics.HeatNetwork.Examples

@@ -7,6 +7,7 @@ module
 
 public import Physlib.Thermodynamics.Basic
 public import Mathlib.Analysis.Calculus.Deriv.Pow
+public import Mathlib.Analysis.Calculus.Deriv.Mul
 public import Mathlib.Analysis.Calculus.Deriv.Add
 public import Mathlib.Tactic.Ring
 
@@ -108,7 +109,7 @@ lemma hasDerivAt_heat {T : ℝ → ι → ℝ} {v : ι → ℝ} {t : ℝ}
     HasDerivAt (fun s ↦ N.heat (T s)) 0 t := by
   have hd := HasDerivAt.sum (fun i (_ : i ∈ Finset.univ) ↦ (h.1 i).const_mul (N.capacity i))
   simp only [h.2, N.sum_inflow_eq_zero] at hd
-  exact hd
+  simpa only [heat, Finset.sum_apply] using hd
 
 /-- Exact decay rate of the capacity-weighted squared temperature deviation. -/
 lemma hasDerivAt_deviation (r : ℝ) {T : ℝ → ι → ℝ} {v : ι → ℝ} {t : ℝ}
@@ -122,7 +123,7 @@ lemma hasDerivAt_deviation (r : ℝ) {T : ℝ → ι → ℝ} {v : ι → ℝ} {
     ring
   have hs := HasDerivAt.sum (fun i (_ : i ∈ Finset.univ) ↦ hd i)
   rw [N.sum_deviation_mul_inflow] at hs
-  exact hs
+  simpa only [deviation, Finset.sum_apply] using hs
 
 /-- Dissipation is nonnegative. -/
 lemma dissipation_nonneg (T : ι → ℝ) : 0 ≤ N.dissipation T := by
@@ -144,7 +145,8 @@ lemma dissipation_eq_zero_iff (T : ι → ℝ) :
     have hj := (Finset.sum_eq_zero_iff_of_nonneg
       (fun j _ ↦ hn i j)).mp hi j (Finset.mem_univ j)
     have hz := (mul_eq_zero.mp hj).resolve_left hij.ne'
-    exact sub_eq_zero.mp (pow_eq_zero hz)
+    rw [pow_two] at hz
+    exact sub_eq_zero.mp ((mul_eq_zero.mp hz).elim id id)
   · intro h
     have hzero (i j : ι) : N.conductance i j * (T i - T j) ^ 2 = 0 := by
       by_cases hij : 0 < N.conductance i j
@@ -161,6 +163,8 @@ lemma eq_of_dissipation_eq_zero {T : ι → ℝ} (h : N.dissipation T = 0)
   induction hpath with
   | refl => rfl
   | tail _ hlast ih => exact ih.trans ((N.dissipation_eq_zero_iff T).mp h _ _ hlast)
+
+end
 
 end HeatNetwork
 
