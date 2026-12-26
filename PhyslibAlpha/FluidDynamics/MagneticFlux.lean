@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Calculus.Deriv.MeanValue
 public import Mathlib.Analysis.Calculus.Deriv.Mul
+public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 import Mathlib.Tactic.Ring
 
 /-!
@@ -22,19 +23,22 @@ and `v` evolve by multiplication by `L`. For a divergence-free field the ideal
 induction law along the trajectory reads `B' = L B - tr(L) B`. We allow an extra
 source `R` in that law and compute exactly how it changes the oriented flux.
 
-The result is pointwise in the material surface labels. It applies before integration,
-so it requires no interchange of time differentiation and surface integration.
-It takes the material form of the induction equation as input.
+We apply the pointwise identity to the two partial derivatives of a moving
+parametrization. The label measure is fixed. Only initial integrability is needed.
+The tangent evolution and material induction laws are inputs.
 
 ## ii. Key results
 
 - `FluidDynamics.MagneticFlux.hasDerivAt_flux` computes the source contribution.
 - `FluidDynamics.MagneticFlux.flux_eq_of_ideal` proves conservation in ideal flow.
 
+- `FluidDynamics.MagneticFlux.surfaceFlux_eq` integrates over material labels.
+
 ## iii. Table of contents
 
 - A. Material transport
 - B. Flux freezing
+- C. Moving surfaces
 
 ## iv. References
 
@@ -116,5 +120,48 @@ lemma flux_eq_of_ideal {a b : ℝ} (hab : a ≤ b) (L : ℝ → Fin 3 → Fin 3 
     (fun _ => 0) hlt (fun t ht => (hz t ht).continuousAt.continuousWithinAt)
     (fun t ht => hz t (Ioo_subset_Icc_self ht))
   exact sub_eq_zero.mp ((div_eq_zero_iff.mp hc.symm).resolve_right (sub_ne_zero.mpr hlt.ne'))
+
+/-!
+
+## C. Moving surfaces
+
+-/
+
+open MeasureTheory
+
+/-- First coordinate tangent to a moving parametrized surface. -/
+def tangentOne (X : ℝ → ℝ × ℝ → Fin 3 → ℝ) (t : ℝ) (p : ℝ × ℝ) (i : Fin 3) : ℝ :=
+  deriv (fun x => X t (x, p.2) i) p.1
+
+/-- Second coordinate tangent to a moving parametrized surface. -/
+def tangentTwo (X : ℝ → ℝ × ℝ → Fin 3 → ℝ) (t : ℝ) (p : ℝ × ℝ) (i : Fin 3) : ℝ :=
+  deriv (fun y => X t (p.1, y) i) p.2
+
+/-- Pullback of the magnetic flux to the label plane of the surface. -/
+def surfaceDensity (X : ℝ → ℝ × ℝ → Fin 3 → ℝ) (H : ℝ → (Fin 3 → ℝ) → Fin 3 → ℝ)
+    (t : ℝ) (p : ℝ × ℝ) : ℝ :=
+  flux (H t (X t p)) (tangentOne X t p) (tangentTwo X t p)
+
+/-- Conservation of total oriented flux. Take the measure to be plane area restricted
+to the label domain for the usual surface integral. The material equations need only
+hold off a fixed null set of labels. -/
+lemma surfaceFlux_eq {a b : ℝ} (hab : a ≤ b) (μ : Measure (ℝ × ℝ))
+    (X : ℝ → ℝ × ℝ → Fin 3 → ℝ) (H : ℝ → (Fin 3 → ℝ) → Fin 3 → ℝ)
+    (L : ℝ × ℝ → ℝ → Fin 3 → Fin 3 → ℝ)
+    (hi : Integrable (surfaceDensity X H a) μ)
+    (hm : ∀ᵐ p ∂μ, ∀ t ∈ Icc a b, ∀ i,
+      DifferentiableAt ℝ (fun x => X t (x, p.2) i) p.1 ∧
+      DifferentiableAt ℝ (fun y => X t (p.1, y) i) p.2 ∧
+      HasDerivAt (fun s => H s (X s p) i) (inductionRate (L p t) (H t (X t p)) i) t ∧
+      HasDerivAt (fun s => tangentOne X s p i) (stretch (L p t) (tangentOne X t p) i) t ∧
+      HasDerivAt (fun s => tangentTwo X s p i) (stretch (L p t) (tangentTwo X t p) i) t) :
+    Integrable (surfaceDensity X H b) μ ∧
+      (∫ p, surfaceDensity X H b p ∂μ) = ∫ p, surfaceDensity X H a p ∂μ := by
+  have he : surfaceDensity X H b =ᵐ[μ] surfaceDensity X H a := by
+    filter_upwards [hm] with p hp
+    exact flux_eq_of_ideal (B := fun t => H t (X t p)) (u := fun t => tangentOne X t p)
+      (v := fun t => tangentTwo X t p) hab (L p) (fun t ht i => (hp t ht i).2.2.1)
+      (fun t ht i => (hp t ht i).2.2.2.1) (fun t ht i => (hp t ht i).2.2.2.2)
+  exact ⟨hi.congr he.symm, integral_congr_ae he⟩
 
 end FluidDynamics.MagneticFlux
