@@ -90,7 +90,7 @@ lemma eigenEnergy_strictMono : StrictMono Q.eigenEnergy := by
   exact sum_lt_sum (fun i _ ↦ by simp [h i]) ⟨i, mem_univ i, by simp [hi]⟩
 
 /-- At fixed frequencies, the mean energy above the vacuum counts only excitations.
-The distribution has finite support and is normalized on `s`. -/
+The weights sum to one on `s`. This identity also holds for signed weights. -/
 lemma meanEnergy_sub_vacuum (s : Finset (Fin d → ℕ)) (p : (Fin d → ℕ) → ℝ)
     (hp : ∑ n ∈ s, p n = 1) :
     (∑ n ∈ s, p n * Q.eigenEnergy n) - Q.eigenEnergy 0 =
