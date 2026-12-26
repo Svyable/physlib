@@ -20,12 +20,15 @@ weight to each member of an orthonormal basis. These weights sum to one. Cauchy-
 prices the undisturbed selection probability by the reciprocal squared total variation,
 and an explicit square-root coordinate construction attains the price for every such weight
 vector. The cost is the success probability without an intermediate measurement; it must
-not be identified with the retained weight of an actual binary query.
+not be identified with the retained weight of an actual binary query. The normalized coordinate
+interpretation requires nonzero overlap; no statement is made about conditioning on a null event.
 
 For confidence thresholds at least one half, the imaginary part of a weight only makes
 the binary confidence constraint harder and increases the total variation. The resulting
 real constraint is an interval, equivalently two linear inequalities including the legal
-boundary where the upper inequality is vacuous.
+boundary where the upper inequality is vacuous. The real pruning and real lift apply to arbitrary overlapping
+families of requested subsets; they establish feasible-set and objective preservation,
+not an implementation of an optimization solver.
 
 ## ii. Key results
 
@@ -35,6 +38,9 @@ boundary where the upper inequality is vacuous.
   its optimal undisturbed selection probability.
 - `QuantumMechanics.confidence_constraint_re`: imaginary-part pruning.
 - `QuantumMechanics.real_confidence_iff`: two linear inequalities.
+- `QuantumMechanics.weakBinaryWeight_confidence_iff`: normalized confidence ratio.
+- `QuantumMechanics.real_prune_confidence`, `QuantumMechanics.real_lift_confidence`: simultaneous
+  real feasible-set transfer without increasing total variation.
 
 ## iii. Table of contents
 
