@@ -1,0 +1,61 @@
+name: Steering noise
+on:
+  push:
+    branches: [audit/steering-noise]
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+          ref: c5cd2feb5383b50eedb2b14b9710afebfcbe8a6d
+      - name: Check research head and install the pinned toolchain
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "c5cd2feb5383b50eedb2b14b9710afebfcbe8a6d"
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          ./scripts/lint/required/lint-style.sh
+      - name: Build steering against Physlib
+        run: |
+          set -euo pipefail
+          lean --version
+          lake exe cache get
+          export LAKE_CACHE_DIR=.lake/cache
+          LAKE_CONFIG="$PWD/lake-cache.toml" lake cache get --scope="physlib-master/$(tr '/:' '--' < lean-toolchain | tr -d '[:space:]')/physlib" || echo "Building from source"
+          lake build QuantumInfo.Measurements.SteeringSupport
+      - name: Audit all new declarations and replay each module
+        run: |
+          set -euo pipefail
+          cat > /tmp/SteeringAudit.lean <<'LEAN'
+          import QuantumInfo.Measurements.SteeringSupport
+          #print axioms Steering.parentSet
+          #print axioms Steering.parent_compact
+          #print axioms Steering.parent_nonempty
+          #print axioms Steering.budget
+          #print axioms Steering.budget_identity
+          #print axioms Steering.support_iff
+          #print axioms Steering.demand
+          #print axioms Steering.fits_support
+          #print axioms Steering.fits_closed
+
+          open Steering
+
+          LEAN
+          lake env lean -DwarningAsError=true /tmp/SteeringAudit.lean | tee audit.log
+          python3 - <<'PYEND'
+          import re
+          s=open("audit.log").read()
+          rows=re.findall(r"'([^']+)' (?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)",s)
+          assert len(rows)==9,rows
+          for n,a in rows:
+              assert set(filter(None,map(str.strip,a.split(",")))) <= {"propext","Classical.choice","Quot.sound"},(n,a)
+          PYEND
+          lake env leanchecker --verbose QuantumInfo.Measurements.SteeringSupport
+          if grep -nE '\b(sorry|admit|native_decide|axiom)\b' QuantumInfo/Measurements/SteeringSupport.lean; then exit 1; fi
+          lake env lean -DwarningAsError=true QuantumInfo/Measurements/SteeringSupport.lean
