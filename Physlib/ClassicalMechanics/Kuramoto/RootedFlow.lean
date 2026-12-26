@@ -339,7 +339,7 @@ private lemma lower_neighbor_unique (G : SimpleGraph ι) (hG : G.IsTree)
 
 omit [Fintype ι] [DecidableEq ι] in
 /-- Nonzero off-diagonal couplings supported on a standard simple-graph
-tree admit a rooted presentation. Tree edges whose coupling is zero are
+tree have a rooted presentation. Tree edges whose coupling is zero are
 allowed. The rank is the distance from the chosen root. -/
 lemma exists_rootedSupport_of_isTree (G : SimpleGraph ι) (hG : G.IsTree)
     (hS : ∀ i j, i ≠ j → S.coupling i j ≠ 0 → G.Adj i j) (u : ι) :
