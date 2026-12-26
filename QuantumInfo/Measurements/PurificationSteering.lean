@@ -97,15 +97,17 @@ lemma block_formula (ψ : Ket (A × D)) (F : POVM X A) (x : X) :
 
 /-! ## B. Reconstructing an ensemble -/
 
+/-- A positive matrix regarded as a Hermitian effect before normalization. -/
+def asEffect (M : Matrix A A ℂ) (hm : M.PosSemidef) : HermitianMat A ℂ :=
+  ⟨M, hm.1⟩
+
 /-- Bundle positive matrices summing to the identity as a sender measurement. -/
 def effects (F : X → Matrix A A ℂ) (hf : ∀ x, (F x).PosSemidef) (hs : ∑ x, F x = 1) :
     POVM X A where
-  mats x := ⟨F x, (hf x).1⟩
+  mats x := asEffect (F x) (hf x)
   nonneg x := HermitianMat.zero_le_iff.mpr (hf x)
-  normalized := by
-    apply HermitianMat.ext
-    rw [HermitianMat.mat_finset_sum]
-    exact hs
+  normalized := HermitianMat.ext
+    ((HermitianMat.mat_finset_sum (fun x => asEffect (F x) (hf x)) Finset.univ).trans hs)
 
 variable [Nonempty X]
 

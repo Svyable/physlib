@@ -23,6 +23,7 @@ to its orthogonal complement.
 
 ## ii. Key results
 
+- `Steering.single_setting` constructs a hidden model for any one binary setting.
 - `Steering.no_hidden_pair` excludes arbitrary finite hidden ensembles.
 - `Steering.two_settings` realizes the obstruction on any purification of the uniform state.
 - `Steering.qubit_witness` specializes the test to two qubit settings.
@@ -70,6 +71,36 @@ lemma contribution_le (e : MEnsemble D H) (r : H → ProbDistribution Bool) (i :
 /-- Both settings use the same hidden ensemble, with independent choices of response law. -/
 def HiddenPair (I : Type*) [Fintype I] (B C : Bool → HermitianMat D ℂ) : Prop :=
   ∃ (e : MEnsemble D I) (r s : I → ProbDistribution Bool), response e r = B ∧ response e s = C
+
+/-- A single setting always has a hidden model. Use its normalized positive branches as
+the hidden states and return each branch label deterministically. -/
+lemma single_setting (ρ : MState (Bool × D)) :
+    HiddenPair Bool ρ.rightBlock ρ.rightBlock := by
+  have hn (b : Bool) : 0 ≤ ρ.outcomeWeight b :=
+    HermitianMat.trace_nonneg (ρ.rightBlock_nonneg b)
+  have ht : ∑ b, ρ.outcomeWeight b = 1 := by
+    unfold MState.outcomeWeight
+    rw [← HermitianMat.trace_sum, MState.sum_rightBlock, MState.tr]
+  let e : MEnsemble D Bool := ⟨fun b =>
+    if h : 0 < ρ.outcomeWeight b then ρ.conditionalRight b h else ρ.traceLeft,
+    ProbDistribution.mk' ρ.outcomeWeight hn ht⟩
+  have he : response e ProbDistribution.constant = ρ.rightBlock := by
+    funext b
+    unfold response
+    rw [Finset.sum_eq_single b]
+    · rw [mass, ProbDistribution.constant_def', if_pos rfl, Prob.coe_one, mul_one]
+      change ρ.outcomeWeight b •
+        (if h : 0 < ρ.outcomeWeight b then ρ.conditionalRight b h else ρ.traceLeft).M = _
+      split
+      · rename_i h
+        exact ρ.outcomeWeight_smul_conditionalRight b h
+      · rename_i h
+        have hz := le_antisymm (le_of_not_gt h) (hn b)
+        rw [hz, zero_smul, (ρ.outcomeWeight_eq_zero_iff b).mp hz]
+    · intro c _ hc
+      simp [mass, hc]
+    · simp
+  exact ⟨e, ProbDistribution.constant, ProbDistribution.constant, he, he⟩
 
 /-! ## B. Constraints imposed by a pure block -/
 
@@ -157,19 +188,30 @@ lemma realize_test (ψ : Ket (A × D)) (hψ : (MState.pure ψ).traceLeft = MStat
   obtain ⟨L, h⟩ := (blocks_iff ψ (testBlocks u)).mpr ⟨hn, ht⟩
   exact ⟨L, _root_.funext h⟩
 
-/-- The two local channels have the same unconditioned marginal and no common hidden model. -/
-lemma two_settings (I : Type*) [Fintype I] (ψ : Ket (A × D))
+/-- The same two channels defeat every finite hidden model, preserve the marginal
+and leave the receiver at chance when guessing a uniform setting without the flag. -/
+def Witness (ψ : Ket (A × D)) (L N : CPTPMap A Bool) : Prop :=
+  (∑ b, (joint ψ L).rightBlock b) = ∑ b, (joint ψ N).rightBlock b ∧
+  (∀ (I : Type*) [Fintype I], ¬ HiddenPair I (joint ψ L).rightBlock (joint ψ N).rightBlock) ∧
+  ∀ (O : Type*) [Fintype O] (E : POVM O D),
+    (E.remoteChannel (MState.pure ψ) (fun b : Bool => if b then L else N)
+      (CPTPMap.id (dIn := D))).optimalGuessProb = 1 / 2
+
+/-- Two settings suffice on any purification of the uniform state given suitable rays. -/
+lemma two_settings (ψ : Ket (A × D))
     (hψ : (MState.pure ψ).traceLeft = MState.uniform) (u v : Ket D)
     (hpos : 0 < (MState.pure u).exp_val (MState.pure v).M)
     (hlt : (MState.pure u).exp_val (MState.pure v).M < 1) :
-    ∃ L N : CPTPMap A Bool,
-      (∑ b, (joint ψ L).rightBlock b) = ∑ b, (joint ψ N).rightBlock b ∧
-      ¬ HiddenPair I (joint ψ L).rightBlock (joint ψ N).rightBlock := by
+    ∃ L N : CPTPMap A Bool, Witness ψ L N := by
   obtain ⟨L, hl⟩ := realize_test ψ hψ u
   obtain ⟨N, hn⟩ := realize_test ψ hψ v
-  refine ⟨L, N, (total ψ L).trans (total ψ N).symm, ?_⟩
-  rw [hl, hn]
-  exact no_hidden_pair I u v hpos hlt
+  refine ⟨L, N, (total ψ L).trans (total ψ N).symm, ?_, ?_⟩
+  · intro I _
+    rw [hl, hn]
+    exact no_hidden_pair I u v hpos hlt
+  · intro O _ E
+    rw [POVM.optimalGuessProb_remoteChannel]
+    simp
 
 /-- The computational basis and equal superposition have squared overlap one half. -/
 lemma qubit_overlap :
@@ -187,13 +229,9 @@ lemma qubit_overlap :
 
 /-- A pair of actual local channels witnessing qubit steering with no signalling.
 The hidden label type may be any finite type. -/
-lemma qubit_witness (I : Type*) [Fintype I] :
-    ∃ L N : CPTPMap Bool Bool,
-      (∑ b, (joint (canonical MState.uniform) L).rightBlock b) =
-        ∑ b, (joint (canonical (MState.uniform : MState Bool)) N).rightBlock b ∧
-      ¬ HiddenPair I (joint (canonical MState.uniform) L).rightBlock
-        (joint (canonical MState.uniform) N).rightBlock := by
-  exact two_settings I (canonical (MState.uniform : MState Bool)) (canonical_marginal _)
+lemma qubit_witness :
+    ∃ L N : CPTPMap Bool Bool, Witness (canonical MState.uniform) L N := by
+  exact two_settings (canonical (MState.uniform : MState Bool)) (canonical_marginal _)
     (Ket.basis true) uniform_superposition (by rw [qubit_overlap]; norm_num)
     (by rw [qubit_overlap]; norm_num)
 
