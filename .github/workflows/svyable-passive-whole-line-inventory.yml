@@ -1,0 +1,62 @@
+name: Passive continuum whole-line inventory replay
+on:
+  push:
+    branches: ['ci/passive-whole-line-inventory-balance']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  source-and-kernel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Exact head and native toolchain
+        run: |
+          set -euxo pipefail
+          test "$(git rev-parse HEAD)" = "${{ github.sha }}"
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Focused source and exact audit
+        run: |
+          set -euxo pipefail
+          lake exe cache get Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus Mathlib.MeasureTheory.Integral.Prod
+          lake build Physlib.FluidDynamics.FluidFlow.IntervalBalance
+          lake build Physlib.FluidDynamics.FluidFlow.WholeLineBalance
+          lake env lean -DwarningAsError=true -Dlinter.mathlibStandardSet=true Physlib/FluidDynamics/FluidFlow/WholeLineBalance.lean
+          ! grep -nE '\b(sorry|admit|native_decide)\b|^[[:space:]]*axiom ' Physlib/FluidDynamics/FluidFlow/WholeLineBalance.lean
+          cat > AuditWholeLineBalance.lean <<'LEAN'
+          import Physlib.FluidDynamics.FluidFlow.WholeLineBalance
+          open FluidDynamics Set MeasureTheory Function
+          #print axioms FluidDynamics.wholeLine_inventory_balance
+          noncomputable section
+          open Filter
+          open scoped Topology
+          -- The zero density and flux satisfy the actual whole-domain theorem.
+          example : ((∫ _x : ℝ, (0 : ℝ)) - ∫ _x : ℝ, (0 : ℝ)) =
+              ∫ _t : ℝ in 0..1, ∫ _x : ℝ, (0 : ℝ) := by
+            exact wholeLine_inventory_balance
+              (density := fun _ _ => 0) (flux := fun _ _ => 0)
+              (densityRate := fun _ _ => 0) (fluxSlope := fun _ _ => 0)
+              (source := fun _ _ => 0) (t₀ := 0) (t₁ := 1)
+              (by norm_num) (by fun_prop) (by fun_prop) (by fun_prop) (by fun_prop)
+              (fun t _ _ => hasDerivAt_const t (0 : ℝ))
+              (fun _ _ x => hasDerivAt_const x (0 : ℝ))
+              (by intros; norm_num) (by simp) (by simp) (by simp)
+              (bound := fun _ => 0) tendsto_const_nhds (by intros; simp)
+          LEAN
+          lake env lean -DwarningAsError=true AuditWholeLineBalance.lean | tee audit.log
+          python3 - <<'PY'
+          import re
+          rows = re.findall(r"'(FluidDynamics\.[^']+)' (?:depends on axioms: \[([^\]]*)\]|does not depend on any axioms)", open('audit.log').read())
+          assert len(rows) == 1, rows
+          for name, ax in rows:
+              assert set(filter(None,map(str.strip,ax.split(',')))) <= {'propext','Classical.choice','Quot.sound'}, (name,ax)
+          print("1 named standard-only audit")
+          PY
+      - name: Native Physlib documentation
+        run: lake exe module_doc_lint
+      - name: Independent Lean kernel replay
+        run: lake env leanchecker --verbose Physlib.FluidDynamics.FluidFlow.WholeLineBalance
