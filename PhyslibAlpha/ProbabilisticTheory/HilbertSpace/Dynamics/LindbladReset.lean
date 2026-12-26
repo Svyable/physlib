@@ -84,15 +84,17 @@ private lemma reset_intensity (h : Reset P L γ q) :
   rw [Fintype.sum_prod_type]
   simp only [h.jumps.source, ← sum_smul, ← mul_sum, h.mass, mul_one, ← smul_sum, h.total]
 
-private lemma no_gain (h : Reset P L γ q) {i j : ι} (hne : i ≠ j)
+/-- A jump with a definite destination contributes no gain to a cross-sector block. -/
+lemma no_gain {r : ι → ι → ℝ} (h : SectorJumps P L r) (hp : ∀ i, star (P i) = P i)
+    {i j : ι} (hne : i ≠ j)
     {A : H →L[ℂ] H} (hi : P i * A = A) (hj : A * P j = A) :
     ∑ a, star (L a) * A * L a = 0 := by
   refine sum_eq_zero fun ⟨k, l⟩ _ => ?_
   by_cases hil : i = l
-  · rw [mul_assoc, ← hj, mul_assoc, h.jumps.target, ite_eq_right (hne.symm.trans_eq hil),
+  · rw [mul_assoc, ← hj, mul_assoc, h.target, ite_eq_right (hne.symm.trans_eq hil),
       mul_zero, mul_zero]
-  · have hz := congrArg star (h.jumps.target i k l)
-    rw [ite_eq_right hil, star_mul, h.hermitian, star_zero] at hz
+  · have hz := congrArg star (h.target i k l)
+    rw [ite_eq_right hil, star_mul, hp, star_zero] at hz
     rw [← hi, ← mul_assoc, hz, zero_mul, zero_mul]
 
 /-! ## B. Exponential modes -/
@@ -112,7 +114,7 @@ lemma reset_offDiagonal (h : Reset P L γ q) {i j : ι} (hne : i ≠ j)
     {A : H →L[ℂ] H} (hi : P i * A = A) (hj : A * P j = A) :
     lindbladGenerator ℏ Hm L A = A * G ℏ Hm - G ℏ Hm * A - γ • A := by
   rw [lindbladGenerator_apply, Ring.lie_def, lindbladDissipator_apply,
-    no_gain h hne hi hj, reset_intensity h, smul_mul_assoc, mul_smul_comm, one_mul,
+    no_gain h.jumps h.hermitian hne hi hj, reset_intensity h, smul_mul_assoc, mul_smul_comm, one_mul,
     mul_one, ← two_smul ℂ, smul_smul, inv_mul_cancel₀ (by norm_num : (2 : ℂ) ≠ 0),
     one_smul, zero_sub, ← sub_eq_add_neg]
 
@@ -120,7 +122,8 @@ noncomputable local instance : NormedAlgebra ℚ ((H →L[ℂ] H) →L[ℂ] (H �
   .restrictScalars ℚ ℂ ((H →L[ℂ] H) →L[ℂ] (H →L[ℂ] H))
 
 omit [DecidableEq ι] in
-private lemma evolve_mode {A : H →L[ℂ] H} {μ : ℂ}
+/-- Exponentiation of a generator eigenmode. -/
+lemma evolve_mode {A : H →L[ℂ] H} {μ : ℂ}
     (h : lindbladGenerator ℏ Hm L A = μ • A) (t : ℝ) :
     lindbladEvolution ℏ Hm L t A = Complex.exp (t * μ) • A := by
   rw [Complex.exp_eq_exp_ℂ]

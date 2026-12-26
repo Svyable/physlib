@@ -588,6 +588,7 @@ public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.Automorphis
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.Hamiltonian
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.LindbladEvolution
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.LindbladGenerator
+public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.LindbladNetwork
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.LindbladReset
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.LindbladTransport
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.JointSpectral.Basic
