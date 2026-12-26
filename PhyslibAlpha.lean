@@ -571,6 +571,7 @@ public import PhyslibAlpha.Plasma.AdiabaticConfinement
 public import PhyslibAlpha.Plasma.AdiabaticInvariant
 public import PhyslibAlpha.Plasma.BoundaryInventory
 public import PhyslibAlpha.Plasma.ConfinementLifetime
+public import PhyslibAlpha.Plasma.ContinuousGyroaverage
 public import PhyslibAlpha.Plasma.CurvatureDrift
 public import PhyslibAlpha.Plasma.CurvatureError
 public import PhyslibAlpha.Plasma.FiniteTimeEscape
