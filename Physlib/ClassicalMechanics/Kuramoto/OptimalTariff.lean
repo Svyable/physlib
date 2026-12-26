@@ -56,6 +56,7 @@ variable {n : Type*} [Fintype n] [DecidableEq n]
 noncomputable def entrywiseAbsMatrix (A : Matrix n n ℝ) : Matrix n n ℝ :=
   fun i j ↦ |A i j|
 
+omit [Fintype n] [DecidableEq n] in
 /-- Entrywise absolute values preserve real Hermitian symmetry. -/
 lemma entrywiseAbsMatrix_hermitian (A : Matrix n n ℝ) (hA : A.IsHermitian) :
     (entrywiseAbsMatrix A).IsHermitian := by
@@ -258,7 +259,8 @@ lemma optimalJointGramTariff_eq_norm_abs (θ : ι → ℝ) {G : SimpleGraph ι}
   apply optimalRowBound_eq_norm_abs _
     (Matrix.isHermitian_mul_conjTranspose_self (S.jointChordMatrix θ p))
   intro i
-  rw [jointGram,Matrix.mul_apply]
+  change 0 ≤ (S.jointChordMatrix θ p * (S.jointChordMatrix θ p)ᴴ) i i
+  rw [Matrix.mul_apply]
   simp only [Matrix.conjTranspose_apply,star_trivial]
   exact Finset.sum_nonneg fun j _ ↦ mul_self_nonneg _
 
