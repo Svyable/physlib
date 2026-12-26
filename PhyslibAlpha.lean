@@ -568,6 +568,7 @@ public import PhyslibAlpha.Particles.StandardModel.LocalFieldAlgebra.YukawaSecto
 public import PhyslibAlpha.Particles.StandardModel.LocalFieldAlgebra.YukawaSector.MassDimEight
 public import PhyslibAlpha.Particles.StandardModel.LocalFieldAlgebra.YukawaSector.MassDimLTEight
 public import PhyslibAlpha.Plasma.BoundaryInventory
+public import PhyslibAlpha.Plasma.FiniteTimeEscape
 public import PhyslibAlpha.Plasma.FreeStreaming
 public import PhyslibAlpha.Plasma.LorentzCharacteristics
 public import PhyslibAlpha.Plasma.RadialEscape
