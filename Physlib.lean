@@ -31,6 +31,9 @@ public import Physlib.ClassicalMechanics.HarmonicOscillator.Solution.Periodicity
 public import Physlib.ClassicalMechanics.HarmonicOscillator.Solution.SpecialPoints
 public import Physlib.ClassicalMechanics.HarmonicOscillator.Solution.Uniqueness
 public import Physlib.ClassicalMechanics.HarmonicOscillator.WithDim
+public import Physlib.ClassicalMechanics.Kuramoto.Basic
+public import Physlib.ClassicalMechanics.Kuramoto.Cut
+public import Physlib.ClassicalMechanics.Kuramoto.Drift
 public import Physlib.ClassicalMechanics.Lagrangian.Basic
 public import Physlib.ClassicalMechanics.Lagrangian.Chart
 public import Physlib.ClassicalMechanics.Lagrangian.CriticalPoint
