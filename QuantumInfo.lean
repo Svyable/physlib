@@ -93,6 +93,7 @@ public import QuantumInfo.Measurements.SteeringCenter
 public import QuantumInfo.Measurements.SteeringCollapse
 public import QuantumInfo.Measurements.SteeringCorners
 public import QuantumInfo.Measurements.SteeringCube
+public import QuantumInfo.Measurements.SteeringCuts
 public import QuantumInfo.Measurements.SteeringDisk
 public import QuantumInfo.Measurements.SteeringEnsemble
 public import QuantumInfo.Measurements.SteeringInterior
