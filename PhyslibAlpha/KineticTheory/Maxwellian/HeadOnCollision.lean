@@ -106,7 +106,7 @@ lemma scattering_transfer (ha : 0 < a) (hb : 0 < b) (hw : ‖w‖ = ‖v‖) :
 
 -/
 
-/-- The squared angular discrepancy gives an exact remainder term. -/
+/-- The squared velocity discrepancy from reversal gives an exact remainder term. -/
 lemma headOn_gap (ha : 0 < a) (hb : 0 < b) (hw : ‖w‖ = ‖v‖) :
     energyTransfer a 0 (v, 0) (scatteringPair a b v (-v)) -
       energyTransfer a 0 (v, 0) (scatteringPair a b v w) =
