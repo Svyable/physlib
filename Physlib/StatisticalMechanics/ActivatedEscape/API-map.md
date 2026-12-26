@@ -10,7 +10,8 @@ duration-weighted inverse temperature these results give an exact survival certi
 
 ## Content (Alpha)
 
-The total rate and survival are finite real expressions. [1] Multiplication of
+The total rate uses the Arrhenius expression {1} with independent channels as in the
+original screening model. {2} The rate and survival are finite real expressions. [1] Multiplication of
 survival factors agrees with exponentiating minus the cumulative hazard. [2]
 The total rate is convex, [3] hence Jensen gives a constant-inverse-temperature
 schedule with at least as much survival as any duration-weighted schedule. [4]
@@ -35,6 +36,6 @@ exact positive-barrier counterexample shows. [8]
 
 ## References
 
-* IUPAC Gold Book, Arrhenius equation, https://doi.org/10.1351/goldbook.A00446.
-* Original screening motivation: Svyable/super-materials, retention.py,
+1. IUPAC Gold Book, Arrhenius equation, https://doi.org/10.1351/goldbook.A00446.
+2. Original screening motivation: Svyable/super-materials, retention.py,
   commit dbdde33eb2f9d6db9fa0aa79ab98bed58a4a9c42.
