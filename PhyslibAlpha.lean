@@ -638,6 +638,7 @@ public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.QutritObstr
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.RationalCostCover
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.RationalEntropy
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.RationalFrames
+public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.RationalSubdivision
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ResetCompactness
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ResetDecision
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ResetHierarchy
