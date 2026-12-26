@@ -155,6 +155,7 @@ lemma sharp_ray (hc : 2 < Fintype.card ι) (i : ι) :
     by_contra hne
     have hpass := hp (ray i a) (by omega)
     exact hr hpass
-  exact Bool.not_eq_true.mp hr
+  rw [← Bool.not_eq_true]
+  exact hr
 
 end QuantumRelaxation.UniformReset
