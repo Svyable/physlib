@@ -15,12 +15,12 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
-          ref: f9844a7b7df3444ced526951fae9c5ca849df6d7
+          ref: dbade7f34e73bb096f7f860410680aa6f21609b9
       - name: Confirm source and install Lean
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "f9844a7b7df3444ced526951fae9c5ca849df6d7"
-          if grep -nE '\b(sorry|admit|native_decide|axiom)\b' PhyslibAlpha/Relativity/General/Metrics/Linearized/PlaneWaveCurvature.lean; then exit 1; fi
+          test "$(git rev-parse HEAD)" = "dbade7f34e73bb096f7f860410680aa6f21609b9"
+          if grep -nE '\b(sorry|admit|native_decide|axiom)\b' PhyslibAlpha/Relativity/General/Metrics/Linearized/PlaneWaveCurvature.lean PhyslibAlpha/Relativity/General/Metrics/Linearized/PlaneWaveVacuum.lean PhyslibAlpha/Relativity/General/Metrics/Linearized/PlaneWaveMemory.lean; then exit 1; fi
           cat lean-toolchain
           curl --retry 5 --retry-all-errors -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
@@ -32,23 +32,39 @@ jobs:
           LAKE_CONFIG="$PWD/lake-cache.toml" lake cache get --scope="$scope/physlib" || echo "No core cache"
           if test -d .lake/cache/revisions/Physlib; then mv .lake/cache/revisions/Physlib /tmp/core-revisions; fi
           LAKE_CONFIG="$PWD/lake-cache.toml" lake cache get --scope="$scope/alpha" || echo "No alpha cache"
-          lake build PhyslibAlpha.Relativity.General.Metrics.Linearized.PlaneWaveCurvature
+          lake build PhyslibAlpha.Relativity.General.Metrics.Linearized.PlaneWaveCurvature PhyslibAlpha.Relativity.General.Metrics.Linearized.PlaneWaveVacuum PhyslibAlpha.Relativity.General.Metrics.Linearized.PlaneWaveMemory
           lake env lean -DwarningAsError=true PhyslibAlpha/Relativity/General/Metrics/Linearized/PlaneWaveCurvature.lean
           lake env leanchecker --verbose PhyslibAlpha.Relativity.General.Metrics.Linearized.PlaneWaveCurvature
+          lake env lean -DwarningAsError=true PhyslibAlpha/Relativity/General/Metrics/Linearized/PlaneWaveVacuum.lean
+          lake env leanchecker --verbose PhyslibAlpha.Relativity.General.Metrics.Linearized.PlaneWaveVacuum
+          lake env lean -DwarningAsError=true PhyslibAlpha/Relativity/General/Metrics/Linearized/PlaneWaveMemory.lean
+          lake env leanchecker --verbose PhyslibAlpha.Relativity.General.Metrics.Linearized.PlaneWaveMemory
       - name: Audit public declarations
         run: |
           set -euo pipefail
           cat > /tmp/TidalAudit.lean <<'LEAN'
           import PhyslibAlpha.Relativity.General.Metrics.Linearized.PlaneWaveCurvature
+          import PhyslibAlpha.Relativity.General.Metrics.Linearized.PlaneWaveVacuum
+          import PhyslibAlpha.Relativity.General.Metrics.Linearized.PlaneWaveMemory
           #print axioms GeneralRelativity.Metrics.Linearized.PlaneWave.hComp_eq
           #print axioms GeneralRelativity.Metrics.Linearized.PlaneWave.linearizedRiemann_eq
           #print axioms GeneralRelativity.Metrics.Linearized.PlaneWave.tidal_eq
+          #print axioms GeneralRelativity.Metrics.Linearized.PlaneWave.perturbation_isC2At
+          #print axioms GeneralRelativity.Metrics.Linearized.PlaneWave.linearizedRicci_eq_zero
+          #print axioms GeneralRelativity.Metrics.Linearized.PlaneWave.vacuum
+          #print axioms GeneralRelativity.Metrics.Linearized.PlaneWave.flat_iff
+          #print axioms GeneralRelativity.Metrics.Linearized.PlaneWave.strain_eq
+          #print axioms GeneralRelativity.Metrics.Linearized.PlaneWave.strain_contDiff
+          #print axioms GeneralRelativity.Metrics.Linearized.PlaneWave.strain_second
+          #print axioms GeneralRelativity.Metrics.Linearized.PlaneWave.integral_tide
+          #print axioms GeneralRelativity.Metrics.Linearized.PlaneWave.integral_weighted_tide
+          #print axioms GeneralRelativity.Metrics.Linearized.PlaneWave.memory_of_rest
           LEAN
           lake env lean -DwarningAsError=true /tmp/TidalAudit.lean | tee audit.log
           python3 - <<'PY'
           import re
           rows=re.findall(r"'([^']+)' (?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)",open("audit.log").read())
-          assert len(rows)==3,rows
+          assert len(rows)==13,rows
           for n,a in rows:
               assert set(filter(None,map(str.strip,a.split(",")))) <= {"propext","Classical.choice","Quot.sound"},(n,a)
           PY
