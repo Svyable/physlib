@@ -1,0 +1,76 @@
+name: SurvivalEquality and kernel replay
+on:
+  push:
+    branches: ['research/survival-equality']
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      LAKE_CACHE_DIR: .lake/cache
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Check exact head and install Lean
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Restore caches
+        run: |
+          lake exe cache get
+          LAKE_CONFIG="$PWD/lake-cache.toml" lake cache get --scope="physlib-master/$(tr '/:' '--' < lean-toolchain | tr -d '[:space:]')/physlib" || echo "Building locally"
+      - name: Compile and replay
+        run: |
+          set -euo pipefail
+          if grep -nE '\b(sorry|admit|native_decide|axiom)\b' QuantumInfo/Measurements/SurvivalEquality.lean; then exit 1; fi
+          lake build QuantumInfo.Measurements.SurvivalEquality
+          lake env lean -DwarningAsError=true QuantumInfo/Measurements/SurvivalEquality.lean
+          lake env leanchecker --verbose QuantumInfo.Measurements.SurvivalEquality
+          lake exe module_doc_lint
+          bash scripts/lint/required/lint-style.sh
+      - name: Audit axioms and regression tests
+        run: |
+          set -euo pipefail
+          cat > /tmp/CheckModel.lean <<'LEAN'
+          import QuantumInfo.Measurements.SurvivalEquality
+          noncomputable section
+          #print axioms GuessTrial.OpenSpin.Holevo.alphabet
+          #print axioms GuessTrial.OpenSpin.Holevo.allocation
+          #print axioms GuessTrial.OpenSpin.Holevo.allocation_nonneg
+          #print axioms GuessTrial.OpenSpin.Holevo.alphabet_pure
+          #print axioms GuessTrial.OpenSpin.Holevo.allocation_sum
+          #print axioms GuessTrial.OpenSpin.Holevo.allocation_live
+          #print axioms GuessTrial.OpenSpin.Holevo.allocation_pool
+          #print axioms GuessTrial.OpenSpin.Holevo.allocation_entropy
+          #print axioms GuessTrial.OpenSpin.Holevo.allocation_chi
+          #print axioms GuessTrial.OpenSpin.Holevo.envelope_sharp
+          #print axioms GuessTrial.OpenSpin.Holevo.peak_chi
+          open GuessTrial GuessTrial.OpenSpin GuessTrial.OpenSpin.Holevo Matrix Real
+          open scoped ComplexOrder
+          open GuessTrial.BinaryChannel GuessTrial.BinaryChannel.Feedback
+          example : chi (alphabet (D := Bool)) (allocation 0) = 0 := by
+            simpa using allocation_chi (D := Bool) 0 1 zero_le_one
+
+          example : chi (alphabet (D := Bool)) (allocation 1) = log 2 := by
+            simpa using allocation_chi (D := Bool) 1 1 zero_le_one
+
+          example : ∃ q : Prob, chi (alphabet (D := Bool)) (allocation q) = log 3 := by
+            obtain ⟨q, h⟩ := peak_chi (D := Bool)
+            refine ⟨q, ?_⟩
+            norm_num at h
+            exact h
+          LEAN
+          lake env lean -DwarningAsError=true /tmp/CheckModel.lean | tee audit.log
+          python3 - <<'PY'
+          import re
+          results = re.findall(r"'([^']+)' (?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)", open("audit.log").read())
+          assert len(results) == 11, results
+          for name, axioms in results:
+              assert set(filter(None, map(str.strip, axioms.split(",")))) <= {"propext", "Classical.choice", "Quot.sound"}, name
+          PY
