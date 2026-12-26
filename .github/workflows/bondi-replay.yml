@@ -15,11 +15,11 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
-          ref: a1e4fc977ca092d8a7e61947b0fc69ba8cc81c59
+          ref: b8f68a9553a74f545d5983aa349f0139c09fb1e0
       - name: Confirm source and install Lean
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "a1e4fc977ca092d8a7e61947b0fc69ba8cc81c59"
+          test "$(git rev-parse HEAD)" = "b8f68a9553a74f545d5983aa349f0139c09fb1e0"
           if grep -nE '\b(sorry|admit|native_decide|axiom)\b' PhyslibAlpha/Relativity/General/Bondi/SpinTwo.lean PhyslibAlpha/Relativity/General/Bondi/SkyPolynomial.lean PhyslibAlpha/Relativity/General/Bondi/SkyResponse.lean PhyslibAlpha/Relativity/General/Bondi/SkyCounterexample.lean PhyslibAlpha/Relativity/General/Bondi/SkyGeodesic.lean; then exit 1; fi
           cat lean-toolchain
           curl --retry 5 --retry-all-errors -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
@@ -93,17 +93,20 @@ jobs:
           #print axioms GeneralRelativity.Bondi.Sky.pole_shear
           #print axioms GeneralRelativity.Bondi.Sky.quarter_fails
           #print axioms GeneralRelativity.Bondi.Sky.moving_derivative
+          #print axioms GeneralRelativity.Bondi.Sky.alongEast_frame
+          #print axioms GeneralRelativity.Bondi.Sky.alongNorth_frame
           #print axioms GeneralRelativity.Bondi.Sky.alongEast_derivative
           #print axioms GeneralRelativity.Bondi.Sky.alongNorth_derivative
           #print axioms GeneralRelativity.Bondi.Sky.geodesic_plus
           #print axioms GeneralRelativity.Bondi.Sky.div_realize
+          #print axioms GeneralRelativity.Bondi.Sky.source_attained
           #print axioms GeneralRelativity.Bondi.Sky.quarter_fails_geodesic
           LEAN
           lake env lean -DwarningAsError=true /tmp/TidalAudit.lean | tee audit.log
           python3 - <<'PY'
           import re
           rows=re.findall(r"'([^']+)' (?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)",open("audit.log").read())
-          assert len(rows)==26,rows
+          assert len(rows)==29,rows
           for n,a in rows:
               assert set(filter(None,map(str.strip,a.split(",")))) <= {"propext","Classical.choice","Quot.sound"},(n,a)
           PY
