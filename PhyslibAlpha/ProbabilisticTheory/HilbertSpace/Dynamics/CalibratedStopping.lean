@@ -51,7 +51,7 @@ lemma bisect_bounds {test : ℚ → Bool} {α d : ℝ}
     · rename_i h
       exact ih (hp _ h) hu
     rename_i h
-    exact ih hl (hf _ (Bool.not_eq_true.mp h))
+    exact ih hl (hf _ (by rwa [← Bool.not_eq_true]))
 
 /-- Enough comparisons to leave strictly less than half the tolerance. -/
 def rounds (width ε : ℚ) := Nat.log 2 ⌊2*width/ε⌋₊ + 1
