@@ -97,6 +97,7 @@ lemma inside (hx : x ∈ Icc 0 d) (h : ¬incoming d x v) :
 
 /-! ## B. Common voltage -/
 
+/-- Time, position and velocity coordinates for the planar kinetic distribution. -/
 abbrev Phase := ℝ × ℝ × ℝ
 
 /-- Number density on the chosen velocity window. -/
