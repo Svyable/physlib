@@ -61,8 +61,8 @@ lemma layer_bound (hq : ∀ i, 0 < q i) (hr : ∀ i j, 0 ≤ r i j)
     production_nonneg (fun a b => mul_nonneg (hq a).le (hr a b)) (fun _ _ h => h)
   induction k generalizing x with
   | zero =>
-    have he := card_le_one.mp hk (mem_image_of_mem x (mem_univ i))
-      (mem_image_of_mem x (mem_univ j))
+    have he := card_le_one.mp hk (x i) (mem_image_of_mem x (mem_univ i))
+      (x j) (mem_image_of_mem x (mem_univ j))
     simp [he]
   | succ k ih =>
     obtain ⟨a,_,ha⟩ := exists_min_image univ x ⟨i,mem_univ _⟩
@@ -101,8 +101,8 @@ lemma layer_bound (hq : ∀ i, 0 < q i) (hr : ∀ i j, 0 ≤ r i j)
         rw [max_eq_left h]; constructor <;> linarith
       unfold v u
       apply sq_le_sq'
-      · linarith [(hh i).1,(hh j).2]
-      linarith [(hh j).1,(hh i).2]
+      · linarith [(hh i).2,(hh j).1]
+      linarith [(hh j).2,(hh i).1]
     change C * u^2 ≤ (k : ℝ) * (2 * production c y y) at hprev
     change C * (x i - x j)^2 ≤ _ * (2 * production c x x)
     rw [Nat.cast_succ,show x i - x j = u + v by unfold v; ring]
@@ -112,11 +112,54 @@ lemma layer_bound (hq : ∀ i, 0 < q i) (hr : ∀ i j, 0 ≤ r i j)
       by_cases h : k = 0
       · subst k
         have he := card_le_one.mp (show (univ.image y).card ≤ 1 by omega)
-          (mem_image_of_mem y (mem_univ i)) (mem_image_of_mem y (mem_univ j))
+          (y i) (mem_image_of_mem y (mem_univ i)) (y j) (mem_image_of_mem y (mem_univ j))
         simp only [u,he,sub_self,mul_zero,zero_mul,Nat.cast_zero,add_zero]
         exact mul_nonneg (by norm_num) (hn y)
       apply le_of_mul_le_mul_left _ (show (0:ℝ) < k by exact_mod_cast Nat.pos_of_ne_zero h)
       linarith only [hprev,mul_nonneg hC (sq_nonneg (u - (k : ℝ)*v))]
     linarith only [h1,h2,h3,hprev]
+
+
+/-- The centered second moment is at most a quarter of the squared range. -/
+lemma range_variance (hq : ∀ i, 0 < q i) (hn : ∑ i, q i = 1)
+    {x : ι → ℝ} (hx : ∑ i, q i * x i = 0) {a b : ℝ}
+    (ha : ∀ i, a ≤ x i) (hb : ∀ i, x i ≤ b) :
+    4 * quadratic q x ≤ (b-a)^2 := by
+  have h : quadratic q x ≤ ∑ i, ((a+b) * (q i * x i) - a*b * q i) := by
+    refine sum_le_sum fun i _ => ?_
+    linarith only [mul_nonneg (hq i).le (mul_nonneg
+      (sub_nonneg.mpr (ha i)) (sub_nonneg.mpr (hb i)))]
+  rw [sum_sub_distrib,← mul_sum,← mul_sum,hx,hn] at h
+  linarith only [h,sq_nonneg (a+b)]
+
+/-- Directed crossing counts both orientations. For two sites with equal
+masses this gives the exact Poincaré constant. -/
+lemma gap_of_cuts [Nontrivial ι] (hq : ∀ i, 0 < q i) (hn : ∑ i, q i = 1)
+    (hr : ∀ i j, 0 ≤ r i j) (hc : CutFloor q r C) (hC : 0 ≤ C) :
+    Gap (fun i j => q i * r i j) q (2*C / ((Fintype.card ι : ℝ)-1)) := by
+  intro x hx
+  obtain ⟨a,_,ha⟩ := exists_min_image univ x univ_nonempty
+  obtain ⟨b,_,hb⟩ := exists_max_image univ x univ_nonempty
+  have hv := range_variance hq hn hx (fun i => ha i (mem_univ i)) (fun i => hb i (mem_univ i))
+  have hn' := Fintype.one_lt_card (α := ι)
+  have hk : (univ.image x).card ≤ Fintype.card ι - 1 + 1 := by
+    rw [Nat.sub_add_cancel hn'.le]
+    exact card_image_le.trans (le_of_eq card_univ)
+  have hl := layer_bound hq hr hc hC _ x hk b a
+  rw [Nat.cast_sub hn'.le,Nat.cast_one] at hl
+  rw [div_mul_eq_mul_div,div_le_iff₀ (sub_pos.mpr (by exact_mod_cast hn'))]
+  linarith only [hl,mul_le_mul_of_nonneg_left hv hC]
+
+lemma mlsi_of_cuts [Nontrivial ι] {H : Type*} [NormedAddCommGroup H]
+    [InnerProductSpace ℂ H] (e : OrthonormalBasis ι ℂ H) {m : ℝ}
+    (hq : ∀ i, m ≤ q i) (hm : 0 < m) (hn : ∑ i, q i = 1)
+    (hr : ∀ i j, 0 ≤ r i j) (hb : ∀ i j, q i * r i j = q j * r j i)
+    (hc : CutFloor q r C) (hC : 0 < C) :
+    m * (m * (2*C / ((Fintype.card ι : ℝ)-1))) ≤ optimum e q r := by
+  have hp i := hm.trans_le (hq i)
+  have hd : (1:ℝ) < Fintype.card ι := by exact_mod_cast Fintype.one_lt_card (α := ι)
+  have h := network_of_gap hq hm hn hr hb (gap_of_cuts hp hn hr hc hC.le)
+    (div_pos (by positivity) (sub_pos.mpr hd))
+  exact (sharp_constant e hp hn hr).2 (fun ρ hρ => quantum_mlsi e ρ h hρ)
 
 end QuantumRelaxation.Grid

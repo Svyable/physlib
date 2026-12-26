@@ -50,7 +50,7 @@ lemma diagonal_balance (p : ι → ℚ)
   have hb' (i j) : Q i * R i j = Q j * R j i := by dsimp only; exact_mod_cast hb i j
   rw [passes_iff e _ _ _ _ hq hb]
   let τ := state e ([],p)
-  have hp' (i) : 0 < p i := by dsimp only; exact_mod_cast hp i
+  have hp' (i) : 0 < p i := by exact_mod_cast hp i
   have he : τ.p = fun i => (p i : ℝ) := by
     funext i
     simp [τ,state,positive,hp',hn]
