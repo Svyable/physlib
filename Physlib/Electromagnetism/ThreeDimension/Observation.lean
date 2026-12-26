@@ -384,7 +384,9 @@ structure VacuumWave (F : FreeSpace) where
   /-- The vacuum field equations. -/
   laws : VacuumFields F (planeWave e F.c dir) (planeWave b F.c dir)
 
-private def encode (F : FreeSpace) (e b : V) : Z :=
+/-- A complex representation of a pair of real vector fields, with magnetic
+components scaled by the propagation speed. -/
+def complexFieldPair (F : FreeSpace) (e b : V) : Z :=
   fun i => (e i : ℂ) + Complex.I * (F.c.1 : ℂ) * (b i : ℂ)
 
 private lemma cross_component (a v : Z) (i : Fin 3) :
@@ -401,7 +403,7 @@ private lemma curl_profile {f : ℝ → V} (hf : Differentiable ℝ f) (F : Free
     zero_sub, fderiv_eq_smul_deriv, one_smul]
 
 private lemma wave_polar {F : FreeSpace} (w : VacuumWave F) (u : ℝ) :
-    Polar w.dir (encode F (deriv w.e u) (deriv w.b u)) := by
+    Polar w.dir (complexFieldPair F (deriv w.e u) (deriv w.b u)) := by
   let t : Time := ⟨-u / F.c.1⟩
   have ht : -(F.c.1 * t.val) = u := by
     change -(F.c.1 * (-u / F.c.1)) = u
@@ -423,7 +425,7 @@ private lemma wave_polar {F : FreeSpace} (w : VacuumWave F) (u : ℝ) :
     fderiv_eq_smul_deriv, one_smul] at a b
   simp only [ht] at a b
   rw [cross_component]
-  simp only [axis, encode, Pi.smul_apply, smul_eq_mul]
+  simp only [axis, complexFieldPair, Pi.smul_apply, smul_eq_mul]
   apply Complex.ext
   · simp
     linarith
@@ -435,31 +437,31 @@ private lemma wave_polar {F : FreeSpace} (w : VacuumWave F) (u : ℝ) :
 -/
 
 private lemma encode_zero (F : FreeSpace) (e b : V) :
-    encode F e b = 0 ↔ e = 0 ∧ b = 0 := by
+    complexFieldPair F e b = 0 ↔ e = 0 ∧ b = 0 := by
   constructor
   · intro h
     constructor
     · apply PiLp.ext
       intro i
       have hi := congrArg Complex.re (congrFun h i)
-      simpa [encode] using hi
+      simpa [complexFieldPair] using hi
     · apply PiLp.ext
       intro i
       have hi := congrArg Complex.im (congrFun h i)
-      simpa [encode, F.c.val_ne_zero] using hi
+      simpa [complexFieldPair, F.c.val_ne_zero] using hi
   · rintro ⟨rfl, rfl⟩
     funext i
-    simp [encode]
+    simp [complexFieldPair]
 
 private lemma encode_sum {ι : Type} (F : FreeSpace) (e b : ι → V) (S : Finset ι) :
-    (∑ i ∈ S, encode F (e i) (b i)) = encode F (∑ i ∈ S, e i) (∑ i ∈ S, b i) := by
+    (∑ i ∈ S, complexFieldPair F (e i) (b i)) = complexFieldPair F (∑ i ∈ S, e i) (∑ i ∈ S, b i) := by
   classical
   induction S using Finset.induction_on with
   | empty => simp [(encode_zero F 0 0).mpr ⟨rfl, rfl⟩]
   | @insert i S hi ih =>
     rw [Finset.sum_insert hi, Finset.sum_insert hi, Finset.sum_insert hi, ih]
     funext j
-    simp [encode]
+    simp [complexFieldPair]
     ring
 
 section
@@ -648,10 +650,10 @@ def relativeDelay {n : ℕ} (w : Fin (n + 1) → VacuumWave F) (i : Fin (n + 1))
   map_smul' a x := by simp [real_inner_smul_left, mul_sub]
 
 private lemma polar_diff (w : VacuumWave F) (u v : ℝ) :
-    Polar w.dir (encode F (deriv w.e u - deriv w.e v) (deriv w.b u - deriv w.b v)) := by
-  have h (a b c d : V) : encode F (a - b) (c - d) = encode F a c - encode F b d := by
+    Polar w.dir (complexFieldPair F (deriv w.e u - deriv w.e v) (deriv w.b u - deriv w.b v)) := by
+  have h (a b c d : V) : complexFieldPair F (a - b) (c - d) = complexFieldPair F a c - complexFieldPair F b d := by
     funext i
-    simp [encode]
+    simp [complexFieldPair]
     ring
   unfold Polar
   rw [h, map_sub, wave_polar w u, wave_polar w v, smul_sub]
@@ -685,7 +687,7 @@ lemma four_wave_period (w : Fin 4 → VacuumWave F) (q r : Fin 4 → ℝ) (h : q
   have b := derivative_balance w r he' hb' z
   rw [Fin.sum_univ_succ (n := 3), Fin.sum_univ_succ (n := 3), h] at a
   rw [Fin.sum_univ_succ (n := 3), Fin.sum_univ_succ (n := 3)] at b
-  have hz : (∑ i : Fin 3, encode F
+  have hz : (∑ i : Fin 3, complexFieldPair F
       (deriv (w i.succ).e (q i.succ + z) - deriv (w i.succ).e (r i.succ + z))
       (deriv (w i.succ).b (q i.succ + z) - deriv (w i.succ).b (r i.succ + z))) = 0 := by
     rw [encode_sum, encode_zero, Finset.sum_sub_distrib, Finset.sum_sub_distrib,
@@ -711,7 +713,7 @@ variable {F : FreeSpace}
 is aligned. The index runs over the remaining four waves. -/
 def waveContrast (w : Fin 5 → VacuumWave F) (q r : Fin 5 → ℝ)
     (z : ℝ) (i : Fin 4) : Fin 3 → ℂ :=
-  encode F (deriv (w i.succ).e (r i.succ + z) - deriv (w i.succ).e (q i.succ + z))
+  complexFieldPair F (deriv (w i.succ).e (r i.succ + z) - deriv (w i.succ).e (q i.succ + z))
     (deriv (w i.succ).b (r i.succ + z) - deriv (w i.succ).b (q i.succ + z))
 
 lemma waveContrast_eq_zero (w : Fin 5 → VacuumWave F) (q r : Fin 5 → ℝ)

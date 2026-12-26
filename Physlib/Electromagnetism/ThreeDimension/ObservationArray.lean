@@ -1065,7 +1065,9 @@ lemma five_wave_injective {F : FreeSpace} {p : Space} {D : Set Space}
   have h0 : (0 : Fin 5) ≠ a.symm j := by
     intro eq
     apply hn
-    simpa [a] using congrArg a eq
+    have he := congrArg a eq
+    rw [Equiv.apply_symm_apply] at he
+    simpa [a] using he
   have e0 : e 0 = i := by
     rw [show e 0 = a (Equiv.swap (1 : Fin 5) (a.symm j) 0) from rfl,
       Equiv.swap_apply_of_ne_of_ne (by decide) h0]
@@ -1078,7 +1080,8 @@ lemma five_wave_injective {F : FreeSpace} {p : Space} {D : Set Space}
        (∑ k, planeWave ((w ∘ e) k).b F.c ((w ∘ e) k).dir u x) = 0) ↔
       ((∑ k, planeWave (w k).e F.c (w k).dir u x) = 0 ∧
        (∑ k, planeWave (w k).b F.c (w k).dir u x) = 0) := by
-    rw [re (fun v => planeWave v.e F.c v.dir u x), re (fun v => planeWave v.b F.c v.dir u x)]
+    exact and_congr (congrArg (· = 0) (re (fun v => planeWave v.e F.c v.dir u x))).to_iff
+      (congrArg (· = 0) (re (fun v => planeWave v.b F.c v.dir u x))).to_iff
   obtain ⟨x, _, z, hz, _⟩ := five_wave_constraint hp h (w ∘ e)
     (fun x hx u => (eq x u).mpr (hw x hx u)) t y (mt (eq y t).mp hy)
   apply hz
