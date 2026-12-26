@@ -1,0 +1,127 @@
+/-
+Copyright (c) 2026 Sven Hardy Benson. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Sven Hardy Benson
+-/
+module
+
+public import Physlib.Optics.FringeContrast
+public import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
+import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.Ring
+
+/-!
+
+# Coherence of an extended source
+
+Unit visibility modulus is equivalent to constant phase modulo whole turns almost everywhere.
+
+## i. Overview
+
+Normalize a nonzero brightness measure to a probability measure. The phase may
+vary measurably across the source. The mean squared chord distance from the mean
+phasor is exactly the deficit in squared visibility. The result covers diffuse
+sources, atoms and mixtures without a pixel approximation.
+
+## ii. Key results
+
+- `Optics.SourceCoherence.variance` gives the exact coherence deficit.
+- `Optics.SourceCoherence.full_iff` describes all full contrast sources.
+
+## iii. Table of contents
+
+- A. Normalized visibility
+- B. Equality and phase support
+
+## iv. References
+
+- See the phasor convention in `Physlib.Optics.FringeContrast`.
+
+-/
+
+@[expose] public section
+
+noncomputable section
+
+namespace Optics.SourceCoherence
+
+open MeasureTheory FringeContrast
+open scoped ComplexConjugate
+
+/-!
+
+## A. Normalized visibility
+
+-/
+
+variable {X : Type*} [MeasurableSpace X] (μ : Measure X) [IsProbabilityMeasure μ]
+
+/-- Complex visibility per unit flux. -/
+def coherence (θ : X → ℝ) : ℂ := ∫ x, phasor (θ x) ∂μ
+
+private lemma unit (t : ℝ) : ‖phasor t‖ = 1 := Complex.norm_exp_ofReal_mul_I t
+
+private lemma deviation (θ : X → ℝ) (z : ℂ) :
+    (fun x => ‖phasor (θ x) - z‖ ^ 2) =
+      fun x => (1 + ‖z‖ ^ 2) - 2 * RCLike.re (phasor (θ x) * conj z) := by
+  funext x
+  have h := congrArg (fun t : ℝ => t ^ 2) (unit (θ x))
+  change ‖phasor (θ x)‖ ^ 2 = 1 ^ 2 at h
+  change _ = _ - 2 * (phasor (θ x) * conj z).re
+  simp only [Complex.sq_norm, Complex.normSq_apply, Complex.sub_re, Complex.sub_im,
+    Complex.mul_re, Complex.conj_re, Complex.conj_im] at h ⊢
+  linarith
+
+private lemma integrable_phase {θ : X → ℝ} (h : Measurable θ) :
+    Integrable (fun x => phasor (θ x)) μ := by
+  have hc : Continuous phasor := by unfold phasor; fun_prop
+  exact Integrable.of_bound (hc.measurable.comp h).aestronglyMeasurable 1
+    (Filter.Eventually.of_forall fun x => (unit (θ x)).le)
+
+/-- Mean squared deviation from the complex centroid, with no phase unwrapping. -/
+lemma variance {θ : X → ℝ} (h : Measurable θ) :
+    (∫ x, ‖phasor (θ x) - coherence μ θ‖ ^ 2 ∂μ) = 1 - ‖coherence μ θ‖ ^ 2 := by
+  let z := coherence μ θ
+  have hi := (integrable_phase μ h).mul_const (conj z)
+  change (∫ x, ‖phasor (θ x) - z‖ ^ 2 ∂μ) = 1 - ‖z‖ ^ 2
+  rw [deviation θ z, integral_sub (integrable_const _) (hi.re.const_mul 2),
+    integral_const_mul, integral_re hi, integral_mul_const]
+  change (∫ _ : X, (1 + ‖z‖ ^ 2) ∂μ) - 2 * (z * conj z).re = _
+  rw [Complex.mul_conj, Complex.ofReal_re, Complex.sq_norm]
+  simp only [integral_const, probReal_univ, one_smul]
+  ring
+
+/-!
+
+## B. Equality and phase support
+
+-/
+
+/-- The whole emitting measure lies on one phase class exactly at full contrast. -/
+lemma full_iff {θ : X → ℝ} (h : Measurable θ) :
+    ‖coherence μ θ‖ = 1 ↔ ∃ t : ℝ, ∀ᵐ x ∂μ, ∃ n : ℤ, θ x - t = n * (2 * Real.pi) := by
+  constructor
+  · intro he
+    let z := coherence μ θ
+    have hi : Integrable (fun x => ‖phasor (θ x) - z‖ ^ 2) μ := by
+      rw [deviation]
+      exact (integrable_const _).sub (((integrable_phase μ h).mul_const (conj z)).re.const_mul 2)
+    have hz : (∫ x, ‖phasor (θ x) - z‖ ^ 2 ∂μ) = 0 := by
+      rw [variance μ h, he]
+      norm_num
+    have ha := (integral_eq_zero_iff_of_nonneg (fun _ => sq_nonneg _) hi).mp hz
+    have hb : ∀ᵐ x ∂μ, phasor (θ x) = z := by
+      filter_upwards [ha] with x hx
+      simpa [sub_eq_zero] using hx
+    obtain ⟨y, hy⟩ := hb.exists
+    refine ⟨θ y, ?_⟩
+    filter_upwards [hb] with x hx
+    exact (phasor_eq_iff _ _).mp (hx.trans hy.symm)
+  · rintro ⟨t, ht⟩
+    have he : (fun x => phasor (θ x)) =ᵐ[μ] fun _ => phasor t :=
+      ht.mono fun _ hx => (phasor_eq_iff _ _).mpr hx
+    rw [coherence, integral_congr_ae he, integral_const, probReal_univ, one_smul, unit]
+
+end Optics.SourceCoherence
+
+end
