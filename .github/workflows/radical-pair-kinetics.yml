@@ -1,0 +1,77 @@
+name: RadicalPairKinetics and kernel replay
+on:
+  push:
+    branches: ['research/radical-pair-kinetics']
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      LAKE_CACHE_DIR: .lake/cache
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Check exact head and install Lean
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Restore caches
+        run: |
+          lake exe cache get
+          LAKE_CONFIG="$PWD/lake-cache.toml" lake cache get --scope="physlib-master/$(tr '/:' '--' < lean-toolchain | tr -d '[:space:]')/physlib" || echo "Building locally"
+      - name: Compile and replay
+        run: |
+          set -euo pipefail
+          if grep -nE '\b(sorry|admit|native_decide|axiom)\b' QuantumInfo/Measurements/RadicalPairKinetics.lean; then exit 1; fi
+          lake build QuantumInfo.Measurements.RadicalPairKinetics
+          lake env lean -DwarningAsError=true QuantumInfo/Measurements/RadicalPairKinetics.lean
+          lake env leanchecker --verbose QuantumInfo.Measurements.RadicalPairKinetics
+          lake exe module_doc_lint
+          bash scripts/lint/required/lint-style.sh
+      - name: Audit axioms and regression tests
+        run: |
+          set -euo pipefail
+          cat > /tmp/CheckModel.lean <<'LEAN'
+          import QuantumInfo.Measurements.RadicalPairKinetics
+          noncomputable section
+          #print axioms GuessTrial.RadicalPair.Rates.damping
+          #print axioms GuessTrial.RadicalPair.Rates.damping_pos
+          #print axioms GuessTrial.RadicalPair.Rates.generator
+          #print axioms GuessTrial.RadicalPair.Rates.exists_evolution
+          #print axioms GuessTrial.RadicalPair.Rates.energy_bound
+          #print axioms GuessTrial.RadicalPair.Rates.decay
+          #print axioms GuessTrial.RadicalPair.Rates.scale
+          #print axioms GuessTrial.RadicalPair.Rates.scale_pos
+          #print axioms GuessTrial.RadicalPair.Rates.triplet
+          #print axioms GuessTrial.RadicalPair.Rates.balance
+          #print axioms GuessTrial.RadicalPair.Rates.yield_limit
+          #print axioms GuessTrial.RadicalPair.Rates.coherent
+          open GuessTrial.RadicalPair Filter
+
+          def rates : Rates := ⟨1, 2, 1/2, by norm_num, by norm_num, by norm_num⟩
+
+          example : (rates.triplet 2 : ℝ) = 2/5 := by
+            norm_num [Rates.triplet, Rates.scale, Rates.damping, rates]
+
+          example (r : Rates) : (r.triplet 0 : ℝ) = 0 := by
+            simp [Rates.triplet]
+
+          example (r : Rates) (w : ℝ) :
+              ∃ a b y p, r.Evolution w a b y p ∧ Tendsto p atTop (nhds (r.triplet w : ℝ)) := by
+            obtain ⟨a, b, y, p, h⟩ := r.exists_evolution w
+            exact ⟨a, b, y, p, h, Rates.yield_limit h⟩
+          LEAN
+          lake env lean -DwarningAsError=true /tmp/CheckModel.lean | tee audit.log
+          python3 - <<'PY'
+          import re
+          results = re.findall(r"'([^']+)' (?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)", open("audit.log").read())
+          assert len(results) == 12, results
+          for name, axioms in results:
+              assert set(filter(None, map(str.strip, axioms.split(",")))) <= {"propext", "Classical.choice", "Quot.sound"}, name
+          PY
