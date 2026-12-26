@@ -634,6 +634,7 @@ public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.QubitEntrop
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.QubitOpen
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.QubitTable
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.QutritCounterexample
+public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.QutritHierarchy
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.QutritMixture
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.QutritObstruction
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.RationalCostCover
