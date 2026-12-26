@@ -14,6 +14,8 @@ public import Mathlib.Tactic.FieldSimp
 /-!
 # Exact bounded-flow realization on rooted Kuramoto forests
 
+Bounded antisymmetric flows are realized by phase differences on tree-supported networks.
+
 ## i. Overview
 
 With a rooted parent order, phase differences on edges can be prescribed
@@ -25,6 +27,7 @@ hold without a support hypothesis.
 ## ii. Key results
 
 - `exists_phases_of_boundedFlow`: construct phase lifts using arcsine.
+- `exists_phases_of_isTree`: specialize to a standard simple graph tree.
 - `attainable_velocity_iff_flow`: exact equality of attainable velocities.
 - `attainable_error_iff_flow`: exact equality of attainable errors.
 - `cut_optimal_phase_of_flow_witness`: lift an attaining cut certificate.
@@ -35,6 +38,7 @@ hold without a support hypothesis.
 
 - A. Bounded flows and rooted support
 - B. Exact realization and optimization
+  - B.1. Standard simple-graph trees
 - C. A cyclic counterexample
 
 ## iv. References
@@ -305,7 +309,7 @@ lemma two_vertex_exact_optimum (T : KuramotoNetwork Bool) (Ω : ℝ)
     exact Finset.sum_nonneg fun i _ ↦ abs_nonneg _
 
 /-!
-## B1. Standard simple-graph trees
+### B.1. Standard simple-graph trees
 -/
 
 omit [Fintype ι] [DecidableEq ι] in
