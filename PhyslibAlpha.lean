@@ -160,6 +160,7 @@ public import PhyslibAlpha.ClassicalMechanics.CentralForce.ConservedQuantities
 public import PhyslibAlpha.ClassicalMechanics.CentralForce.LiouvilleIntegrable
 public import PhyslibAlpha.ClassicalMechanics.ChargedParticle.Basic
 public import PhyslibAlpha.ClassicalMechanics.ChargedParticle.CollectorOutput
+public import PhyslibAlpha.ClassicalMechanics.ChargedParticle.CoupledStability
 public import PhyslibAlpha.ClassicalMechanics.ChargedParticle.DirectConverter
 public import PhyslibAlpha.ClassicalMechanics.ChargedParticle.Energy
 public import PhyslibAlpha.ClassicalMechanics.ChargedParticle.EquationOfMotion
