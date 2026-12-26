@@ -1,4 +1,4 @@
-name: Magnetic moment preflight 31
+name: Magnetic moment integration
 on:
   push:
     branches: ['verify/moment-preflight-31']
@@ -22,14 +22,55 @@ jobs:
       - name: Compile with warnings as errors
         run: |
           set -euo pipefail
-          lake exe cache get Mathlib.Analysis.Calculus.Deriv.Comp Mathlib.Analysis.Calculus.Deriv.Mul Mathlib.Analysis.Calculus.Deriv.Prod Mathlib.Tactic.Ring Mathlib.Analysis.Calculus.MeanValue Mathlib.Tactic.Linarith Mathlib.Tactic.Ring Mathlib.Analysis.Calculus.ContDiff.Operations Mathlib.Analysis.Normed.Group.Bounded Mathlib.Analysis.Normed.Module.FiniteDimension Mathlib.Tactic.FinCases Mathlib.Tactic.Linarith Mathlib.Tactic.NormNum Mathlib.Analysis.Calculus.Deriv.Comp Mathlib.Analysis.Calculus.Deriv.Mul Mathlib.Analysis.Calculus.FDeriv.Mul Mathlib.Tactic.FinCases Mathlib.Tactic.FunProp Mathlib.Tactic.Linarith Mathlib.Tactic.NormNum Mathlib.LinearAlgebra.CrossProduct Mathlib.Analysis.Calculus.Deriv.Comp Mathlib.Analysis.Calculus.Deriv.Mul Mathlib.Analysis.Calculus.Deriv.Prod Mathlib.Analysis.Calculus.FDeriv.Mul Mathlib.Tactic.Abel Mathlib.Tactic.FinCases Mathlib.Tactic.Ring Mathlib.Analysis.ODE.Gronwall Mathlib.Tactic.Linarith Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv Mathlib.Tactic.FieldSimp Mathlib.MeasureTheory.Measure.WithDensity Mathlib.Analysis.Complex.Isometry Mathlib.MeasureTheory.Measure.Lebesgue.Complex Mathlib.Analysis.Calculus.MeanValue Mathlib.Analysis.Complex.RealDeriv Mathlib.Analysis.SpecialFunctions.ExpDeriv Mathlib.Analysis.Calculus.Deriv.Comp Mathlib.Analysis.Calculus.Deriv.Prod Mathlib.Analysis.Calculus.Deriv.Add Mathlib.Analysis.Calculus.Deriv.Mul Mathlib.Tactic.FunProp Mathlib.Tactic.Ring Mathlib.Analysis.SpecialFunctions.Complex.Arg Mathlib.Algebra.Order.ToIntervalMod Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds Mathlib.Tactic.Linarith Mathlib.Analysis.InnerProductSpace.Calculus Mathlib.Analysis.SpecialFunctions.Complex.Arg Mathlib.Analysis.SpecialFunctions.Trigonometric.Inverse Mathlib.Tactic.FieldSimp Mathlib.Analysis.Calculus.Deriv.Mul Mathlib.Analysis.Calculus.Deriv.Inverse Mathlib.Analysis.Calculus.Deriv.MeanValue Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus Mathlib.MeasureTheory.Group.AddCircle Mathlib.MeasureTheory.Measure.Prod Mathlib.MeasureTheory.Integral.Lebesgue.Map Mathlib.Topology.Instances.Irrational Mathlib.Tactic.FieldSimp Mathlib.Tactic.FunProp Mathlib.Analysis.Normed.Group.AddCircle Mathlib.Topology.Instances.AddCircle.DenseSubgroup Mathlib.Algebra.Ring.Periodic Mathlib.Topology.DenseEmbedding Mathlib.Tactic.Abel Mathlib.Tactic.NormNum
-          lake build PhyslibAlpha.Plasma.AdiabaticInvariant PhyslibAlpha.Plasma.MirrorExclusion PhyslibAlpha.Plasma.UniformMoment PhyslibAlpha.Plasma.SolenoidalProfile
-          cat >/tmp/check.lean <<'EOF'
+          lake exe cache get Mathlib.Analysis.Calculus.Deriv.Comp Mathlib.Analysis.Calculus.Deriv.Mul Mathlib.Analysis.Calculus.Deriv.Prod Mathlib.Tactic.Module Mathlib.Tactic.Ring Mathlib.Tactic.FieldSimp Mathlib.Tactic.FinCases Mathlib.Analysis.Calculus.MeanValue Mathlib.Tactic.Linarith Mathlib.Analysis.Calculus.ContDiff.Operations Mathlib.Analysis.Normed.Group.Bounded Mathlib.Analysis.Normed.Module.FiniteDimension Mathlib.Tactic.NormNum Mathlib.Analysis.Calculus.FDeriv.Mul Mathlib.Tactic.FunProp Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv Mathlib.Tactic.LinearCombination Mathlib.Tactic.Abel Mathlib.LinearAlgebra.CrossProduct Mathlib.Analysis.Calculus.Deriv.Comp Mathlib.Analysis.Calculus.Deriv.Mul Mathlib.Analysis.Calculus.Deriv.Prod Mathlib.Analysis.Calculus.FDeriv.Mul Mathlib.Tactic.Abel Mathlib.Tactic.FinCases Mathlib.Tactic.Ring Mathlib.Analysis.ODE.Gronwall Mathlib.Tactic.Linarith Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv Mathlib.Tactic.FieldSimp Mathlib.MeasureTheory.Measure.WithDensity Mathlib.Analysis.Complex.Isometry Mathlib.MeasureTheory.Measure.Lebesgue.Complex Mathlib.Analysis.Calculus.MeanValue Mathlib.Analysis.Complex.RealDeriv Mathlib.Analysis.SpecialFunctions.ExpDeriv Mathlib.Analysis.Calculus.Deriv.Comp Mathlib.Analysis.Calculus.Deriv.Prod Mathlib.Analysis.Calculus.Deriv.Add Mathlib.Analysis.Calculus.Deriv.Mul Mathlib.Tactic.FunProp Mathlib.Tactic.Ring Mathlib.Analysis.SpecialFunctions.Complex.Arg Mathlib.Algebra.Order.ToIntervalMod Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds Mathlib.Tactic.Linarith Mathlib.Analysis.InnerProductSpace.Calculus Mathlib.Analysis.SpecialFunctions.Complex.Arg Mathlib.Analysis.SpecialFunctions.Trigonometric.Inverse Mathlib.Tactic.FieldSimp Mathlib.Analysis.Calculus.Deriv.Mul Mathlib.Analysis.Calculus.Deriv.Inverse Mathlib.Analysis.Calculus.Deriv.MeanValue Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus Mathlib.MeasureTheory.Group.AddCircle Mathlib.MeasureTheory.Measure.Prod Mathlib.MeasureTheory.Integral.Lebesgue.Map Mathlib.Topology.Instances.Irrational Mathlib.Tactic.FieldSimp Mathlib.Tactic.FunProp Mathlib.Analysis.Normed.Group.AddCircle Mathlib.Topology.Instances.AddCircle.DenseSubgroup Mathlib.Algebra.Ring.Periodic Mathlib.Topology.DenseEmbedding Mathlib.Tactic.Abel Mathlib.Tactic.NormNum
+          lake build PhyslibAlpha.Plasma.MomentBalance PhyslibAlpha.Plasma.MomentCorrector PhyslibAlpha.Plasma.AdiabaticInvariant PhyslibAlpha.Plasma.MirrorExclusion PhyslibAlpha.Plasma.UniformMoment PhyslibAlpha.Plasma.SolenoidalProfile PhyslibAlpha.Plasma.MagneticShear PhyslibAlpha.Plasma.AdiabaticConfinement
+          cat > /tmp/StreamingTest.lean <<'EOF'
+          import PhyslibAlpha.Plasma.MomentBalance
+          import PhyslibAlpha.Plasma.MomentCorrector
           import PhyslibAlpha.Plasma.AdiabaticInvariant
           import PhyslibAlpha.Plasma.MirrorExclusion
           import PhyslibAlpha.Plasma.UniformMoment
           import PhyslibAlpha.Plasma.SolenoidalProfile
+          import PhyslibAlpha.Plasma.MagneticShear
+          import PhyslibAlpha.Plasma.AdiabaticConfinement
           import Mathlib.Tactic.NormNum
+          #print axioms Plasma.Gyro.pairing_deriv
+          #print axioms Plasma.Gyro.Motion.parallel_deriv
+          #print axioms Plasma.Gyro.Motion.moment_deriv
+          #print axioms Plasma.Gyro.transverse_trace
+          #print axioms Plasma.Gyro.rate_eq_oscillation
+          #print axioms Plasma.Gyro.quadrature_deriv
+          #print axioms Plasma.Gyro.primitive_deriv
+          #print axioms Plasma.Gyro.Motion.frozen_deriv
+          #print axioms Plasma.Gyro.Motion.slow_rate
+          #print axioms Plasma.Gyro.Motion.adiabatic_deriv
+          #print axioms Plasma.Gyro.Motion.action_error
+          #print axioms Plasma.Gyro.Window.moment_error
+          #print axioms Plasma.Gyro.Window.mirror_bound
+          #print axioms Plasma.Gyro.Window.confined
+          #print axioms Plasma.Gyro.Motion.speed_cap
+          #print axioms Plasma.Gyro.uniform_windows
+          #print axioms Plasma.Gyro.uniform_moment
+          #print axioms Plasma.Gyro.trace_product
+          #print axioms Plasma.Gyro.tangent_of_unit
+          #print axioms Plasma.Gyro.correction_smooth
+          #print axioms Plasma.Gyro.Profile.of_solenoidal
+          #print axioms Plasma.Gyro.shear_invariant
+          #print axioms Plasma.Gyro.shear_moment_eq
+          #print axioms Plasma.Gyro.shear_stability
+          #print axioms Plasma.Gyro.Motion.slow_position
+          #print axioms Plasma.Gyro.solenoidal_stability
+          #print axioms Plasma.Gyro.uniform_exclusion
+          open Plasma.Gyro Matrix
+          example (d : Vec) (hd : d ⬝ᵥ d = 1) (k : Vec → ℝ) (z : Vec) :
+              moment (fun _ => d) k z d = 0 := by simp [moment, hd]
+          example (c : ℝ) (z : Vec) :
+              moment (fun _ => ![0, 0, 1]) (fun _ => c) z ![3, 4, 7] = c * 25 / 2 := by
+            norm_num [moment, vec3_dotProduct]
+          open Plasma.Gyro Matrix
+          example (d w : Vec) (c : ℝ) : gyroPrimitive d c 0 0 w = 0 := by simp [gyroPrimitive]
+          example (d : Vec) (c : ℝ) (L : Vec →L[ℝ] Vec) (a : Vec →L[ℝ] ℝ) :
+              gyroPrimitive d c L a d = 0 := by simp [gyroPrimitive, cross_self]
           open Plasma.Gyro
           example (b : Vec → Vec) (k : Vec → ℝ) (z w : Vec) :
               action b k 0 z w = moment b k z w := by simp [action]
@@ -65,5 +106,51 @@ jobs:
           example (d : Vec) (c : ℝ) (z w : Vec) :
               correction (fun _ => d) (fun _ => c) z w = 0 := by
             simp [correction, gyroPrimitive]
+          open Plasma.Gyro Matrix
+          example {x v : ℝ → Vec} (h : Motion (shear (1 / 100)) (fun _ => 1) x v)
+              (hv : v 0 ⬝ᵥ v 0 ≤ 1) (t : ℝ) :
+              |moment (shear (1 / 100)) (fun _ => 1) (x t) (v t) -
+                moment (shear (1 / 100)) (fun _ => 1) (x 0) (v 0)| ≤ 1 / 200 := by
+            exact (shear_stability h (V := 1) zero_le_one (by simpa using hv) t 0).trans_eq
+              (by norm_num)
+          example {x v : ℝ → Vec} (h : Motion (shear 0) (fun _ => 1) x v) (t s : ℝ) :
+              pitchSpeed 0 x v t = pitchSpeed 0 x v s := by simpa using shear_invariant h t s
+          open Plasma.Gyro Matrix
+          example {b : Vec → Vec} {k : Vec → ℝ} {x v : ℝ → Vec} (h : Motion b k x v)
+              (hv : v 0 ⬝ᵥ v 0 ≤ 4) (hx : x 0 = 0) :
+              ‖dilation (1 / 100) (x 100)‖ ≤ 2 := by
+            have he := h.slow_position (V := 2) (ε := 1 / 100) (R := 0) (S := 1) (t := 100)
+              (by norm_num) (by norm_num; exact hv) (by norm_num) (by simp [hx])
+              (by norm_num) (by norm_num)
+            simpa using he
+          example {b : Vec → Vec} {k : Vec → ℝ} {x v : ℝ → Vec}
+              (h : Window b k (1 / 100) x v 100 1 2 3) (hv : v 0 ⬝ᵥ v 0 = 1)
+              (hi : k (dilation (1 / 100) (x 0)) = 1)
+              (hp : v 0 ⬝ᵥ b (dilation (1 / 100) (x 0)) = 0)
+              (hk : 0 < k (dilation (1 / 100) (x 100))) :
+              43 / 50 ≤ k (dilation (1 / 100) (x 100)) := by
+            have he := h.mirror_bound (Set.right_mem_Icc.mpr (by norm_num)) hk
+            rw [moment, hv, hi, hp] at he
+            norm_num at he ⊢
+            exact he
           EOF
-          lake env lean -DwarningAsError=true /tmp/check.lean
+          lake env lean -DwarningAsError=true /tmp/StreamingTest.lean | tee /tmp/audit.log
+          python3 - <<'PY'
+          import re
+          rows = re.findall(r"'([^']+)' (?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)", open('/tmp/audit.log').read())
+          assert len(rows) == 27, rows
+          for name, ax in rows:
+              assert set(filter(None, map(str.strip, ax.split(',')))) <= {'propext','Quot.sound','Classical.choice'}, (name, ax)
+          PY
+      - name: Replay all modules
+        run: |
+          lake env leanchecker --verbose PhyslibAlpha.Plasma.MomentBalance
+          lake env leanchecker --verbose PhyslibAlpha.Plasma.MomentCorrector
+          lake env leanchecker --verbose PhyslibAlpha.Plasma.AdiabaticInvariant
+          lake env leanchecker --verbose PhyslibAlpha.Plasma.MirrorExclusion
+          lake env leanchecker --verbose PhyslibAlpha.Plasma.UniformMoment
+          lake env leanchecker --verbose PhyslibAlpha.Plasma.SolenoidalProfile
+          lake env leanchecker --verbose PhyslibAlpha.Plasma.MagneticShear
+          lake env leanchecker --verbose PhyslibAlpha.Plasma.AdiabaticConfinement
+          ./scripts/lint/required/alpha/alphaPythonLinters.sh
+          lake exe module_doc_lint

@@ -567,6 +567,8 @@ public import PhyslibAlpha.Particles.StandardModel.LocalFieldAlgebra.YukawaSecto
 public import PhyslibAlpha.Particles.StandardModel.LocalFieldAlgebra.YukawaSector.GaugeWeight
 public import PhyslibAlpha.Particles.StandardModel.LocalFieldAlgebra.YukawaSector.MassDimEight
 public import PhyslibAlpha.Particles.StandardModel.LocalFieldAlgebra.YukawaSector.MassDimLTEight
+public import PhyslibAlpha.Plasma.AdiabaticConfinement
+public import PhyslibAlpha.Plasma.AdiabaticInvariant
 public import PhyslibAlpha.Plasma.BoundaryInventory
 public import PhyslibAlpha.Plasma.ConfinementLifetime
 public import PhyslibAlpha.Plasma.CurvatureDrift
@@ -576,13 +578,17 @@ public import PhyslibAlpha.Plasma.FreeStreaming
 public import PhyslibAlpha.Plasma.HelicalExcursion
 public import PhyslibAlpha.Plasma.LorentzCharacteristics
 public import PhyslibAlpha.Plasma.LorentzConfinement
+public import PhyslibAlpha.Plasma.MagneticShear
+public import PhyslibAlpha.Plasma.MirrorExclusion
 public import PhyslibAlpha.Plasma.MomentBalance
 public import PhyslibAlpha.Plasma.MomentCorrector
 public import PhyslibAlpha.Plasma.NonuniformCentre
 public import PhyslibAlpha.Plasma.ProjectedCurvature
 public import PhyslibAlpha.Plasma.RadialEscape
 public import PhyslibAlpha.Plasma.RadialProfile
+public import PhyslibAlpha.Plasma.SolenoidalProfile
 public import PhyslibAlpha.Plasma.Stellarator
+public import PhyslibAlpha.Plasma.UniformMoment
 public import PhyslibAlpha.ProbabilisticTheory.Algebra.Alternative
 public import PhyslibAlpha.ProbabilisticTheory.Algebra.Derivation
 public import PhyslibAlpha.ProbabilisticTheory.Algebra.NuclearInvolution

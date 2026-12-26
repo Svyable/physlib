@@ -74,7 +74,8 @@ lemma trace_product (hk : DifferentiableAt ℝ k z) (hB : DifferentiableAt ℝ B
     Finset.mul_sum, ← Finset.sum_add_distrib]
   apply Finset.sum_congr rfl
   intro i _
-  change k z * _ + fderiv ℝ k z (Pi.single i 1) * B z i = _
+  change k z * fderiv ℝ B z (Pi.single i 1) i +
+    fderiv ℝ k z (Pi.single i 1) * B z i = _
   rw [mul_comm _ (B z i)]
 
 /-- The derivative of a unit direction lies in its orthogonal plane. -/
@@ -82,7 +83,7 @@ lemma tangent_of_unit (hb : Differentiable ℝ b) (hu : ∀ y, b y ⬝ᵥ b y = 
     b z ⬝ᵥ fderiv ℝ b z w = 0 := by
   let r (s : ℝ) := z + s • w
   have hr : HasDerivAt r w 0 := by
-    simpa using (((hasDerivAt_id' (0 : ℝ)).smul_const w).const_add z)
+    simpa only [one_smul] using (((hasDerivAt_id' (0 : ℝ)).smul_const w).const_add z)
   have hd := (hb (r 0)).hasFDerivAt.comp_hasDerivAt 0 hr
   have he := pairing_deriv hd hd
   have hz : (fun s => (b ∘ r) s ⬝ᵥ (b ∘ r) s) = fun _ => 1 := funext fun s => hu (r s)
@@ -141,7 +142,8 @@ lemma Profile.of_solenoidal (hb : ContDiff ℝ 2 b) (hk : ContDiff ℝ 2 k)
   have ha := hk.differentiable (by norm_num)
   refine ⟨hs, fun z w => ⟨hd z, ha z, tangent_of_unit hd hu z, ?_,
     hs.differentiable_one (z, w)⟩⟩
-  rw [hf, trace_product (ha z) (hB z), hdiv, mul_zero, zero_add, Pi.smul_apply,
-    map_smul, smul_eq_mul]
+  rw [hf, trace_product (ha z) (hB z), hdiv, mul_zero, zero_add]
+  change fderiv ℝ k z (k z • B z) = _
+  rw [map_smul, smul_eq_mul]
 
 end Plasma.Gyro
