@@ -468,7 +468,7 @@ private lemma reciprocal_eval (b : Module.Basis (Fin 3) ℝ Space) (i : Fin 3)
 private lemma reciprocal_basis (b : Module.Basis (Fin 3) ℝ Space) (i j : Fin 3) :
     ⟪b j, reciprocal b i⟫_ℝ = if j = i then 1 else 0 := by
   rw [reciprocal_eval, b.repr_self]
-  simp [Finsupp.single_apply]
+  simp [Finsupp.single_apply, eq_comm]
 
 private def shift (b : Module.Basis (Fin 3) ℝ Space) : Space :=
   ∑ i, (-(‖reciprocal b i‖ ^ 2) / 2) • b i
@@ -517,7 +517,6 @@ private lemma magnetic_add (s x y : Space) :
   apply PiLp.ext
   intro i
   simp [magneticAxis, cross_index]
-  ring
 
 private lemma electric_smul (F : FreeSpace) (a : ℝ) (x : Space) :
     electricAxis F (a • x) = a • electricAxis F x := by
@@ -612,13 +611,13 @@ private lemma midpoint_sample (b : Module.Basis (Fin 3) ℝ Space) (F : FreeSpac
   change sample b F p y t i = _
   rw [sample_eq, ht, zero_mul, zero_add]
   cases i using Fin.cases with
-  | zero => simp [offset]
+  | zero => simp [offset, Ne.symm (Fin.succ_ne_zero j)]
   | succ k =>
     change Real.cos (⟪(1 / 2 : ℝ) • b j, reciprocal b k⟫_ℝ * (2 * Real.pi)) = _
     rw [real_inner_smul_left, reciprocal_basis]
     by_cases hj : j = k
     · subst k
-      rw [if_pos rfl, if_pos rfl, show (1 / 2 : ℝ) * 1 * (2 * Real.pi) = Real.pi by ring,
+      rw [ite_eq_left rfl, ite_eq_left rfl, show (1 / 2 : ℝ) * 1 * (2 * Real.pi) = Real.pi by ring,
         Real.cos_pi]
     · simp [hj, Ne.symm hj]
 
@@ -636,7 +635,7 @@ private lemma midpoint_nonzero (b : Module.Basis (Fin 3) ℝ Space) (F : FreeSpa
       rw [ht]
       split <;> simp [two_smul]
     simp_rw [key] at h
-    rw [Finset.sum_sub_distrib, he, Finset.sum_ite_eq', if_pos (Finset.mem_univ _),
+    rw [Finset.sum_sub_distrib, he, Finset.sum_ite_eq', ite_eq_left (Finset.mem_univ _),
       zero_sub, neg_eq_zero] at h
     exact (smul_eq_zero.mp h).resolve_left (by norm_num)
   have hall (i : Fin 4) : electricAxis F (a i) = 0 := by
