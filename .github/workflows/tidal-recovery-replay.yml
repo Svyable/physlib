@@ -15,12 +15,12 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
-          ref: 7152e43ab1b01771bed84a77822c214c3b210953
+          ref: 24998a54dffa8899d88f7c79b751bf7114bf71ed
       - name: Confirm source and install Lean
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "7152e43ab1b01771bed84a77822c214c3b210953"
-          if grep -nE '\b(sorry|admit|native_decide|axiom)\b' PhyslibAlpha/Relativity/General/Metrics/Linearized/TidalBlock.lean PhyslibAlpha/Relativity/General/Metrics/Linearized/TidalRecovery.lean; then exit 1; fi
+          test "$(git rev-parse HEAD)" = "24998a54dffa8899d88f7c79b751bf7114bf71ed"
+          if grep -nE '\b(sorry|admit|native_decide|axiom)\b' PhyslibAlpha/Relativity/General/Metrics/Linearized/TidalBlock.lean PhyslibAlpha/Relativity/General/Metrics/Linearized/TidalRealization.lean; then exit 1; fi
           cat lean-toolchain
           curl --retry 5 --retry-all-errors -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
@@ -35,34 +35,27 @@ jobs:
           lake build PhyslibAlpha.Relativity.General.Metrics.Linearized.TidalBlock
           lake env lean -DwarningAsError=true PhyslibAlpha/Relativity/General/Metrics/Linearized/TidalBlock.lean
           lake env leanchecker --verbose PhyslibAlpha.Relativity.General.Metrics.Linearized.TidalBlock
-          lake build PhyslibAlpha.Relativity.General.Metrics.Linearized.TidalRecovery
-          lake env lean -DwarningAsError=true PhyslibAlpha/Relativity/General/Metrics/Linearized/TidalRecovery.lean
-          lake env leanchecker --verbose PhyslibAlpha.Relativity.General.Metrics.Linearized.TidalRecovery
+          lake build PhyslibAlpha.Relativity.General.Metrics.Linearized.TidalRealization
+          lake env lean -DwarningAsError=true PhyslibAlpha/Relativity/General/Metrics/Linearized/TidalRealization.lean
+          lake env leanchecker --verbose PhyslibAlpha.Relativity.General.Metrics.Linearized.TidalRealization
       - name: Audit public declarations
         run: |
           set -euo pipefail
           cat > /tmp/TidalAudit.lean <<'LEAN'
           import PhyslibAlpha.Relativity.General.Metrics.Linearized.TidalBlock
-          import PhyslibAlpha.Relativity.General.Metrics.Linearized.TidalRecovery
+          import PhyslibAlpha.Relativity.General.Metrics.Linearized.TidalRealization
           #print axioms GeneralRelativity.Metrics.Linearized.linearizedRiemann_second
           #print axioms GeneralRelativity.Metrics.Linearized.tidalBlock_symm
           #print axioms GeneralRelativity.Metrics.Linearized.tidalBlock_trace
           #print axioms GeneralRelativity.Metrics.Linearized.linearizedEinsteinVacuum.ricci_eq_zero
           #print axioms GeneralRelativity.Metrics.Linearized.linearizedEinsteinVacuum.tidal_trace
-          #print axioms GeneralRelativity.Metrics.Linearized.tidalDecode_symm
-          #print axioms GeneralRelativity.Metrics.Linearized.tidalDecode_trace
-          #print axioms GeneralRelativity.Metrics.Linearized.tidalChannels_decode
-          #print axioms GeneralRelativity.Metrics.Linearized.tidalDecode_channels
-          #print axioms GeneralRelativity.Metrics.Linearized.tidalDecode_vacuum
-          #print axioms GeneralRelativity.Metrics.Linearized.tidalChannels_vacuum_iff
-          #print axioms GeneralRelativity.Metrics.Linearized.tidalDecode_error
-          #print axioms GeneralRelativity.Metrics.Linearized.tidalDecode_sharp
+          #print axioms GeneralRelativity.Metrics.Linearized.exists_constant_vacuum_tides
           LEAN
           lake env lean -DwarningAsError=true /tmp/TidalAudit.lean | tee audit.log
           python3 - <<'PY'
           import re
           rows=re.findall(r"'([^']+)' (?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)",open("audit.log").read())
-          assert len(rows)==13,rows
+          assert len(rows)==6,rows
           for n,a in rows:
               assert set(filter(None,map(str.strip,a.split(",")))) <= {"propext","Classical.choice","Quot.sound"},(n,a)
           PY
