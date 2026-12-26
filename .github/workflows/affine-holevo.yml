@@ -1,0 +1,79 @@
+name: AffineHolevo and kernel replay
+on:
+  push:
+    branches: ['research/affine-holevo']
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      LAKE_CACHE_DIR: .lake/cache
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Check exact head and install Lean
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Restore caches
+        run: |
+          lake exe cache get
+          LAKE_CONFIG="$PWD/lake-cache.toml" lake cache get --scope="physlib-master/$(tr '/:' '--' < lean-toolchain | tr -d '[:space:]')/physlib" || echo "Building locally"
+      - name: Compile and replay
+        run: |
+          set -euo pipefail
+          if grep -nE '\b(sorry|admit|native_decide|axiom)\b' QuantumInfo/Measurements/AffineHolevo.lean; then exit 1; fi
+          lake build QuantumInfo.Measurements.AffineHolevo
+          lake env lean -DwarningAsError=true QuantumInfo/Measurements/AffineHolevo.lean
+          lake env leanchecker --verbose QuantumInfo.Measurements.AffineHolevo
+          lake exe module_doc_lint
+          bash scripts/lint/required/lint-style.sh
+      - name: Audit axioms and regression tests
+        run: |
+          set -euo pipefail
+          cat > /tmp/CheckModel.lean <<'LEAN'
+          import QuantumInfo.Measurements.AffineHolevo
+          noncomputable section
+          #print axioms GuessTrial.OpenSpin.Holevo.transcript_le
+          #print axioms GuessTrial.OpenSpin.Holevo.rate_obstruction
+          #print axioms GuessTrial.OpenSpin.Holevo.AffineBound
+          #print axioms GuessTrial.OpenSpin.Holevo.offset_le
+          #print axioms GuessTrial.OpenSpin.Holevo.counter
+          #print axioms GuessTrial.OpenSpin.Holevo.counter_length
+          #print axioms GuessTrial.OpenSpin.Holevo.slope_nonneg
+          #print axioms GuessTrial.OpenSpin.Holevo.slope_le
+          #print axioms GuessTrial.OpenSpin.Holevo.affine_iff
+          open GuessTrial GuessTrial.OpenSpin GuessTrial.OpenSpin.Holevo Matrix Real
+          open scoped ComplexOrder
+          open GuessTrial.BinaryChannel GuessTrial.BinaryChannel.Feedback
+          example (a b : Prob) :
+              AffineBound Bool a b (capacity a b) (log 3) := by
+            rw [affine_iff]
+            norm_num
+
+          example : ¬AffineBound Unit 0 0 (-1) 1000 := by
+            intro h
+            have hh := slope_nonneg 0 0 h
+            norm_num at hh
+
+          example (a b : Prob) (c : ℝ) : ¬AffineBound Unit a b c 0 := by
+            intro h
+            have hh := offset_le a b h
+            have ht := log_pos (by norm_num : (1 : ℝ) < 2)
+            norm_num at hh
+            exact ht.not_ge hh
+          LEAN
+          lake env lean -DwarningAsError=true /tmp/CheckModel.lean | tee audit.log
+          python3 - <<'PY'
+          import re
+          results = re.findall(r"'([^']+)' (?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)", open("audit.log").read())
+          assert len(results) == 9, results
+          for name, axioms in results:
+              assert set(filter(None, map(str.strip, axioms.split(",")))) <= {"propext", "Classical.choice", "Quot.sound"}, name
+          PY
