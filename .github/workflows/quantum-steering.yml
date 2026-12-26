@@ -13,11 +13,11 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
-          ref: 566471f87a4301a1f3dea24ee3e1106af372d24f
+          ref: 9f676d77f89cb824f88c54f17f62404dfdf59a13
       - name: Check research head and install the pinned toolchain
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "566471f87a4301a1f3dea24ee3e1106af372d24f"
+          test "$(git rev-parse HEAD)" = "9f676d77f89cb824f88c54f17f62404dfdf59a13"
           curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
           ./scripts/lint/required/lint-style.sh
@@ -68,6 +68,7 @@ jobs:
           #print axioms CPTPMap.fromMES_block_le
           #print axioms CPTPMap.exists_success_iff
           #print axioms CPTPMap.pure_success_iff
+          #print axioms POVM.basisEffect
           #print axioms POVM.readBasis
           #print axioms POVM.readBasis_ofClassical
           #print axioms DMChannel.preparationSetting
@@ -126,7 +127,7 @@ jobs:
           import re
           s=open("audit.log").read()
           rows=re.findall(r"'([^']+)' (?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)",s)
-          assert len(rows)==40,rows
+          assert len(rows)==41,rows
           for n,a in rows:
               assert set(filter(None,map(str.strip,a.split(",")))) <= {"propext","Classical.choice","Quot.sound"},(n,a)
           PYEND
