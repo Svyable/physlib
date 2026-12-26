@@ -53,7 +53,7 @@ open scoped Matrix.Norms.Elementwise ComplexOrder
 abbrev PairBasis := Config (Site Unit Unit)
 
 lemma pair_card : Fintype.card PairBasis = 8 := by
-  simp [PairBasis, Config, Site, Fintype.card_fun]
+  simp [PairBasis, Config, Site]
 
 /-- An axial hyperfine tensor with only its zz component nonzero. -/
 def axial (g : ℝ) : Tensor := Matrix.of fun i j ↦ if i = 2 ∧ j = 2 then g else 0
@@ -95,7 +95,7 @@ lemma axial_diagonal (e : Bool) : (link (pairBond e)).IsDiag := by
   · rfl
 
 lemma pair_expand : pairEnergy = link (pairBond true) + link (pairBond false) := by
-  simp [pairEnergy, hamiltonian, Fintype.sum_bool]
+  simp [pairEnergy, hamiltonian]
 
 lemma pair_diagonal : pairEnergy.IsDiag := by
   rw [pair_expand]
