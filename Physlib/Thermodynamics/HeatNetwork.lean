@@ -109,7 +109,9 @@ lemma hasDerivAt_heat {T : ℝ → ι → ℝ} {v : ι → ℝ} {t : ℝ}
     HasDerivAt (fun s ↦ N.heat (T s)) 0 t := by
   have hd := HasDerivAt.sum (fun i (_ : i ∈ Finset.univ) ↦ (h.1 i).const_mul (N.capacity i))
   simp only [h.2, N.sum_inflow_eq_zero] at hd
-  simpa only [heat, Finset.sum_apply] using hd
+  convert hd using 1
+  funext s
+  simp only [heat, Finset.sum_apply]
 
 /-- Exact decay rate of the capacity-weighted squared temperature deviation. -/
 lemma hasDerivAt_deviation (r : ℝ) {T : ℝ → ι → ℝ} {v : ι → ℝ} {t : ℝ}
@@ -123,7 +125,9 @@ lemma hasDerivAt_deviation (r : ℝ) {T : ℝ → ι → ℝ} {v : ι → ℝ} {
     ring
   have hs := HasDerivAt.sum (fun i (_ : i ∈ Finset.univ) ↦ hd i)
   rw [N.sum_deviation_mul_inflow] at hs
-  simpa only [deviation, Finset.sum_apply] using hs
+  convert hs using 1
+  funext s
+  simp only [deviation, Finset.sum_apply]
 
 /-- Dissipation is nonnegative. -/
 lemma dissipation_nonneg (T : ι → ℝ) : 0 ≤ N.dissipation T := by
