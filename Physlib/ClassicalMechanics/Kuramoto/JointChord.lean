@@ -97,12 +97,12 @@ lemma normalizedDrops_surjective (θ : ι → ℝ) (G : SimpleGraph ι) (hG : G.
     intro h
     exact (not_lt_of_ge ho.le) (S.pos_order θ ⟨_,h⟩)
   have ha : G.Adj e.val.1 e.val.2 := (hcover _ _).mpr
-    (by simpa only [edgeRep, if_pos ho] using e.property)
+    (by simpa only [edgeRep, ite_eq_left ho] using e.property)
   change Real.sqrt (S.stiffness θ e.val.1 e.val.2) *
     (x e.val.1 - x e.val.2) = z e
   rw [hx _ _ ha]
   dsimp [δ,a]
-  rw [dif_pos e.property, dif_neg hr, sub_zero]
+  rw [dite_eq_left e.property, dite_eq_right hr, sub_zero]
   field_simp [(Real.sqrt_pos.mpr hp).ne']
 
 /-!
@@ -128,6 +128,7 @@ private lemma sum_dartSign (P : Finset (ι × ι)) (i j : ι) (x : ι → ℝ)
   let e₀ : P := ⟨edgeRep i j,h⟩
   rw [Finset.sum_eq_single e₀]
   · dsimp [dartSign,e₀]
+    rw [ite_eq_left rfl]
     unfold edgeRep
     split_ifs <;> ring
   · intro e _ hn
@@ -210,7 +211,7 @@ lemma signedEnergy_eq_jointForm (θ x : ι → ℝ) {G : SimpleGraph ι}
         rw [mul_pow, Real.sq_sqrt (neg_nonneg.mpr (S.neg_mem θ e).le)]
         dsimp [f]
         ring
-      _ = _ := Finset.sum_attach _ _
+      _ = _ := Finset.sum_attach (S.negativePairs θ) (fun e ↦ -f e)
   rw [hpos,hneg,Finset.sum_neg_distrib,sub_neg_eq_add]
   change (∑ e ∈ orientedPairs ι, f e) = _
   simp only [positivePairs, negativePairs, Finset.sum_filter, ← Finset.sum_add_distrib]
@@ -244,7 +245,9 @@ lemma signedEnergy_nonneg_iff_jointNorm (θ : ι → ℝ) (G : SimpleGraph ι)
     have hz := h x
     rw [hform x, hx] at hz
     have hn := (sq_le_sq₀ (norm_nonneg _) (norm_nonneg _)).mp (sub_nonneg.mp hz)
-    simpa only [one_mul, WithLp.toLp_ofLp] using hn
+    simp only [LinearEquiv.trans_apply, LinearMap.coe_toContinuousLinearMap,
+      Matrix.toLpLin_apply, one_mul]
+    simpa only [WithLp.toLp_ofLp] using hn
   · intro h x
     have hn := A.l2_opNorm_mulVec (S.normalizedDrops θ x)
     have hle : ‖WithLp.toLp 2 (A *ᵥ S.normalizedDrops θ x)‖ ≤
@@ -298,7 +301,9 @@ lemma jointNorm_iff_gramEigenvalues {m n : Type*} [Fintype m] [Fintype n]
       Matrix.l2_opNorm_diagonal] <;> rfl
   rw [← sq_le_sq₀ (norm_nonneg A) zero_le_one, one_pow, pow_two, ← hn, hd,
     pi_norm_le_iff_of_nonneg zero_le_one]
-  have hp i := Matrix.eigenvalues_self_mul_conjTranspose_nonneg A i
-  constructor <;> intro h i <;> simpa [Real.norm_eq_abs, abs_of_nonneg (hp i)] using h i
+  change (∀ i, ‖hG.eigenvalues i‖ ≤ 1) ↔ ∀ i, hG.eigenvalues i ≤ 1
+  have hp (i : m) : 0 ≤ hG.eigenvalues i :=
+    Matrix.eigenvalues_self_mul_conjTranspose_nonneg A i
+  simp only [Real.norm_eq_abs, abs_of_nonneg (hp _)]
 
 end ClassicalMechanics.KuramotoNetwork
