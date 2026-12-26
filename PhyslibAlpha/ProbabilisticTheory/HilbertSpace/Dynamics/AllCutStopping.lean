@@ -46,11 +46,11 @@ lemma diagonal_balance (p : ι → ℚ)
     (hp : ∀ i, 0 < (p i : ℝ)) (hn : ∑ i, (p i : ℝ) = 1) (t : ℚ) :
     passes q r t ([],p) = true ↔
       t * classicalD Q (fun i => p i) ≤ classicalI Q R (fun i => p i) := by
-  have hq' (i) : 0 < Q i := by exact_mod_cast hq i
-  have hb' (i j) : Q i * R i j = Q j * R j i := by exact_mod_cast hb i j
+  have hq' (i) : 0 < Q i := by dsimp only; exact_mod_cast hq i
+  have hb' (i j) : Q i * R i j = Q j * R j i := by dsimp only; exact_mod_cast hb i j
   rw [passes_iff e _ _ _ _ hq hb]
   let τ := state e ([],p)
-  have hp' (i) : 0 < p i := by exact_mod_cast hp i
+  have hp' (i) : 0 < p i := by dsimp only; exact_mod_cast hp i
   have he : τ.p = fun i => (p i : ℝ) := by
     funext i
     simp [τ,state,positive,hp',hn]
@@ -81,10 +81,10 @@ lemma cut_reject (hp : 0 < sideMass q s true) (ht : 0 < sideMass q s false)
   have hT : 0 < T := by unfold T; exact_mod_cast ht
   have hs : ∑ i ∈ Cut.side s true, Q i = P := by simp [P,sideMass]
   have hs' : ∑ i ∈ Cut.side s false, Q i = T := by simp [T,sideMass]
-  have hq' (i) : 0 < Q i := by exact_mod_cast hq i
-  have hb' (i j) : Q i * R i j = Q j * R j i := by exact_mod_cast hb i j
-  have hn' : ∑ i, Q i = 1 := by exact_mod_cast hn
-  have hr' (i j) : 0 ≤ R i j := by exact_mod_cast hr i j
+  have hq' (i) : 0 < Q i := by dsimp only; exact_mod_cast hq i
+  have hb' (i j) : Q i * R i j = Q j * R j i := by dsimp only; exact_mod_cast hb i j
+  have hn' : ∑ i, Q i = 1 := by dsimp only; exact_mod_cast hn
+  have hr' (i j) : 0 ≤ R i j := by dsimp only; exact_mod_cast hr i j
   have ha : Cut.crossing Q R s / (P*T) < (t : ℝ) := by
     rw [← Cut.cast_flux]
     unfold P T
@@ -99,13 +99,14 @@ lemma cut_reject (hp : 0 < sideMass q s true) (ht : 0 < sideMass q s false)
     have hbal : Cut.Balanced Q s := by intro b; cases b <;> linarith
     have hf : 4 * Cut.crossing Q R s < (t : ℝ) := by
       rw [show P = 1/2 by linarith,show T = 1/2 by linarith] at ha
-      linarith
+      convert ha using 1
+      ring_nf
     let p := fun i => (Cut.trial q r s t i : ℝ)
     have htest : (∀ i, 0 < p i) ∧ ∑ i, p i = 1 ∧
         classicalI Q R p < t * classicalD Q p := by
       simpa [p,Cut.trial,Cut.tilt,Cut.bias,apply_ite Rat.cast,Cut.cast_flux] using
         Cut.cut_witness_of_balance hq' hb' hr' hbal hf
-    simp only [cutCode,he,if_true] at hh
+    simp only [cutCode,he,ite_true] at hh
     exact htest.2.2.not_ge ((diagonal_balance e hq hb _ htest.1 htest.2.1 t).mp hh)
   have he' : P ≠ T := by unfold P T; exact_mod_cast he
   have hd : 0 < (T-P)*(log T-log P) := by

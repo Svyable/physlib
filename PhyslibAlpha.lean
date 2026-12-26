@@ -588,6 +588,7 @@ public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.AdaptiveCom
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.AdaptiveWidth
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.AllCutStopping
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.Automorphism
+public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.CutPoincare
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.CutStopping
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.EntropyBlindness
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.EntropyBracket
