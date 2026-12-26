@@ -15,12 +15,12 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
-          ref: 6f33545b7e0191c03678ba75287e3dfecf1bd2e8
+          ref: 2495b4a1594dd4a241fddc0e9aff55dfabc622d9
       - name: Confirm source and install Lean
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "6f33545b7e0191c03678ba75287e3dfecf1bd2e8"
-          if grep -nE '\b(sorry|admit|native_decide|axiom)\b' PhyslibAlpha/Relativity/General/Metrics/Linearized/VacuumFrame.lean PhyslibAlpha/Relativity/General/Metrics/Linearized/VacuumEvolution.lean PhyslibAlpha/Relativity/General/Metrics/Linearized/VacuumRadiation.lean; then exit 1; fi
+          test "$(git rev-parse HEAD)" = "2495b4a1594dd4a241fddc0e9aff55dfabc622d9"
+          if grep -nE '\b(sorry|admit|native_decide|axiom)\b' PhyslibAlpha/Relativity/General/Metrics/Linearized/VacuumFrame.lean PhyslibAlpha/Relativity/General/Metrics/Linearized/VacuumEvolution.lean PhyslibAlpha/Relativity/General/Metrics/Linearized/VacuumRadiation.lean PhyslibAlpha/Relativity/General/Metrics/Linearized/GaugeInvariance.lean PhyslibAlpha/Relativity/General/Metrics/Linearized/WaveDetector.lean PhyslibAlpha/Relativity/General/Metrics/Linearized/GravitomagneticTidal.lean PhyslibAlpha/Relativity/General/Metrics/Linearized/FrameDragging.lean; then exit 1; fi
           cat lean-toolchain
           curl --retry 5 --retry-all-errors -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
@@ -32,13 +32,21 @@ jobs:
           LAKE_CONFIG="$PWD/lake-cache.toml" lake cache get --scope="$scope/physlib" || echo "No core cache"
           if test -d .lake/cache/revisions/Physlib; then mv .lake/cache/revisions/Physlib /tmp/core-revisions; fi
           LAKE_CONFIG="$PWD/lake-cache.toml" lake cache get --scope="$scope/alpha" || echo "No alpha cache"
-          lake build PhyslibAlpha.Relativity.General.Metrics.Linearized.VacuumFrame PhyslibAlpha.Relativity.General.Metrics.Linearized.VacuumEvolution PhyslibAlpha.Relativity.General.Metrics.Linearized.VacuumRadiation
+          lake build PhyslibAlpha.Relativity.General.Metrics.Linearized.VacuumFrame PhyslibAlpha.Relativity.General.Metrics.Linearized.VacuumEvolution PhyslibAlpha.Relativity.General.Metrics.Linearized.VacuumRadiation PhyslibAlpha.Relativity.General.Metrics.Linearized.GaugeInvariance PhyslibAlpha.Relativity.General.Metrics.Linearized.WaveDetector PhyslibAlpha.Relativity.General.Metrics.Linearized.GravitomagneticTidal PhyslibAlpha.Relativity.General.Metrics.Linearized.FrameDragging
           lake env lean -DwarningAsError=true PhyslibAlpha/Relativity/General/Metrics/Linearized/VacuumFrame.lean
           lake env leanchecker --verbose PhyslibAlpha.Relativity.General.Metrics.Linearized.VacuumFrame
           lake env lean -DwarningAsError=true PhyslibAlpha/Relativity/General/Metrics/Linearized/VacuumEvolution.lean
           lake env leanchecker --verbose PhyslibAlpha.Relativity.General.Metrics.Linearized.VacuumEvolution
           lake env lean -DwarningAsError=true PhyslibAlpha/Relativity/General/Metrics/Linearized/VacuumRadiation.lean
           lake env leanchecker --verbose PhyslibAlpha.Relativity.General.Metrics.Linearized.VacuumRadiation
+          lake env lean -DwarningAsError=true PhyslibAlpha/Relativity/General/Metrics/Linearized/GaugeInvariance.lean
+          lake env leanchecker --verbose PhyslibAlpha.Relativity.General.Metrics.Linearized.GaugeInvariance
+          lake env lean -DwarningAsError=true PhyslibAlpha/Relativity/General/Metrics/Linearized/WaveDetector.lean
+          lake env leanchecker --verbose PhyslibAlpha.Relativity.General.Metrics.Linearized.WaveDetector
+          lake env lean -DwarningAsError=true PhyslibAlpha/Relativity/General/Metrics/Linearized/GravitomagneticTidal.lean
+          lake env leanchecker --verbose PhyslibAlpha.Relativity.General.Metrics.Linearized.GravitomagneticTidal
+          lake env lean -DwarningAsError=true PhyslibAlpha/Relativity/General/Metrics/Linearized/FrameDragging.lean
+          lake env leanchecker --verbose PhyslibAlpha.Relativity.General.Metrics.Linearized.FrameDragging
       - name: Audit public declarations
         run: |
           set -euo pipefail
@@ -46,6 +54,10 @@ jobs:
           import PhyslibAlpha.Relativity.General.Metrics.Linearized.VacuumFrame
           import PhyslibAlpha.Relativity.General.Metrics.Linearized.VacuumEvolution
           import PhyslibAlpha.Relativity.General.Metrics.Linearized.VacuumRadiation
+          import PhyslibAlpha.Relativity.General.Metrics.Linearized.GaugeInvariance
+          import PhyslibAlpha.Relativity.General.Metrics.Linearized.WaveDetector
+          import PhyslibAlpha.Relativity.General.Metrics.Linearized.GravitomagneticTidal
+          import PhyslibAlpha.Relativity.General.Metrics.Linearized.FrameDragging
           #print axioms GeneralRelativity.Metrics.Linearized.vacuumFrame_linearized
           #print axioms GeneralRelativity.Metrics.Linearized.frameElectric_symm
           #print axioms GeneralRelativity.Metrics.Linearized.frameMagnetic_symm
@@ -61,12 +73,26 @@ jobs:
           #print axioms GeneralRelativity.Metrics.Linearized.bel_conservation
           #print axioms GeneralRelativity.Metrics.Linearized.bel_flux_gap
           #print axioms GeneralRelativity.Metrics.Linearized.bel_radiation
+          #print axioms GeneralRelativity.Metrics.Linearized.MetricPerturbation.pureGauge_isC2At
+          #print axioms GeneralRelativity.Metrics.Linearized.linearizedChristoffel_pureGauge
+          #print axioms GeneralRelativity.Metrics.Linearized.linearizedRiemann_pureGauge
+          #print axioms GeneralRelativity.Metrics.Linearized.linearizedRiemann_gaugeTransform
+          #print axioms GeneralRelativity.Metrics.Linearized.detector_gauge
+          #print axioms GeneralRelativity.Metrics.Linearized.detector_filter_gauge
+          #print axioms GeneralRelativity.Metrics.Linearized.detector_polarizations
+          #print axioms GeneralRelativity.Metrics.Linearized.detector_power
+          #print axioms GeneralRelativity.Metrics.Linearized.MetricPerturbation.deriv_columnCurl
+          #print axioms GeneralRelativity.Metrics.Linearized.linearizedRiemann_mixed_curl
+          #print axioms GeneralRelativity.Metrics.Linearized.linearizedRiemann_mixed_eq_gradient_iff
+          #print axioms GeneralRelativity.Metrics.Linearized.linearizedRiemann_mixed_stationary
+          #print axioms GeneralRelativity.Metrics.Linearized.lenseThirring_curl
+          #print axioms GeneralRelativity.Metrics.Linearized.lenseThirring_tide
           LEAN
           lake env lean -DwarningAsError=true /tmp/TidalAudit.lean | tee audit.log
           python3 - <<'PY'
           import re
           rows=re.findall(r"'([^']+)' (?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)",open("audit.log").read())
-          assert len(rows)==15,rows
+          assert len(rows)==29,rows
           for n,a in rows:
               assert set(filter(None,map(str.strip,a.split(",")))) <= {"propext","Classical.choice","Quot.sound"},(n,a)
           PY
