@@ -571,6 +571,7 @@ public import PhyslibAlpha.Plasma.BoundaryInventory
 public import PhyslibAlpha.Plasma.FiniteTimeEscape
 public import PhyslibAlpha.Plasma.FreeStreaming
 public import PhyslibAlpha.Plasma.LorentzCharacteristics
+public import PhyslibAlpha.Plasma.NonuniformCentre
 public import PhyslibAlpha.Plasma.RadialEscape
 public import PhyslibAlpha.Plasma.Stellarator
 public import PhyslibAlpha.ProbabilisticTheory.Algebra.Alternative
