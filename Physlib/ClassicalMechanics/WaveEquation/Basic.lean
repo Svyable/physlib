@@ -36,6 +36,7 @@ By a plne wave we mean a function of the form `f(t, x) = f₀(⟪x, s⟫_ℝ - c
   - B.5. Laplacian of plane waves
   - B.6. Plane waves satisfy the wave equation
 - C. Old lemmas used throughout files
+- D. Determining the direction from stationary detectors
 
 ## iv. References
 
@@ -431,5 +432,142 @@ lemma wave_fderiv_inner_eq_inner_fderiv_proj {f₀ : ℝ → EuclideanSpace ℝ 
   rw [← mul_one (inner ℝ y s.unit), ← smul_eq_mul (inner ℝ y s.unit)]
   simp only [smul_eq_mul, mul_comm, one_mul, ← mul_assoc]
   repeat fun_prop
+
+/-!
+
+## D. Determining the direction from stationary detectors
+
+A reference detector at the origin determines the unknown profile for known nonzero
+speed. Additional detectors at positions in `S` test the direction. All records
+are exact vector values over all real times.
+
+-/
+
+/-- One stationary detector cannot distinguish directions. At the origin it
+determines the profile independently of either direction. -/
+lemma planeWave_origin_eq_iff {d} {f g : ℝ → EuclideanSpace ℝ (Fin d)}
+    {c : ℝ} (hc : c ≠ 0) (s r : Direction d) :
+    (∀ t, planeWave f c s t 0 = planeWave g c r t 0) ↔ f = g := by
+  constructor
+  · intro h
+    funext u
+    have e := h ⟨-u / c⟩
+    simp only [planeWave, inner_zero_left, zero_sub] at e
+    change f (-(c * (-u / c))) = g (-(c * (-u / c))) at e
+    rwa [mul_div_cancel₀ _ hc, neg_neg] at e
+  · rintro rfl t
+    simp [planeWave]
+
+/-- Two directions give identical records at a detector exactly when their
+projected displacement difference is a period of the common profile. -/
+lemma planeWave_record_eq_iff_periodic {d} (f : ℝ → EuclideanSpace ℝ (Fin d))
+    {c : ℝ} (hc : c ≠ 0) (s r : Direction d) (x : Space d) :
+    (∀ t, planeWave f c s t x = planeWave f c r t x) ↔
+      Function.Periodic f ⟪x, s.unit - r.unit⟫_ℝ := by
+  have key (t : Time) : planeWave f c s t x =
+      f ((⟪x, r.unit⟫_ℝ - c * t.val) + ⟪x, s.unit - r.unit⟫_ℝ) := by
+    unfold planeWave
+    rw [inner_sub_right]
+    congr 1
+    ring
+  constructor
+  · intro h u
+    let t : Time := ⟨(⟪x, r.unit⟫_ℝ - u) / c⟩
+    have e := h t
+    rw [key] at e
+    unfold planeWave at e
+    have ht : ⟪x, r.unit⟫_ℝ - c * t.val = u := by
+      unfold t
+      dsimp
+      rw [mul_div_cancel₀ _ hc, sub_sub_cancel]
+    change f ((_ - c * t.val) + _) = f (_ - c * t.val) at e
+    rwa [ht] at e
+  · intro h t
+    rw [key]
+    exact h _
+
+/-- If the detector positions fail to span space, opposite directions normal to
+all positions have identical records for every profile and speed. -/
+lemma planeWave_opposite_of_span_ne_top {d} {S : Set (Space d)}
+    (hS : Submodule.span ℝ S ≠ ⊤) :
+    ∃ s r : Direction d, s.unit ≠ r.unit ∧
+      ∀ (f : ℝ → EuclideanSpace ℝ (Fin d)) (c : ℝ) (x : Space d), x ∈ S →
+        ∀ t, planeWave f c s t x = planeWave f c r t x := by
+  have h := mt Submodule.orthogonal_eq_bot_iff.mp hS
+  obtain ⟨w, hw, hw0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot h
+  let s : Direction d := ⟨‖w‖⁻¹ • w, norm_smul_inv_norm hw0⟩
+  refine ⟨s, ⟨-s.unit, by rw [norm_neg, s.norm]⟩, ?_, ?_⟩
+  · intro he
+    have hz := congrArg (fun y : Space d => ⟪s.unit, y⟫_ℝ)
+      (show s.unit = -s.unit from he)
+    norm_num [inner_neg_right, real_inner_self_eq_norm_sq, s.norm] at hz
+  · intro f c x hx t
+    have hxw := (Submodule.mem_orthogonal _ _).mp hw x (Submodule.subset_span hx)
+    simp [planeWave, s, inner_neg_right, real_inner_smul_right, hxw]
+
+/-- Exact geometry criterion for a profile with no nonzero period accessible
+to a detector. This includes aperiodic profiles and periodic profiles with
+each detector closer to the origin than half the least positive period. -/
+lemma planeWave_direction_iff_span {d} (f : ℝ → EuclideanSpace ℝ (Fin d))
+    {c : ℝ} (hc : c ≠ 0) (S : Set (Space d))
+    (hp : ∀ x ∈ S, ∀ a : ℝ, |a| ≤ 2 * ‖x‖ → Function.Periodic f a → a = 0) :
+    (∀ s r : Direction d, (∀ x ∈ S, ∀ t, planeWave f c s t x = planeWave f c r t x) →
+      s.unit = r.unit) ↔ Submodule.span ℝ S = ⊤ := by
+  constructor
+  · intro h
+    by_contra hS
+    obtain ⟨s, r, hne, he⟩ := planeWave_opposite_of_span_ne_top hS
+    exact hne (h s r (he f c))
+  · intro hS s r he
+    have hz : ∀ x ∈ S, ⟪x, s.unit - r.unit⟫_ℝ = 0 := by
+      intro x hx
+      apply hp x hx _ _ ((planeWave_record_eq_iff_periodic f hc s r x).mp (he x hx))
+      calc
+        _ ≤ ‖x‖ * ‖s.unit - r.unit‖ := abs_real_inner_le_norm _ _
+        _ ≤ ‖x‖ * (‖s.unit‖ + ‖r.unit‖) :=
+          mul_le_mul_of_nonneg_left (norm_sub_le _ _) (norm_nonneg _)
+        _ = _ := by rw [s.norm, r.norm]; ring
+    have hall : ∀ x ∈ Submodule.span ℝ S, ⟪x, s.unit - r.unit⟫_ℝ = 0 := by
+      intro x hx
+      induction hx using Submodule.span_induction with
+      | mem y hy => exact hz y hy
+      | zero => simp
+      | add _ _ _ _ ha hb => rw [inner_add_left, ha, hb, zero_add]
+      | smul _ _ _ ha => rw [real_inner_smul_left, ha, mul_zero]
+    rw [hS] at hall
+    exact sub_eq_zero.mp (inner_self_eq_zero.mp (hall _ (Submodule.mem_top)))
+
+/-- Half a period along the direction is already enough for ambiguity. At that
+position opposite directions give identical records exactly when `p` is a period. -/
+lemma planeWave_half_period_iff {d} (f : ℝ → EuclideanSpace ℝ (Fin d))
+    {c : ℝ} (hc : c ≠ 0) (s : Direction d) (p : ℝ) :
+    let r : Direction d := ⟨-s.unit, by rw [norm_neg, s.norm]⟩
+    (∀ t, planeWave f c s t ((p / 2) • s.unit) =
+      planeWave f c r t ((p / 2) • s.unit)) ↔ Function.Periodic f p := by
+  intro r
+  rw [planeWave_record_eq_iff_periodic f hc]
+  have h : ⟪(p / 2) • s.unit, s.unit - r.unit⟫_ℝ = p := by
+    change ⟪(p / 2) • s.unit, s.unit - -s.unit⟫_ℝ = p
+    rw [real_inner_smul_left, inner_sub_right, inner_neg_right,
+      real_inner_self_eq_norm_sq, s.norm]
+    ring
+  rw [h]
+
+/-- For a profile without nonzero periods, exactly `d` extra stationary detectors
+are needed in dimension `d` to determine an unknown direction, given the reference
+record at the origin. The standard basis realizes this minimum. -/
+lemma planeWave_least_detector_count {d} (f : ℝ → EuclideanSpace ℝ (Fin d))
+    {c : ℝ} (hc : c ≠ 0) (hp : ∀ a : ℝ, Function.Periodic f a → a = 0) :
+    IsLeast {n : ℕ | ∃ X : Fin n → Space d, ∀ s r : Direction d,
+      (∀ x ∈ Set.range X, ∀ t, planeWave f c s t x = planeWave f c r t x) →
+        s.unit = r.unit} d := by
+  have h (S : Set (Space d)) := planeWave_direction_iff_span f hc S
+    (fun _ _ a _ => hp a)
+  constructor
+  · refine ⟨Space.basis, (h _).mpr ?_⟩
+    exact (Space.basis (d := d)).toBasis.span_eq
+  · rintro n ⟨X, hX⟩
+    have hn := finrank_le_of_span_eq_top ((h _).mp hX)
+    simpa only [Space.finrank_eq_dim, Fintype.card_fin] using hn
 
 end ClassicalMechanics
