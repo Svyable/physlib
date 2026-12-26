@@ -82,6 +82,26 @@ private lemma quad_deriv {H : Ix → Ix → ℝ} (hs : ∀ i j, H i j = H j i) (
   simp only [term, Finset.sum_add_distrib]
   simp [rowForm, two_mul]
 
+/-- Quadratic metric coefficient on spacetime, also used for mixed time-space entries. -/
+noncomputable def tidalQuadratic (H : (Fin 1 ⊕ Fin 3) → (Fin 1 ⊕ Fin 3) → ℝ)
+    (x : SpaceTime 3) : ℝ :=
+  ∑ i, x i * ∑ j, H i j * x j
+
+lemma tidalQuadratic_smooth (H : (Fin 1 ⊕ Fin 3) → (Fin 1 ⊕ Fin 3) → ℝ) (x : SpaceTime 3) :
+    ContDiffAt ℝ 2 (tidalQuadratic H) x := by
+  change ContDiffAt ℝ 2 (quad H) x
+  unfold quad
+  refine ContDiffAt.sum (s := Finset.univ) (fun i _ => ?_)
+  exact (SpaceTime.contDiffAt_coord i 2 x).mul (row_smooth H i x)
+
+/-- A symmetric coefficient table is half the Hessian of its quadratic form. -/
+lemma tidalQuadratic_second {H : (Fin 1 ⊕ Fin 3) → (Fin 1 ⊕ Fin 3) → ℝ}
+    (hs : ∀ i j, H i j = H j i) (x : SpaceTime 3) (m n : Fin 1 ⊕ Fin 3) :
+    ∂_ m (∂_ n (tidalQuadratic H)) x = 2 * H n m := by
+  change ∂_ m (∂_ n (quad H)) x = _
+  rw [quad_deriv hs, SpaceTime.deriv_const_mul_at _ _
+    ((row_smooth H n x).differentiableAt (by norm_num)), row_deriv]
+
 private noncomputable def field (H : Ix → Ix → ℝ) : MetricPerturbation 3 :=
   newtonianPerturbation (fun x => -(quad H x) / 2)
 
@@ -100,9 +120,7 @@ private lemma field_smooth (H : Ix → Ix → ℝ) (x : SpaceTime 3) : (field H)
   · have e : (fun y => (field H).hComp y a b) = quad H :=
       funext fun y => (field_comp H y a b).trans (ite_eq_left he)
     rw [e]
-    unfold quad
-    refine ContDiffAt.sum (s := Finset.univ) (fun i _ => ?_)
-    exact (SpaceTime.contDiffAt_coord i 2 x).mul (row_smooth H i x)
+    exact tidalQuadratic_smooth H x
   · simp only [field_comp, ite_eq_right he]
     exact contDiffAt_const
 
@@ -112,8 +130,8 @@ private lemma field_second {H : Ix → Ix → ℝ} (hs : ∀ i j, H i j = H j i)
   by_cases he : a = b
   · have e : (fun y => (field H).hComp y a b) = quad H :=
       funext fun y => (field_comp H y a b).trans (ite_eq_left he)
-    rw [e, quad_deriv hs, SpaceTime.deriv_const_mul_at _ _
-      ((row_smooth H n x).differentiableAt (by norm_num)), row_deriv, ite_eq_left he]
+    rw [e, ite_eq_left he]
+    exact tidalQuadratic_second hs x m n
   · have e : (fun y => (field H).hComp y a b) = fun _ => (0 : ℝ) :=
       funext fun y => (field_comp H y a b).trans (ite_eq_right he)
     have hz : ∂_ n (fun _ : SpaceTime 3 => (0 : ℝ)) = fun _ => (0 : ℝ) :=
