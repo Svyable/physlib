@@ -78,6 +78,7 @@ public import QuantumInfo.Measurements.AffineHolevo
 public import QuantumInfo.Measurements.AnisotropicSpinNetwork
 public import QuantumInfo.Measurements.AxialPair
 public import QuantumInfo.Measurements.BinarySensorCapacity
+public import QuantumInfo.Measurements.DetectorRigidity
 public import QuantumInfo.Measurements.EnsembleProcessing
 public import QuantumInfo.Measurements.FeedbackCapacity
 public import QuantumInfo.Measurements.FeedbackInformation
@@ -87,9 +88,11 @@ public import QuantumInfo.Measurements.GoldenFeedback
 public import QuantumInfo.Measurements.HolevoEquality
 public import QuantumInfo.Measurements.HolevoMixing
 public import QuantumInfo.Measurements.Inference
+public import QuantumInfo.Measurements.LossRigidity
 public import QuantumInfo.Measurements.MeasuredHolevo
 public import QuantumInfo.Measurements.POVM
 public import QuantumInfo.Measurements.PairInstrument
+public import QuantumInfo.Measurements.PairReadout
 public import QuantumInfo.Measurements.PositiveHolevo
 public import QuantumInfo.Measurements.PositiveSpinFlow
 public import QuantumInfo.Measurements.RadicalPair
