@@ -1,0 +1,74 @@
+name: TerminalReward and kernel replay
+on:
+  push:
+    branches: ['research/terminal-reward']
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      LAKE_CACHE_DIR: .lake/cache
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Check exact head and install Lean
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Restore caches
+        run: |
+          lake exe cache get
+          LAKE_CONFIG="$PWD/lake-cache.toml" lake cache get --scope="physlib-master/$(tr '/:' '--' < lean-toolchain | tr -d '[:space:]')/physlib" || echo "Building locally"
+      - name: Compile and replay
+        run: |
+          set -euo pipefail
+          if grep -nE '\b(sorry|admit|native_decide|axiom)\b' QuantumInfo/Measurements/TerminalReward.lean; then exit 1; fi
+          lake build QuantumInfo.Measurements.TerminalReward
+          lake env lean -DwarningAsError=true QuantumInfo/Measurements/TerminalReward.lean
+          lake env leanchecker --verbose QuantumInfo.Measurements.TerminalReward
+          lake exe module_doc_lint
+          bash scripts/lint/required/lint-style.sh
+      - name: Audit axioms and regression tests
+        run: |
+          set -euo pipefail
+          cat > /tmp/CheckModel.lean <<'LEAN'
+          import QuantumInfo.Measurements.TerminalReward
+          noncomputable section
+          #print axioms GuessTrial.OpenSpin.Holevo.paid
+          #print axioms GuessTrial.OpenSpin.Holevo.value
+          #print axioms GuessTrial.OpenSpin.Holevo.mass
+          #print axioms GuessTrial.OpenSpin.Holevo.Bounded
+          #print axioms GuessTrial.OpenSpin.Holevo.hit_nonneg
+          #print axioms GuessTrial.OpenSpin.Holevo.miss_nonneg
+          #print axioms GuessTrial.OpenSpin.Holevo.paid_mono
+          #print axioms GuessTrial.OpenSpin.Holevo.paid_budget
+          #print axioms GuessTrial.OpenSpin.Holevo.paid_le
+          #print axioms GuessTrial.OpenSpin.Holevo.paid_linear
+          #print axioms GuessTrial.OpenSpin.Holevo.mass_identity
+          #print axioms GuessTrial.OpenSpin.Holevo.mass_limit
+          #print axioms GuessTrial.OpenSpin.Holevo.paid_bound
+          #print axioms GuessTrial.OpenSpin.Holevo.value_limit
+          #print axioms GuessTrial.OpenSpin.Holevo.value_tail
+          open GuessTrial GuessTrial.OpenSpin GuessTrial.OpenSpin.Holevo Matrix Real
+          open scoped ComplexOrder
+          open GuessTrial.BinaryChannel GuessTrial.BinaryChannel.Feedback
+          example (P : Protocol Bool Unit) (h : P.done () = false) (w : Bool → ℝ) :
+              paid P mass 0 () w = 0 := by simp [paid, h]
+
+          example (P : Protocol Bool Unit) (h : P.done () = true) (w : Bool → ℝ) (n : ℕ) :
+              paid P mass n () w = ∑ i, w i := by cases n <;> simp [paid, mass, h]
+          LEAN
+          lake env lean -DwarningAsError=true /tmp/CheckModel.lean | tee audit.log
+          python3 - <<'PY'
+          import re
+          results = re.findall(r"'([^']+)' (?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)", open("audit.log").read())
+          assert len(results) == 15, results
+          for name, axioms in results:
+              assert set(filter(None, map(str.strip, axioms.split(",")))) <= {"propext", "Classical.choice", "Quot.sound"}, name
+          PY
