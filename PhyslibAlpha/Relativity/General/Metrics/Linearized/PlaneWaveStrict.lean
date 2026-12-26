@@ -96,7 +96,8 @@ private lemma contact (h : ContDiff ℝ 2 W.profile)
     have hd' := (hd.differentiable (by norm_num) m).hasDerivAt
     convert ((hd'.sub_const (W.strain i j r)).const_mul s).sub
       ((((hasDerivAt_id' m).sub_const r).pow 2).const_mul M) using 1
-    all_goals first | rfl | (norm_num [g]; ring)
+    norm_num [g]
+    ring
   have hgm : g m = 0 := hg.deriv.symm.trans hmax.deriv_eq_zero
   have hgr : g r = 0 := by simp [g, hz]
   have hdd (t : ℝ) : HasDerivAt g (s * (2 * W.tide i j t) - 2 * M) t := by
