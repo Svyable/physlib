@@ -57,7 +57,7 @@ noncomputable def gram (i j : Fin 3) : Field :=
 
 private lemma parallel (i j : Fin 3) : east (gram i j) = 0 ∧ north (gram i j) = 0 := by
   simp only [gram, coord, east, north, map_add, Derivation.leibniz, smul_eq_mul,
-    mkDerivation_X, map_zero]
+    mkDerivation_X]
   constructor <;> ring
 
 /-- Row inner products pass unchanged through the angular Laplacian. -/
@@ -93,8 +93,8 @@ private lemma second_pow (D : Derivation ℝ Field Field) (p : Field)
   · simp [Derivation.map_one_eq_zero]
   · simp [h]
   · simp only [Derivation.leibniz_pow, smul_eq_mul, nsmul_eq_mul, Derivation.leibniz,
-      Derivation.map_natCast, h, Nat.add_sub_cancel, show n + 1 + 1 - 2 = n by omega,
-      Nat.cast_succ]
+      Derivation.map_natCast, h, Nat.add_sub_cancel, show n + 1 + 1 - 2 = n by omega]
+    simp only [Nat.cast_succ]
     rw [pow_succ p (n + 1), pow_succ p n]
     ring
 
@@ -106,8 +106,7 @@ private lemma lap_power (i : Fin 3) (n : ℕ) :
   rw [lap, second_pow east _ he, second_pow north _ hn, gram]
   rcases n with _ | _ | n
   · simp
-  · simp only [Nat.cast_one]
-    ring
+  · ring
   · rw [show n + 1 + 1 - 2 = n by omega, pow_succ (coord i) (n + 1), pow_succ (coord i) n]
     ring
 
