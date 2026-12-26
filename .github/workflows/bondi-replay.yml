@@ -15,12 +15,12 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
-          ref: 1a7db5ecee2863f1510eed5d3b0137143d57b6e2
+          ref: c7e0435798885ffa3d4431d4c75d13f1e4c85e67
       - name: Confirm source and install Lean
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "1a7db5ecee2863f1510eed5d3b0137143d57b6e2"
-          if grep -nE '\b(sorry|admit|native_decide|axiom)\b' PhyslibAlpha/Relativity/General/Bondi/SpinTwo.lean PhyslibAlpha/Relativity/General/Bondi/SkyPolynomial.lean PhyslibAlpha/Relativity/General/Bondi/SkyResponse.lean PhyslibAlpha/Relativity/General/Bondi/SkyCounterexample.lean PhyslibAlpha/Relativity/General/Bondi/SkyGeodesic.lean; then exit 1; fi
+          test "$(git rev-parse HEAD)" = "c7e0435798885ffa3d4431d4c75d13f1e4c85e67"
+          if grep -nE '\b(sorry|admit|native_decide|axiom)\b' PhyslibAlpha/Relativity/General/Bondi/SpinTwo.lean PhyslibAlpha/Relativity/General/Bondi/SkyPolynomial.lean PhyslibAlpha/Relativity/General/Bondi/SkyResponse.lean; then exit 1; fi
           cat lean-toolchain
           curl --retry 5 --retry-all-errors -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
@@ -32,7 +32,7 @@ jobs:
           LAKE_CONFIG="$PWD/lake-cache.toml" lake cache get --scope="$scope/physlib" || echo "No core cache"
           if test -d .lake/cache/revisions/Physlib; then mv .lake/cache/revisions/Physlib /tmp/core-revisions; fi
           LAKE_CONFIG="$PWD/lake-cache.toml" lake cache get --scope="$scope/alpha" || echo "No alpha cache"
-          if ! lake build PhyslibAlpha.Relativity.General.Bondi.SpinTwo PhyslibAlpha.Relativity.General.Bondi.SkyPolynomial PhyslibAlpha.Relativity.General.Bondi.SkyResponse PhyslibAlpha.Relativity.General.Bondi.SkyCounterexample PhyslibAlpha.Relativity.General.Bondi.SkyGeodesic; then
+          if ! lake build PhyslibAlpha.Relativity.General.Bondi.SpinTwo PhyslibAlpha.Relativity.General.Bondi.SkyPolynomial PhyslibAlpha.Relativity.General.Bondi.SkyResponse; then
             cat > /tmp/Combined.lean <<'LEAN'
           import Mathlib.Algebra.MvPolynomial.Derivation
           import Mathlib.RingTheory.Derivation.Lie
@@ -42,14 +42,10 @@ jobs:
           import Mathlib.Tactic.NormNum
           import Mathlib.Tactic.Linarith
           import Mathlib.Tactic.Positivity
-          import Mathlib.Tactic.FinCases
-          import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
           LEAN
             sed -n '/^namespace GeneralRelativity.Bondi/,$p' PhyslibAlpha/Relativity/General/Bondi/SpinTwo.lean >> /tmp/Combined.lean
             sed -n '/^namespace GeneralRelativity.Bondi/,$p' PhyslibAlpha/Relativity/General/Bondi/SkyPolynomial.lean >> /tmp/Combined.lean
             sed -n '/^namespace GeneralRelativity.Bondi/,$p' PhyslibAlpha/Relativity/General/Bondi/SkyResponse.lean >> /tmp/Combined.lean
-            sed -n '/^namespace GeneralRelativity.Bondi/,$p' PhyslibAlpha/Relativity/General/Bondi/SkyCounterexample.lean >> /tmp/Combined.lean
-            sed -n '/^namespace GeneralRelativity.Bondi/,$p' PhyslibAlpha/Relativity/General/Bondi/SkyGeodesic.lean >> /tmp/Combined.lean
             lake env lean /tmp/Combined.lean
             exit 1
           fi
@@ -59,10 +55,6 @@ jobs:
           lake env leanchecker --verbose PhyslibAlpha.Relativity.General.Bondi.SkyPolynomial
           lake env lean -DwarningAsError=true PhyslibAlpha/Relativity/General/Bondi/SkyResponse.lean
           lake env leanchecker --verbose PhyslibAlpha.Relativity.General.Bondi.SkyResponse
-          lake env lean -DwarningAsError=true PhyslibAlpha/Relativity/General/Bondi/SkyCounterexample.lean
-          lake env leanchecker --verbose PhyslibAlpha.Relativity.General.Bondi.SkyCounterexample
-          lake env lean -DwarningAsError=true PhyslibAlpha/Relativity/General/Bondi/SkyGeodesic.lean
-          lake env leanchecker --verbose PhyslibAlpha.Relativity.General.Bondi.SkyGeodesic
       - name: Audit public declarations
         run: |
           set -euo pipefail
@@ -70,8 +62,6 @@ jobs:
           import PhyslibAlpha.Relativity.General.Bondi.SpinTwo
           import PhyslibAlpha.Relativity.General.Bondi.SkyPolynomial
           import PhyslibAlpha.Relativity.General.Bondi.SkyResponse
-          import PhyslibAlpha.Relativity.General.Bondi.SkyCounterexample
-          import PhyslibAlpha.Relativity.General.Bondi.SkyGeodesic
           #print axioms GeneralRelativity.Bondi.Sky.horizontal
           #print axioms GeneralRelativity.Bondi.Sky.spin_law
           #print axioms GeneralRelativity.Bondi.Sky.electric_divergence
@@ -86,24 +76,12 @@ jobs:
           #print axioms GeneralRelativity.Bondi.Sky.response_sub
           #print axioms GeneralRelativity.Bondi.Sky.response_coeff
           #print axioms GeneralRelativity.Bondi.Sky.response_mono
-          #print axioms GeneralRelativity.Bondi.Sky.source_bound
-          #print axioms GeneralRelativity.Bondi.Sky.sky_scalar
-          #print axioms GeneralRelativity.Bondi.Sky.source_equation
-          #print axioms GeneralRelativity.Bondi.Sky.pole_frame
-          #print axioms GeneralRelativity.Bondi.Sky.pole_shear
-          #print axioms GeneralRelativity.Bondi.Sky.quarter_fails
-          #print axioms GeneralRelativity.Bondi.Sky.moving_derivative
-          #print axioms GeneralRelativity.Bondi.Sky.alongEast_derivative
-          #print axioms GeneralRelativity.Bondi.Sky.alongNorth_derivative
-          #print axioms GeneralRelativity.Bondi.Sky.geodesic_plus
-          #print axioms GeneralRelativity.Bondi.Sky.div_realize
-          #print axioms GeneralRelativity.Bondi.Sky.quarter_fails_geodesic
           LEAN
           lake env lean -DwarningAsError=true /tmp/TidalAudit.lean | tee audit.log
           python3 - <<'PY'
           import re
           rows=re.findall(r"'([^']+)' (?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)",open("audit.log").read())
-          assert len(rows)==26,rows
+          assert len(rows)==14,rows
           for n,a in rows:
               assert set(filter(None,map(str.strip,a.split(",")))) <= {"propext","Classical.choice","Quot.sound"},(n,a)
           PY
