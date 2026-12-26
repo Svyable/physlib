@@ -13,11 +13,11 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
-          ref: 4b0621585b50ae56f80dbb46594fc6d4988fd86a
+          ref: ab47eb264dc5c36e4da8df60a455fc15d3e9742d
       - name: Check research head and install the pinned toolchain
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "4b0621585b50ae56f80dbb46594fc6d4988fd86a"
+          test "$(git rev-parse HEAD)" = "ab47eb264dc5c36e4da8df60a455fc15d3e9742d"
           curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
           ./scripts/lint/required/lint-style.sh
