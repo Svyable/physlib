@@ -87,7 +87,7 @@ lemma CPTPMap.traceLeft_prod_id (Λ : CPTPMap A B) (ρ : MState (A × D)) :
 
 namespace POVM
 
-variable {I O : Type*} [Fintype O] [DecidableEq O] (E : POVM O D)
+variable {I O : Type*} [Fintype O] (E : POVM O D)
   (ρ : MState (A × D)) (Λ : I → CPTPMap A B)
 
 /-- Classical channel from the first laboratory's choice to the second laboratory's
