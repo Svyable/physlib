@@ -52,6 +52,10 @@ sums. [13] The two-state ensemble has closed forms for its partition function, i
 probabilities and its mean energy. [14] Its thermodynamic entropy has a closed form. [15]
 Its Helmholtz free energy has a closed form. [16] Its energy variance has a closed form, [17]
 and at positive temperature so does its heat capacity. [18]
+For any normalized finite trial distribution at positive temperature, its free-energy excess
+is exactly the thermal energy times its relative entropy against equilibrium. [19]
+The equilibrium distribution uniquely minimizes the trial free energy, with zero trial
+probabilities explicitly permitted. [20]
 
 ## Lean References
 
@@ -83,6 +87,10 @@ and at positive temperature so does its heat capacity. [18]
 16. Physlib/StatisticalMechanics/CanonicalEnsemble/SpecificCases/TwoState.lean — `twoState_helmholtzFreeEnergy_eq`
 17. Physlib/StatisticalMechanics/CanonicalEnsemble/SpecificCases/TwoState.lean — `twoState_energyVariance_eq`
 18. Physlib/StatisticalMechanics/CanonicalEnsemble/SpecificCases/TwoState.lean — `twoState_heatCapacity_eq`
+
+19. Physlib/StatisticalMechanics/CanonicalEnsemble/Variational.lean — `trialHelmholtzFreeEnergy_sub_eq`
+20. Physlib/StatisticalMechanics/CanonicalEnsemble/Variational.lean — `trialHelmholtzFreeEnergy_eq_iff`,
+   `trialHelmholtzFreeEnergy_pure_sub`
 
 ## References
 
