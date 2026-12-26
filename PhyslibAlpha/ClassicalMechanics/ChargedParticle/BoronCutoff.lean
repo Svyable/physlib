@@ -37,6 +37,7 @@ is imposed. The cutoff is conditional on the transport and fit assumptions.
 ## ii. Key results
 
 - `shared_ignition_iff` eliminates the shared loss scale and both deposits.
+- `witness_ion_share` bounds the required fraction of alpha power deposited in ions.
 - `shared_witness` gives a simultaneous balance at L = 9.
 - `shared_cutoff_iff` gives a global criterion with a strict endpoint.
 - `shared_cutoff_bounds` encloses the critical logarithm.
@@ -166,6 +167,33 @@ lemma witness_exchange : boronExchange 9 9 295 0.406 7 < 117 := by
   unfold boronExchange
   linarith only [witness_drag (by norm_num : (0 : ℝ) < 0.00055),
     witness_drag (by norm_num : (0 : ℝ) < 0.00005)]
+
+lemma witness_exchange_lower : 116.5 < boronExchange 9 9 295 0.406 7 := by
+  have h {ε : ℝ} (he : 0 < ε) (he' : ε ≤ 0.00055) :
+      (1 - 0.406) / (295 * (0.40655 * 0.638)) ≤ ionDrag ε 295 0.406 := by
+    have hs : √(0.406 + ε) ≤ 0.638 := Real.sqrt_le_iff.mpr ⟨by norm_num, by linarith⟩
+    have hu : (0.406 + ε) * √(0.406 + ε) ≤ 0.40655 * 0.638 :=
+      mul_le_mul (by linarith) hs (by positivity) (by norm_num)
+    rw [div_le_iff₀ (by norm_num)]
+    exact drag_floor (by norm_num) (by norm_num) (by norm_num) he hu
+  unfold boronExchange
+  linarith only [h (by norm_num : (0 : ℝ) < 0.00055) le_rfl,
+    h (by norm_num : (0 : ℝ) < 0.00005) (by norm_num)]
+
+/-- At the witness, every balanced split sends between 94 and 99 percent
+of the alpha power to ions. A cap at 94 percent would exclude this point. -/
+lemma witness_ion_share {i e d : ℝ} (h : i + e = 7 * boronHeating 295)
+    (hi : i = (7 + 1) * d + boronExchange 9 9 295 0.406 7)
+    (he : e + boronExchange 9 9 295 0.406 7 =
+      boronRadiation 295 (295 * 0.406) 7 + (7 + 5) * 0.406 * d) :
+    i / (7 * boronHeating 295) ∈ Ioo (0.94 : ℝ) 0.99 := by
+  have hp : 0 < 7 * boronHeating 295 := by linarith [boron_witness]
+  have hc := boron_cap (show (295 : ℝ) ∈ boronRange by norm_num [boronRange])
+  constructor
+  · rw [lt_div_iff₀ hp]
+    linarith only [h, hi, he, hc, witness_radiation.2, witness_exchange_lower]
+  · rw [div_lt_iff₀ hp]
+    linarith only [h, hi, he, boron_witness, witness_radiation.1, witness_exchange]
 
 lemma shared_witness : SharedIgnition (7 * boronHeating 295) (boronRadiation 295 (295 * 0.406) 7)
     (boronExchange 9 9 295 0.406 7) 7 0.406 := by
