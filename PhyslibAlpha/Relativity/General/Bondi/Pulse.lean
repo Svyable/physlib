@@ -61,9 +61,10 @@ lemma pulse_derivative (s x t : ℝ) :
   have h := hasDerivAt_id' t
   have hd := ((h.pow 4).div_const 2).add ((h.pow 3).const_mul (-2 * s - 1))
   convert (hd.add ((h.pow 2).const_mul (3 * s + 1 / 2))).const_mul (1 - x ^ 2) using 1
-  norm_num [pulseNews]
-  left
-  ring
+  · rfl
+  · norm_num [pulseNews]
+    left
+    ring
 
 private lemma news_continuous (s : ℝ) : Continuous (pulseNews s) := by
   unfold pulseNews
