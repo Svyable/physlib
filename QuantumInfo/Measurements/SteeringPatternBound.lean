@@ -87,12 +87,11 @@ lemma gain_mean (P : Triad) (D : Separator) (e : MEnsemble Qubit I)
 def HitsLists (v : ℝ) (F : Finset ℕ) : Prop :=
   ∀ (D : Separator) (L : List ℕ), Separates D L → 1200060 < v * scoreNum D → ∃ k ∈ L, k ∈ F
 
-lemma pattern_bound (P : Triad)
-    (h : HiddenTriple I (noisy (v • testA P) 1) (noisy (v • testB P) 1)
-      (noisy (v • testC P) 1)) : ∃ F : Finset ℕ, F.card ≤ Fintype.card I ∧ HitsLists v F := by
-  obtain ⟨e, r, s, t, hr, hs, ht⟩ := h
+lemma pattern_hits (P : Triad) (e : MEnsemble Qubit I)
+    (r s t : I → ProbDistribution Bool) (hr : response e r = noisy (v • testA P) 1)
+    (hs : response e s = noisy (v • testB P) 1) (ht : response e t = noisy (v • testC P) 1) :
+    HitsLists v (Finset.univ.image fun i => patternId (bias (r i)) (bias (s i)) (bias (t i))) := by
   let tag := fun i => patternId (bias (r i)) (bias (s i)) (bias (t i))
-  refine ⟨Finset.univ.image tag, Finset.card_image_le.trans (by simp), ?_⟩
   intro D L hd hg
   have he := gain_mean P D e r s t hr hs ht
   by_contra! hn
@@ -108,5 +107,12 @@ lemma pattern_bound (P : Triad)
     mul_le_mul_of_nonneg_left (hu i) (e.distr i).2.1
   rw [he, ← Finset.sum_mul, e.distr.normalized] at hs'
   linarith
+
+lemma pattern_bound (P : Triad)
+    (h : HiddenTriple I (noisy (v • testA P) 1) (noisy (v • testB P) 1)
+      (noisy (v • testC P) 1)) : ∃ F : Finset ℕ, F.card ≤ Fintype.card I ∧ HitsLists v F := by
+  obtain ⟨e, r, s, t, hr, hs, ht⟩ := h
+  refine ⟨_, ?_, pattern_hits P e r s t hr hs ht⟩
+  exact Finset.card_image_le.trans (by simp)
 
 end Steering
