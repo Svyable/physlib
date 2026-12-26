@@ -115,6 +115,8 @@ public import QuantumInfo.Measurements.SteeringPattern
 public import QuantumInfo.Measurements.SteeringPatternBound
 public import QuantumInfo.Measurements.SteeringPerturbation
 public import QuantumInfo.Measurements.SteeringPrecision
+public import QuantumInfo.Measurements.SteeringRational
+public import QuantumInfo.Measurements.SteeringResidual
 public import QuantumInfo.Measurements.SteeringResponses
 public import QuantumInfo.Measurements.SteeringRigidity
 public import QuantumInfo.Measurements.SteeringRobustSigns

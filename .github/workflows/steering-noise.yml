@@ -13,11 +13,11 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
-          ref: 519d6d18892f42925231255aa6f3d078ffe68afd
+          ref: 1aa745c7d7543657cb5da11641b5dd96f904cabf
       - name: Check research head and install the pinned toolchain
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "519d6d18892f42925231255aa6f3d078ffe68afd"
+          test "$(git rev-parse HEAD)" = "1aa745c7d7543657cb5da11641b5dd96f904cabf"
           curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
           ./scripts/lint/required/lint-style.sh
@@ -28,406 +28,38 @@ jobs:
           lake exe cache get
           export LAKE_CACHE_DIR=.lake/cache
           LAKE_CONFIG="$PWD/lake-cache.toml" lake cache get --scope="physlib-master/$(tr '/:' '--' < lean-toolchain | tr -d '[:space:]')/physlib" || echo "Building from source"
-          lake build QuantumInfo.Measurements.SteeringSupport QuantumInfo.Measurements.SteeringThreshold QuantumInfo.Measurements.SteeringInterior QuantumInfo.Measurements.SteeringResponses QuantumInfo.Measurements.SteeringTetrahedron QuantumInfo.Measurements.SteeringCollapse QuantumInfo.Measurements.SteeringPerturbation QuantumInfo.Measurements.SteeringRobustSigns QuantumInfo.Measurements.SteeringNoiseCertificate QuantumInfo.Measurements.SteeringNoiseWitness QuantumInfo.Measurements.SteeringCuts QuantumInfo.Measurements.SteeringMesh QuantumInfo.Measurements.SteeringGrid QuantumInfo.Measurements.SteeringPrecision QuantumInfo.Measurements.SteeringCost QuantumInfo.Measurements.SteeringPattern QuantumInfo.Measurements.SteeringNoiseRange QuantumInfo.Measurements.SteeringSeparator QuantumInfo.Measurements.SteeringPatternBound QuantumInfo.Measurements.SteeringExclusions QuantumInfo.Measurements.SteeringSix QuantumInfo.Measurements.SteeringFourExclusion QuantumInfo.Measurements.SteeringTransitions QuantumInfo.Measurements.SteeringFive QuantumInfo.Measurements.SteeringStaircase
+          lake build QuantumInfo.Measurements.SteeringResidual QuantumInfo.Measurements.SteeringRational
       - name: Audit all new declarations and replay each module
         run: |
           set -euo pipefail
           cat > /tmp/SteeringAudit.lean <<'LEAN'
-          import QuantumInfo.Measurements.SteeringSupport
-          import QuantumInfo.Measurements.SteeringThreshold
-          import QuantumInfo.Measurements.SteeringInterior
-          import QuantumInfo.Measurements.SteeringResponses
-          import QuantumInfo.Measurements.SteeringTetrahedron
-          import QuantumInfo.Measurements.SteeringCollapse
-          import QuantumInfo.Measurements.SteeringPerturbation
-          import QuantumInfo.Measurements.SteeringRobustSigns
-          import QuantumInfo.Measurements.SteeringNoiseCertificate
-          import QuantumInfo.Measurements.SteeringNoiseWitness
-          import QuantumInfo.Measurements.SteeringCuts
-          import QuantumInfo.Measurements.SteeringMesh
-          import QuantumInfo.Measurements.SteeringGrid
-          import QuantumInfo.Measurements.SteeringPrecision
-          import QuantumInfo.Measurements.SteeringCost
-          import QuantumInfo.Measurements.SteeringPattern
-          import QuantumInfo.Measurements.SteeringNoiseRange
-          import QuantumInfo.Measurements.SteeringSeparator
-          import QuantumInfo.Measurements.SteeringPatternBound
-          import QuantumInfo.Measurements.SteeringExclusions
-          import QuantumInfo.Measurements.SteeringSix
-          import QuantumInfo.Measurements.SteeringFourExclusion
-          import QuantumInfo.Measurements.SteeringTransitions
-          import QuantumInfo.Measurements.SteeringFive
-          import QuantumInfo.Measurements.SteeringStaircase
-          #print axioms Steering.parentSet
-          #print axioms Steering.parent_compact
-          #print axioms Steering.parent_nonempty
-          #print axioms Steering.budget
-          #print axioms Steering.budget_identity
-          #print axioms Steering.support_iff
-          #print axioms Steering.demand
-          #print axioms Steering.fits_support
-          #print axioms Steering.fits_closed
-          #print axioms Steering.supportRatios
-          #print axioms Steering.parentMargin
-          #print axioms Steering.budget_nonneg
-          #print axioms Steering.ratios_below
-          #print axioms Steering.margin_bounds
-          #print axioms Steering.margin_iff
-          #print axioms Steering.criticalVisibility
-          #print axioms Steering.margin_fit
-          #print axioms Steering.optimal_parent
-          #print axioms Steering.critical_bounds
-          #print axioms Steering.label_visibility_iff
-          #print axioms Steering.visibility_mono
-          #print axioms Steering.collapseNoise
-          #print axioms Steering.collapse_iff
-          #print axioms Steering.collapse_least
-          #print axioms Steering.critical_rescale
-          #print axioms Steering.collapse_rescale
-          #print axioms Steering.StrictFit
-          #print axioms Steering.interval_of_radial
-          #print axioms Steering.strict_center
-          #print axioms Steering.strict_contraction
-          #print axioms Steering.compatible_of_minimum
-          #print axioms Steering.six_strict
-          #print axioms Steering.seven_window
-          #print axioms Steering.small_noise_seven
-          #print axioms Steering.tracelessTriples
-          #print axioms Steering.sevenRegion
-          #print axioms Steering.attenuated
-          #print axioms Steering.strict_open
-          #print axioms Steering.seven_interior
-          #print axioms Steering.open_seven_nonempty
-          #print axioms Steering.mixFour
-          #print axioms Steering.mix_one
-          #print axioms Steering.mix_mul
-          #print axioms Steering.mix_unit
-          #print axioms Steering.signed_cover_iff
-          #print axioms Steering.ResponseCube
-          #print axioms Steering.four_response_iff
-          #print axioms Steering.radial_smul
-          #print axioms Steering.block_radius_iff
-          #print axioms Steering.target_independent
-          #print axioms Steering.CubeSimplex
-          #print axioms Steering.rowVector
-          #print axioms Steering.rowLimit
-          #print axioms Steering.tetraVisibility
-          #print axioms Steering.rowLimit_iff
-          #print axioms Steering.inverse_block
-          #print axioms Steering.tetra_model
-          #print axioms Steering.tetrahedron_iff
-          #print axioms Steering.parityResponses
-          #print axioms Steering.parityInverse
-          #print axioms Steering.parity_weights
-          #print axioms Steering.parity_simplex
-          #print axioms Steering.tetra_bounds
-          #print axioms Steering.four_positive
-          #print axioms Steering.tetrahedron_maximum
-          #print axioms Steering.four_minimum_iff
-          #print axioms Steering.exact_four_noise
-          #print axioms Steering.seven_to_four
-          #print axioms Steering.skew_kernel
-          #print axioms Steering.perturbed_independent
-          #print axioms Steering.perturb_cover
-          #print axioms Steering.perturb_fit
-          #print axioms Steering.perturbed_noise
-          #print axioms Steering.arbitrarily_small_collapse
-          #print axioms Steering.interior_small_collapse
-          #print axioms Steering.Hits
-          #print axioms Steering.bias_factor
-          #print axioms Steering.missed_corner
-          #print axioms Steering.pairMean
-          #print axioms Steering.SignLaw
-          #print axioms Steering.NearSigns
-          #print axioms Steering.NearSigns.law
-          #print axioms Steering.sign_mass
-          #print axioms Steering.near_mass
-          #print axioms Steering.defect_hit
-          #print axioms Steering.near_hit
-          #print axioms Steering.orient_mass
-          #print axioms Steering.same_spin
-          #print axioms Steering.robust_count
-          #print axioms Steering.signLoss
-          #print axioms Steering.loss_bounds
-          #print axioms Steering.close_pair
-          #print axioms Steering.testA
-          #print axioms Steering.testB
-          #print axioms Steering.testC
-          #print axioms Steering.test_seven
-          #print axioms Steering.scale_corr
-          #print axioms Steering.normalized_pair
-          #print axioms Steering.loss_sum
-          #print axioms Steering.sign_witness
-          #print axioms Steering.certificate_lower
-          #print axioms Steering.certificate_seven
-          #print axioms Steering.certificate_interior
-          #print axioms Steering.certificate_threshold
-          #print axioms Steering.rationalResponses
-          #print axioms Steering.rationalInverse
-          #print axioms Steering.rational_simplex
-          #print axioms Steering.axis_radial_sq
-          #print axioms Steering.row_square
-          #print axioms Steering.refined_fit
-          #print axioms Steering.rational_fit
-          #print axioms Steering.tight_certificate
-          #print axioms Steering.interior_certificate_threshold
-          #print axioms Steering.projection3
-          #print axioms Steering.PassesCuts
-          #print axioms Steering.positive_cut
-          #print axioms Steering.model_cuts
-          #print axioms Steering.WidthBound
-          #print axioms Steering.cut_offset
-          #print axioms Steering.cuts_det
-          #print axioms Steering.cuts_simplex
-          #print axioms Steering.nodeValue
-          #print axioms Steering.node_bound
-          #print axioms Steering.nearest_node
-          #print axioms Steering.FaceCode
-          #print axioms Steering.facePoint
-          #print axioms Steering.face_bound
-          #print axioms Steering.endpoint_spin
-          #print axioms Steering.face_round
-          #print axioms Steering.face_approx
-          #print axioms Steering.gridMatrix
-          #print axioms Steering.grid_cube
-          #print axioms Steering.node_loss
-          #print axioms Steering.round_cuts
-          #print axioms Steering.gridScore
-          #print axioms Steering.gridBest
-          #print axioms Steering.grid_nonneg
-          #print axioms Steering.grid_sound
-          #print axioms Steering.grid_bracket
-          #print axioms Steering.oblique_width
-          #print axioms Steering.test_length
-          #print axioms Steering.test_width
-          #print axioms Steering.width_sharp
-          #print axioms Steering.noise_grid_interval
-          #print axioms Steering.signDefect
-          #print axioms Steering.defectCost
-          #print axioms Steering.displacement
-          #print axioms Steering.split_loss
-          #print axioms Steering.displaced_pair
-          #print axioms Steering.PairBudget
-          #print axioms Steering.pair_budget
-          #print axioms Steering.off_diagonal_gap
-          #print axioms Steering.diagonal_gap
-          #print axioms Steering.selectedSigns
-          #print axioms Steering.pattern_margin
-          #print axioms Steering.selected_count
-          #print axioms Steering.budget_count
-          #print axioms Steering.noise_count
-          #print axioms Steering.quarter_seven
-          #print axioms Steering.quarter_interior
-          #print axioms Steering.one_percent_six
-          #print axioms Steering.oblique_interval
-          #print axioms Steering.additional_interval
-          #print axioms Steering.ProbeRow
-          #print axioms Steering.Separator
-          #print axioms Steering.rowGain
-          #print axioms Steering.localGain
-          #print axioms Steering.patternId
-          #print axioms Steering.tip
-          #print axioms Steering.endpoint_gain
-          #print axioms Steering.atTips
-          #print axioms Steering.nodeSafe
-          #print axioms Steering.allowedSigns
-          #print axioms Steering.Separates
-          #print axioms Steering.ball_score
-          #print axioms Steering.node_score
-          #print axioms Steering.separator_sound
-          #print axioms Steering.scoreNum
-          #print axioms Steering.row_mean
-          #print axioms Steering.gain_mean
-          #print axioms Steering.HitsLists
-          #print axioms Steering.pattern_bound
-          #print axioms Steering.list_forced
-          #print axioms Steering.force1
-          #print axioms Steering.force2
-          #print axioms Steering.force3
-          #print axioms Steering.force4
-          #print axioms Steering.force5
-          #print axioms Steering.force6
-          #print axioms Steering.force07
-          #print axioms Steering.mixed_required
-          #print axioms Steering.diagonal_required
-          #print axioms Steering.sixBlocks
-          #print axioms Steering.six_select
-          #print axioms Steering.six_from_pairs
-          #print axioms Steering.radius_sq
-          #print axioms Steering.six_endpoint
-          #print axioms Steering.six_interval
-          #print axioms Steering.force01
-          #print axioms Steering.force13
-          #print axioms Steering.force15
-          #print axioms Steering.force16
-          #print axioms Steering.force23
-          #print axioms Steering.force26
-          #print axioms Steering.force45
-          #print axioms Steering.force46
-          #print axioms Steering.force67
-          #print axioms Steering.force024
-          #print axioms Steering.force025
-          #print axioms Steering.force034
-          #print axioms Steering.force124
-          #print axioms Steering.force257
-          #print axioms Steering.force347
-          #print axioms Steering.force356
-          #print axioms Steering.force357
-          #print axioms Steering.five_patterns
-          #print axioms Steering.four_excluded
-          #print axioms Steering.seven_persists
-          #print axioms Steering.interior_example
-          #print axioms Steering.four_bracket
-          #print axioms Steering.exact_oblique_transition
-          #print axioms Steering.transition_precision
-          #print axioms Steering.rationalBlock
-          #print axioms Steering.fiveBlocks
-          #print axioms Steering.rationalBlock_positive
-          #print axioms Steering.five_positive
-          #print axioms Steering.five_endpoint
-          #print axioms Steering.five_interval
-          #print axioms Steering.noiseCut
-          #print axioms Steering.AtCount
-          #print axioms Steering.consecutive_cuts
-          #print axioms Steering.transition_boxes
-          #print axioms Steering.label_staircase
-          #print axioms Steering.grid_infimum
+          import QuantumInfo.Measurements.SteeringResidual
+          import QuantumInfo.Measurements.SteeringRational
+          #print axioms Steering.BlochList
+          #print axioms Steering.Balanced
+          #print axioms Steering.momentSum
+          #print axioms Steering.RowFit
+          #print axioms Steering.TrialFit
+          #print axioms Steering.listBlocks
+          #print axioms Steering.list_parent
+          #print axioms Steering.signed_budget
+          #print axioms Steering.row_budget
+          #print axioms Steering.triad_cost
+          #print axioms Steering.identity_budget
+          #print axioms Steering.repair_fit
+          #print axioms Steering.repair_bound
+          #print axioms Steering.trialSix
+          #print axioms Steering.trialSix_fit
+          #print axioms Steering.trialFive
+          #print axioms Steering.trialFive_fit
+          #print axioms Steering.trialFour
+          #print axioms Steering.trialFour_fit
+          #print axioms Steering.rational_windows
+          #print axioms Steering.rational_minima
 
           open Steering
 
-          example : noiseCut pauliTriad 6 < noiseCut pauliTriad 5 ∧
-              noiseCut pauliTriad 5 < noiseCut pauliTriad 4 := by
-            obtain ⟨h6, h5, h4⟩ := transition_boxes pauliTriad
-            constructor <;> linarith [h6.2, h5.1, h5.2, h4.1]
-
-          example (η : ℝ) (hη : η ∈ Set.Ico (0 : ℝ) 1) :
-              AtCount pauliTriad η 5 ↔ noiseCut pauliTriad 5 ≤ η ∧ η < noiseCut pauliTriad 4 :=
-            (label_staircase pauliTriad hη).2.2.1
-
-          example : IsLeast (labelSizes ((934/1000 : ℝ) • testA pauliTriad)
-              ((934/1000 : ℝ) • testB pauliTriad) ((934/1000 : ℝ) • testC pauliTriad)) 5 :=
-            five_interval pauliTriad (by constructor <;> norm_num)
-
-          example : collapseNoise (testA pauliTriad) (testB pauliTriad) (testC pauliTriad) ∈
-              Set.Ioc (70/1000 : ℝ) (1373/12500) :=
-            four_bracket pauliTriad
-
-          example : IsLeast (labelSizes ((994/1000 : ℝ) • testA pauliTriad)
-              ((994/1000 : ℝ) • testB pauliTriad) ((994/1000 : ℝ) • testC pauliTriad)) 7 :=
-            seven_persists pauliTriad (by constructor <;> norm_num)
-
-          example : IsLeast (labelSizes ((985/1000 : ℝ) • testA pauliTriad)
-              ((985/1000 : ℝ) • testB pauliTriad) ((985/1000 : ℝ) • testC pauliTriad)) 6 :=
-            six_interval pauliTriad (by constructor <;> norm_num)
-
-          example : IsLeast (labelSizes ((1 - (1373/12500 : ℝ)) • testA pauliTriad)
-              ((1 - (1373/12500 : ℝ)) • testB pauliTriad) ((1 - (1373/12500 : ℝ)) • testC pauliTriad)) 4 :=
-            (exact_oblique_transition pauliTriad (by constructor <;> norm_num)).mpr (four_bracket pauliTriad).2
-
-          example :
-              let u := 1 - gridBest 8000 (testA pauliTriad) (testB pauliTriad) (testC pauliTriad)
-              let θ := collapseNoise (testA pauliTriad) (testB pauliTriad) (testC pauliTriad)
-              θ ≤ u ∧ u < θ + 1/1000 := by
-            refine transition_precision pauliTriad (n := 8000) (ε := 1/1000) (by norm_num) ?_
-            have h : Real.sqrt 54 ≤ (15/2 : ℝ) := by
-              rw [Real.sqrt_le_iff]
-              constructor <;> norm_num
-            norm_num
-            linarith
-
-          example : collapseNoise (testA pauliTriad) (testB pauliTriad) (testC pauliTriad) ∈
-              Set.Ioc (1/100 : ℝ) (1373/12500) :=
-            oblique_interval pauliTriad
-
-          example :
-              let t := (399/400 : ℝ)
-              IsLeast (labelSizes (t • testA pauliTriad) (t • testB pauliTriad) (t • testC pauliTriad)) 7 :=
-            quarter_seven pauliTriad (by constructor <;> norm_num)
-
-          example (n : ℕ) (h : n ∈ labelSizes ((99/100 : ℝ) • testA pauliTriad)
-              ((99/100 : ℝ) • testB pauliTriad) ((99/100 : ℝ) • testC pauliTriad)) : 6 ≤ n :=
-            one_percent_six pauliTriad le_rfl h
-
-          example : Real.sqrt 54 ≤ (8 : ℝ) := by
-            rw [Real.sqrt_le_iff]
-            constructor <;> norm_num
-
-          example : ∀ K : ℝ, WidthBound (testA pauliTriad) (testB pauliTriad) (testC pauliTriad) K ↔
-              Real.sqrt 54 ≤ K := by
-            intro K
-            refine ⟨width_sharp pauliTriad, fun h x y z => ?_⟩
-            exact (test_width pauliTriad x y z).trans (mul_le_mul_of_nonneg_right h
-              (by unfold radial; positivity))
-
-          example (n : ℕ) (hn : 0 < n) :
-              let upper := 1 - gridBest n (testA pauliTriad) (testB pauliTriad) (testC pauliTriad)
-              collapseNoise (testA pauliTriad) (testB pauliTriad) (testC pauliTriad) ∈
-                Set.Icc (upper - Real.sqrt 54 / n) upper :=
-            noise_grid_interval pauliTriad hn
-
-          example : ∃ p ∈ interior sevenRegion,
-              LinearIndependent ℝ ![(1 : HermitianMat Qubit ℂ), p.val.1, p.val.2.1, p.val.2.2] ∧
-              collapseNoise p.val.1 p.val.2.1 p.val.2.2 ∈ Set.Ioo 0 (1/10000) :=
-            interior_small_collapse (by norm_num)
-
-          example :
-              let t := (9999/10000 : ℝ)
-              collapseNoise (t • testA pauliTriad) (t • testB pauliTriad) (t • testC pauliTriad) ∈
-                Set.Ioc (0 : ℝ) (1099/9999) :=
-            interior_certificate_threshold pauliTriad
-
-          example : collapseNoise (testA pauliTriad) (testB pauliTriad) (testC pauliTriad) ∈
-              Set.Ioc (1/10000 : ℝ) (11/100) :=
-            tight_certificate pauliTriad
-
-          example : collapseNoise (testA pauliTriad) (testB pauliTriad) (testC pauliTriad) ∈
-              Set.Ioc (1/10000 : ℝ) (1/3) :=
-            certificate_threshold pauliTriad
-
-          example : IsLeast (labelSizes ((9999/10000 : ℝ) • testA pauliTriad)
-              ((9999/10000 : ℝ) • testB pauliTriad) ((9999/10000 : ℝ) • testC pauliTriad)) 7 :=
-            certificate_seven pauliTriad (by constructor <;> norm_num)
-
-          example : ∃ A B C : HermitianMat Qubit ℂ, A.trace = 0 ∧ B.trace = 0 ∧ C.trace = 0 ∧
-              LinearIndependent ℝ ![(1 : HermitianMat Qubit ℂ), A, B, C] ∧
-              IsLeast (labelSizes A B C) 7 ∧ collapseNoise A B C ∈ Set.Ioo 0 (1/10000) :=
-            arbitrarily_small_collapse (by norm_num)
-
-          example :
-              let P := pauliTriad
-              let A := axisVector P (2/3) (2/3 * -(1/4)) (1/3 * -(1/4))
-              let B := axisVector P (2/3 * -(1/4)) (2/3) (1/3 * -(1/4))
-              let C := axisVector P (2/3 * -(1/4)) (2/3 * -(1/4)) (1/3)
-              IsLeast (labelSizes ((1 - (1/3 : ℝ)) • A) ((1 - (1/3 : ℝ)) • B) ((1 - (1/3 : ℝ)) • C)) 4 := by
-            have h : FullDirection (2/3) (2/3) (1/3) := by constructor <;> norm_num
-            have hd : (0:ℝ) < 1/4 := by norm_num
-            have hu : (1/4:ℝ) < 1/3 := by norm_num
-            have hb := (perturbed_noise pauliTriad h hd hu).2
-            exact (exact_four_noise (perturbed_independent pauliTriad h hd hu)
-              (by constructor <;> norm_num : (1/3:ℝ) ∈ Set.Ico 0 1)).mpr (hb.trans (by norm_num))
-
-          example (A B C : HermitianMat Qubit ℂ) (ha : A.trace = 0) (hb : B.trace = 0)
-              (hc : C.trace = 0) (hi : LinearIndependent ℝ ![(1 : HermitianMat Qubit ℂ), A, B, C]) :
-              IsGreatest {v : ℝ | ∃ M N, CubeSimplex M N ∧ v = tetraVisibility N A B C}
-                (1 - collapseNoise A B C) :=
-            tetrahedron_maximum ha hb hc hi
-
-          example (A B C : HermitianMat Qubit ℂ) (hi : LinearIndependent ℝ ![(1 : HermitianMat Qubit ℂ), A, B, C])
-              (t : ℝ) (ht : t ∈ Set.Ico (0 : ℝ) 1) :
-              IsLeast (labelSizes ((1 - t) • A) ((1 - t) • B) ((1 - t) • C)) 4 ↔
-                collapseNoise A B C ≤ t :=
-            exact_four_noise hi ht
-
-          example : (interior sevenRegion).Nonempty := open_seven_nonempty
-
-          example (A B C : HermitianMat Qubit ℂ) (h : IsLeast (labelSizes A B C) 7) :
-              criticalVisibility 4 A B C < 1 :=
-            (visibility_mono (by decide : 0 < 4) (by decide : 4 ≤ 6) A B C).trans_lt (six_strict h)
-
-          example (A B C : HermitianMat Qubit ℂ) :
-              IsLeast {t ∈ Set.Icc (0 : ℝ) 1 |
-                FitsLabels ((1 - t) • A) ((1 - t) • B) ((1 - t) • C) 4} (collapseNoise A B C) :=
-            collapse_least A B C
+          example : AtCount pauliTriad (10358/1000000) 6 := (rational_minima pauliTriad).1
 
           LEAN
           lake env lean -DwarningAsError=true /tmp/SteeringAudit.lean | tee audit.log
@@ -435,58 +67,12 @@ jobs:
           import re
           s=open("audit.log").read()
           rows=re.findall(r"'([^']+)' (?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)",s)
-          assert len(rows)==234,rows
+          assert len(rows)==21,rows
           for n,a in rows:
               assert set(filter(None,map(str.strip,a.split(",")))) <= {"propext","Classical.choice","Quot.sound"},(n,a)
           PYEND
-          lake env leanchecker --verbose QuantumInfo.Measurements.SteeringSupport
-          lake env leanchecker --verbose QuantumInfo.Measurements.SteeringThreshold
-          lake env leanchecker --verbose QuantumInfo.Measurements.SteeringInterior
-          lake env leanchecker --verbose QuantumInfo.Measurements.SteeringResponses
-          lake env leanchecker --verbose QuantumInfo.Measurements.SteeringTetrahedron
-          lake env leanchecker --verbose QuantumInfo.Measurements.SteeringCollapse
-          lake env leanchecker --verbose QuantumInfo.Measurements.SteeringPerturbation
-          lake env leanchecker --verbose QuantumInfo.Measurements.SteeringRobustSigns
-          lake env leanchecker --verbose QuantumInfo.Measurements.SteeringNoiseCertificate
-          lake env leanchecker --verbose QuantumInfo.Measurements.SteeringNoiseWitness
-          lake env leanchecker --verbose QuantumInfo.Measurements.SteeringCuts
-          lake env leanchecker --verbose QuantumInfo.Measurements.SteeringMesh
-          lake env leanchecker --verbose QuantumInfo.Measurements.SteeringGrid
-          lake env leanchecker --verbose QuantumInfo.Measurements.SteeringPrecision
-          lake env leanchecker --verbose QuantumInfo.Measurements.SteeringCost
-          lake env leanchecker --verbose QuantumInfo.Measurements.SteeringPattern
-          lake env leanchecker --verbose QuantumInfo.Measurements.SteeringNoiseRange
-          lake env leanchecker --verbose QuantumInfo.Measurements.SteeringSeparator
-          lake env leanchecker --verbose QuantumInfo.Measurements.SteeringPatternBound
-          lake env leanchecker --verbose QuantumInfo.Measurements.SteeringExclusions
-          lake env leanchecker --verbose QuantumInfo.Measurements.SteeringSix
-          lake env leanchecker --verbose QuantumInfo.Measurements.SteeringFourExclusion
-          lake env leanchecker --verbose QuantumInfo.Measurements.SteeringTransitions
-          lake env leanchecker --verbose QuantumInfo.Measurements.SteeringFive
-          lake env leanchecker --verbose QuantumInfo.Measurements.SteeringStaircase
-          if grep -nE '\b(sorry|admit|native_decide|axiom)\b' QuantumInfo/Measurements/SteeringSupport.lean QuantumInfo/Measurements/SteeringThreshold.lean QuantumInfo/Measurements/SteeringInterior.lean QuantumInfo/Measurements/SteeringResponses.lean QuantumInfo/Measurements/SteeringTetrahedron.lean QuantumInfo/Measurements/SteeringCollapse.lean QuantumInfo/Measurements/SteeringPerturbation.lean QuantumInfo/Measurements/SteeringRobustSigns.lean QuantumInfo/Measurements/SteeringNoiseCertificate.lean QuantumInfo/Measurements/SteeringNoiseWitness.lean QuantumInfo/Measurements/SteeringCuts.lean QuantumInfo/Measurements/SteeringMesh.lean QuantumInfo/Measurements/SteeringGrid.lean QuantumInfo/Measurements/SteeringPrecision.lean QuantumInfo/Measurements/SteeringCost.lean QuantumInfo/Measurements/SteeringPattern.lean QuantumInfo/Measurements/SteeringNoiseRange.lean QuantumInfo/Measurements/SteeringSeparator.lean QuantumInfo/Measurements/SteeringPatternBound.lean QuantumInfo/Measurements/SteeringExclusions.lean QuantumInfo/Measurements/SteeringSix.lean QuantumInfo/Measurements/SteeringFourExclusion.lean QuantumInfo/Measurements/SteeringTransitions.lean QuantumInfo/Measurements/SteeringFive.lean QuantumInfo/Measurements/SteeringStaircase.lean; then exit 1; fi
-          lake env lean -DwarningAsError=true QuantumInfo/Measurements/SteeringSupport.lean
-          lake env lean -DwarningAsError=true QuantumInfo/Measurements/SteeringThreshold.lean
-          lake env lean -DwarningAsError=true QuantumInfo/Measurements/SteeringInterior.lean
-          lake env lean -DwarningAsError=true QuantumInfo/Measurements/SteeringResponses.lean
-          lake env lean -DwarningAsError=true QuantumInfo/Measurements/SteeringTetrahedron.lean
-          lake env lean -DwarningAsError=true QuantumInfo/Measurements/SteeringCollapse.lean
-          lake env lean -DwarningAsError=true QuantumInfo/Measurements/SteeringPerturbation.lean
-          lake env lean -DwarningAsError=true QuantumInfo/Measurements/SteeringRobustSigns.lean
-          lake env lean -DwarningAsError=true QuantumInfo/Measurements/SteeringNoiseCertificate.lean
-          lake env lean -DwarningAsError=true QuantumInfo/Measurements/SteeringNoiseWitness.lean
-          lake env lean -DwarningAsError=true QuantumInfo/Measurements/SteeringCuts.lean
-          lake env lean -DwarningAsError=true QuantumInfo/Measurements/SteeringMesh.lean
-          lake env lean -DwarningAsError=true QuantumInfo/Measurements/SteeringGrid.lean
-          lake env lean -DwarningAsError=true QuantumInfo/Measurements/SteeringPrecision.lean
-          lake env lean -DwarningAsError=true QuantumInfo/Measurements/SteeringCost.lean
-          lake env lean -DwarningAsError=true QuantumInfo/Measurements/SteeringPattern.lean
-          lake env lean -DwarningAsError=true QuantumInfo/Measurements/SteeringNoiseRange.lean
-          lake env lean -DwarningAsError=true QuantumInfo/Measurements/SteeringSeparator.lean
-          lake env lean -DwarningAsError=true QuantumInfo/Measurements/SteeringPatternBound.lean
-          lake env lean -DwarningAsError=true QuantumInfo/Measurements/SteeringExclusions.lean
-          lake env lean -DwarningAsError=true QuantumInfo/Measurements/SteeringSix.lean
-          lake env lean -DwarningAsError=true QuantumInfo/Measurements/SteeringFourExclusion.lean
-          lake env lean -DwarningAsError=true QuantumInfo/Measurements/SteeringTransitions.lean
-          lake env lean -DwarningAsError=true QuantumInfo/Measurements/SteeringFive.lean
-          lake env lean -DwarningAsError=true QuantumInfo/Measurements/SteeringStaircase.lean
+          lake env leanchecker --verbose QuantumInfo.Measurements.SteeringResidual
+          lake env leanchecker --verbose QuantumInfo.Measurements.SteeringRational
+          if grep -nE '\b(sorry|admit|native_decide|axiom)\b' QuantumInfo/Measurements/SteeringResidual.lean QuantumInfo/Measurements/SteeringRational.lean; then exit 1; fi
+          lake env lean -DwarningAsError=true QuantumInfo/Measurements/SteeringResidual.lean
+          lake env lean -DwarningAsError=true QuantumInfo/Measurements/SteeringRational.lean
