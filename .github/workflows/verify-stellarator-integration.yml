@@ -1,0 +1,171 @@
+name: Integrated stellarator proof audit
+on:
+  push:
+    branches: ['verify/stellarator-inverse-square-integration']
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          ref: ${{ github.sha }}
+      - name: Verify source revision and install elan
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = ${{ github.sha }}
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Compile with warnings as errors
+        run: |
+          set -euo pipefail
+          lake exe cache get Mathlib.Analysis.Calculus.Deriv.Comp Mathlib.Analysis.Calculus.Deriv.Prod Mathlib.Analysis.Calculus.Deriv.Mul Mathlib.Tactic.Linarith Mathlib.Tactic.Ring Mathlib.Tactic.FieldSimp Mathlib.Tactic.GCongr Mathlib.Tactic.Positivity Mathlib.Analysis.Calculus.FDeriv.Mul Mathlib.Tactic.Abel Mathlib.Tactic.Module Mathlib.Tactic.FinCases Mathlib.Analysis.Calculus.Deriv.Pow Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv Mathlib.MeasureTheory.Measure.Lebesgue.Basic Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic Mathlib.Tactic.NormNum Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus Mathlib.Analysis.Calculus.Deriv.Comp Mathlib.Analysis.Calculus.Deriv.Mul Mathlib.Analysis.Calculus.Deriv.Prod Mathlib.Tactic.Module Mathlib.Tactic.Ring Mathlib.Tactic.FieldSimp Mathlib.Tactic.FinCases Mathlib.Analysis.Calculus.MeanValue Mathlib.Tactic.Linarith Mathlib.Analysis.Calculus.ContDiff.Operations Mathlib.Analysis.Normed.Group.Bounded Mathlib.Analysis.Normed.Module.FiniteDimension Mathlib.Tactic.NormNum Mathlib.Analysis.Calculus.FDeriv.Mul Mathlib.Tactic.FunProp Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv Mathlib.Tactic.LinearCombination Mathlib.Tactic.Abel Mathlib.LinearAlgebra.CrossProduct Mathlib.Analysis.Calculus.Deriv.Comp Mathlib.Analysis.Calculus.Deriv.Mul Mathlib.Analysis.Calculus.Deriv.Prod Mathlib.Analysis.Calculus.FDeriv.Mul Mathlib.Tactic.Abel Mathlib.Tactic.FinCases Mathlib.Tactic.Ring Mathlib.Analysis.ODE.Gronwall Mathlib.Tactic.Linarith Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv Mathlib.Tactic.FieldSimp Mathlib.MeasureTheory.Measure.WithDensity Mathlib.Analysis.Complex.Isometry Mathlib.MeasureTheory.Measure.Lebesgue.Complex Mathlib.Analysis.Calculus.MeanValue Mathlib.Analysis.Complex.RealDeriv Mathlib.Analysis.SpecialFunctions.ExpDeriv Mathlib.Analysis.Calculus.Deriv.Comp Mathlib.Analysis.Calculus.Deriv.Prod Mathlib.Analysis.Calculus.Deriv.Add Mathlib.Analysis.Calculus.Deriv.Mul Mathlib.Tactic.FunProp Mathlib.Tactic.Ring Mathlib.Analysis.SpecialFunctions.Complex.Arg Mathlib.Algebra.Order.ToIntervalMod Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds Mathlib.Tactic.Linarith Mathlib.Analysis.InnerProductSpace.Calculus Mathlib.Analysis.SpecialFunctions.Complex.Arg Mathlib.Analysis.SpecialFunctions.Trigonometric.Inverse Mathlib.Tactic.FieldSimp Mathlib.Analysis.Calculus.Deriv.Mul Mathlib.Analysis.Calculus.Deriv.Inverse Mathlib.Analysis.Calculus.Deriv.MeanValue Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus Mathlib.MeasureTheory.Group.AddCircle Mathlib.MeasureTheory.Measure.Prod Mathlib.MeasureTheory.Integral.Lebesgue.Map Mathlib.Topology.Instances.Irrational Mathlib.Tactic.FieldSimp Mathlib.Tactic.FunProp Mathlib.Analysis.Normed.Group.AddCircle Mathlib.Topology.Instances.AddCircle.DenseSubgroup Mathlib.Algebra.Ring.Periodic Mathlib.Topology.DenseEmbedding Mathlib.Tactic.Abel Mathlib.Tactic.NormNum
+          if grep -nE '\b(sorry|admit|native_decide|axiom)\b' PhyslibAlpha/Plasma/SecondAction.lean PhyslibAlpha/Plasma/SlabInvariant.lean PhyslibAlpha/Plasma/GradientDrift.lean PhyslibAlpha/Plasma/HelicalMomentum.lean PhyslibAlpha/Plasma/MirrorBounce.lean PhyslibAlpha/Plasma/EnergeticLossCone.lean PhyslibAlpha/Plasma/ContinuousGyroaverage.lean PhyslibAlpha/Plasma/FrozenPrimitive.lean; then exit 1; fi
+          lake build PhyslibAlpha.Plasma.SecondAction PhyslibAlpha.Plasma.SlabInvariant PhyslibAlpha.Plasma.GradientDrift PhyslibAlpha.Plasma.HelicalMomentum PhyslibAlpha.Plasma.MirrorBounce PhyslibAlpha.Plasma.EnergeticLossCone PhyslibAlpha.Plasma.ContinuousGyroaverage PhyslibAlpha.Plasma.FrozenPrimitive
+      - name: Audit public lemmas and test boundary cases
+        run: |
+          set -euo pipefail
+          cat > /tmp/StreamingTest.lean <<'EOF'
+          import PhyslibAlpha.Plasma.SecondAction
+          import PhyslibAlpha.Plasma.SlabInvariant
+          import PhyslibAlpha.Plasma.GradientDrift
+          import PhyslibAlpha.Plasma.HelicalMomentum
+          import PhyslibAlpha.Plasma.MirrorBounce
+          import PhyslibAlpha.Plasma.EnergeticLossCone
+          import PhyslibAlpha.Plasma.ContinuousGyroaverage
+          import PhyslibAlpha.Plasma.FrozenPrimitive
+          import Mathlib.Tactic.NormNum
+          import Mathlib.Tactic.Linarith
+          import Mathlib.Tactic.Positivity
+          #print axioms Plasma.Gyro.Motion.second_deriv
+          #print axioms Plasma.Gyro.inverse_square
+          #print axioms Plasma.Gyro.Motion.second_stability
+          #print axioms Plasma.Gyro.slab_moment
+          #print axioms Plasma.Gyro.slab_deriv
+          #print axioms Plasma.Gyro.slab_stability
+          #print axioms Plasma.Gyro.turning_velocity
+          #print axioms Plasma.Gyro.mean_turn
+          #print axioms Plasma.Gyro.strength_average
+          #print axioms Plasma.Gyro.gyroaverage_drift
+          #print axioms Plasma.Gyro.quasi_shift
+          #print axioms Plasma.Gyro.angular_torque
+          #print axioms Plasma.Gyro.helical_momentum
+          #print axioms Plasma.Gyro.momentum_error
+          #print axioms Plasma.Gyro.Motion.screw_momentum
+          #print axioms Plasma.Gyro.mirror_force
+          #print axioms Plasma.Gyro.Bounce.energy
+          #print axioms Plasma.Gyro.harmonic_bounce
+          #print axioms Plasma.Gyro.Bounce.orbit
+          #print axioms Plasma.Gyro.Bounce.first_turn
+          #print axioms Plasma.Gyro.Bounce.contact
+          #print axioms Plasma.Gyro.cone_test
+          #print axioms Plasma.Gyro.cone_possible
+          #print axioms Plasma.Gyro.cone_robust
+          #print axioms Plasma.Gyro.cone_width
+          #print axioms Plasma.Gyro.cone_measure
+          #print axioms Plasma.Gyro.Motion.second_cone
+          #print axioms Plasma.Gyro.turn_integral
+          #print axioms Plasma.Gyro.integrated_drift
+          #print axioms Plasma.Gyro.weighted_deriv
+          #print axioms Plasma.Gyro.frozen_deriv
+          #print axioms Plasma.Gyro.frozen_add
+          #print axioms Plasma.Gyro.circle_second
+          #print axioms Plasma.Gyro.frozen_rate
+          #print axioms Plasma.Gyro.circle_necessary
+          #print axioms Plasma.Gyro.circle_iff
+          section
+          open Plasma.Gyro Set
+          example (m q p r : ℝ → ℝ)
+              (hd : ∀ s ∈ Icc 0 10000, HasDerivAt
+                (fun u => m u - (1/100) * q u + (1/100 : ℝ)^2 * p u) ((1/100 : ℝ)^3 * r s) s)
+              (hr : ∀ s ∈ Ico 0 10000, |r s| ≤ 3) (hq : ∀ s ∈ Icc 0 10000, |q s| ≤ 2)
+              (hp : ∀ s ∈ Icc 0 10000, |p s| ≤ 1) : |m 10000 - m 0| ≤ 351 / 5000 := by
+            exact (inverse_square (ε := 1/100) (S := 1) (by norm_num) (by norm_num)
+              (by norm_num) hd hr hq hp (right_mem_Icc.mpr (by norm_num))).trans_eq (by norm_num)
+          end
+          section
+          open Plasma.Gyro
+          example (y : ℝ) : slabStep (fun x => x + 1) (fun x => x + 1) y = y + 1 := by
+            rw [slabStep, ((hasDerivAt_id' y).add_const 1).deriv, mul_one]
+          example (c y : ℝ) : slabStep (fun _ => c) (fun _ => c) y = 0 := by simp [slabStep]
+          end
+          section
+          open Plasma.Gyro Matrix
+          example : gradB ![0,0,1] ![2,0,0] 3 4 1 = 72 := by norm_num [gradB, cross_apply]
+          example (d g : Vec) (c : ℝ) : gradB d g c 0 = 0 := by simp [gradB]
+          end
+          section
+          open Plasma.Gyro
+          example (r θ ζ s : ℝ) : quasiPotential (fun x y => x * y ^ 2) 3 2 r (θ + 2*s) (ζ + 3*s) =
+              quasiPotential (fun x y => x * y ^ 2) 3 2 r θ ζ := quasi_shift _ _ _ _ _ _ _
+          example (z : Vec) : screw 0 z 2 = 0 := rfl
+          end
+          section
+          open Plasma.Gyro Real Set
+          example {z u : ℝ → ℝ} (h : Bounce 4 z u) (hz : z 0 = 0) (hu : u 0 = 6) :
+              ∃ t ∈ Icc 0 (π / 2 / 2), 3 ≤ |z t| := by
+            exact (h.contact (A := 3) (by norm_num) (by norm_num) (by norm_num)
+              hz (by norm_num; exact hu) 3).mpr le_rfl
+          example : -(2 * (3 : ℝ) * 4) * (-1) = 24 := by norm_num
+          end
+          section
+          open Plasma.Gyro
+          example : coneCut 10 1 4 0 0 = 3 / 4 := by norm_num [coneCut]
+          example : coneCut 10 1 4 2 (-1) = 7 / 10 := by norm_num [coneCut]
+          example : ¬ ∃ d, |d| ≤ (0 : ℝ) ∧ 4 * (pitchMoment 1 1 1 + d) + 2 ≤ 1 := by
+            rw [cone_possible (by norm_num) (by norm_num) (by norm_num) le_rfl]
+            norm_num [coneCut]
+          end
+          section
+          open Plasma.Gyro Real Matrix
+          example (a p j : Vec) : phaseVelocity a p j 0 = a + p := by simp [phaseVelocity]
+          example (a p j : Vec) : phaseVelocity a p j (π / 2) = a + j := by simp [phaseVelocity]
+          end
+          section
+          open Plasma.Gyro Real Matrix
+          example (d w : Vec) : frozen d w (2 * π) = w := by simp [frozen]
+          example (d : Vec) (t : ℝ) : frozen d d t = d := by simp [frozen, cross_self]
+          end
+          section
+          open Plasma.Gyro Real Set
+          example {z u : ℝ → ℝ} {E B G L q A ω : ℝ}
+              (he : 0 < E) (hb : 0 < B) (hg : 0 < G) (hl : 0 ≤ L) (ha : 0 < A) (hw : 0 < ω)
+              (h : Bounce (2 * pitchMoment E B q * G) z u)
+              (hk : ω ^ 2 = 2 * pitchMoment E B q * G)
+              (hz : z 0 = 0) (hu : u 0 = A * ω) (hv : u 0 ^ 2 = 2 * E * q ^ 2) :
+              (∃ t ∈ Icc 0 (π / 2 / ω), L ≤ |z t|) ↔ coneCut E B (B + G * L ^ 2) 0 0 ≤ q ^ 2 := by
+            have hh : 0 < B + G * L ^ 2 := by positivity
+            rw [h.contact hw hk ha hz hu, ← cone_test he hb hh, ← sq_le_sq₀ hl ha.le,
+              ← mul_le_mul_iff_left₀ (sq_pos_of_pos hw)]
+            have hm : B * pitchMoment E B q = E * (1 - q ^ 2) := by
+              rw [pitchMoment, mul_div_cancel₀ _ hb.ne']
+            rw [hu, mul_pow] at hv
+            have hs : ω ^ 2 * L ^ 2 = 2 * pitchMoment E B q * G * L ^ 2 := by rw [hk]
+            constructor <;> intro hle <;> linarith
+          end
+          EOF
+          lake env lean -DwarningAsError=true /tmp/StreamingTest.lean | tee /tmp/audit.log
+          python3 - <<'PY'
+          import re
+          rows = re.findall(r"'([^']+)' (?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)", open('/tmp/audit.log').read())
+          assert len(rows) == 36, rows
+          for name, ax in rows:
+              assert set(filter(None, map(str.strip, ax.split(',')))) <= {'propext','Quot.sound','Classical.choice'}, (name, ax)
+          PY
+      - name: Replay module independently
+        run: |
+          lake env leanchecker --verbose PhyslibAlpha.Plasma.SecondAction
+          lake env leanchecker --verbose PhyslibAlpha.Plasma.SlabInvariant
+          lake env leanchecker --verbose PhyslibAlpha.Plasma.GradientDrift
+          lake env leanchecker --verbose PhyslibAlpha.Plasma.HelicalMomentum
+          lake env leanchecker --verbose PhyslibAlpha.Plasma.MirrorBounce
+          lake env leanchecker --verbose PhyslibAlpha.Plasma.EnergeticLossCone
+          lake env leanchecker --verbose PhyslibAlpha.Plasma.ContinuousGyroaverage
+          lake env leanchecker --verbose PhyslibAlpha.Plasma.FrozenPrimitive
+      - name: Alpha style and module documentation
+        run: |
+          ./scripts/lint/required/alpha/alphaPythonLinters.sh
+          lake exe module_doc_lint
