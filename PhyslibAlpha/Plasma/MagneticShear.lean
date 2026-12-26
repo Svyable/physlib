@@ -88,7 +88,8 @@ lemma shear_invariant (h : Motion (shear ε) (fun _ => 1) x v) (t s : ℝ) :
     have hw := (hasDerivAt_pi.mp hv) 2
     refine ((pairing_deriv hv (shear_deriv h r)).add
       (((hw.mul hw).const_mul ε).div_const 2)).congr_deriv ?_
-    simp [shear, cross_apply, vec3_dotProduct]
+    simp only [vec3_dotProduct]
+    simp [shear, cross_apply]
     ring
   exact is_const_of_deriv_eq_zero (f := f) (fun r => (hz r).differentiableAt)
     (fun r => (hz r).deriv) t s
