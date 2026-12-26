@@ -1,0 +1,53 @@
+name: dynamical-casimir kernel audit
+on:
+  pull_request:
+    paths:
+      - 'Physlib/QuantumMechanics/DynamicalCasimir.lean'
+      - '.github/workflows/dynamical-casimir.yml'
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha }}
+      - name: Check head and install Lean
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "${{ github.event.pull_request.head.sha }}"
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Build and check source
+        run: |
+          set -euo pipefail
+          if grep -nE '\b(sorry|admit|native_decide)\b|^[[:space:]]*axiom ' Physlib/QuantumMechanics/DynamicalCasimir.lean; then exit 1; fi
+          lake exe cache get
+          LAKE_CONFIG=lake-cache.toml lake cache get --scope="physlib-master/$(tr '/:' '--' < lean-toolchain | tr -d '[:space:]')/physlib" || true
+          lake build Physlib.QuantumMechanics.DynamicalCasimir
+          lake env lean -DwarningAsError=true Physlib/QuantumMechanics/DynamicalCasimir.lean
+      - name: Audit dependencies and replay module
+        run: |
+          set -euo pipefail
+          cat > /tmp/Audit.lean <<'LEAN'
+          import Physlib.QuantumMechanics.DynamicalCasimir
+          #print axioms QuantumMechanics.DynamicalCasimir.VacuumMixing.occupation_eq
+          #print axioms QuantumMechanics.DynamicalCasimir.VacuumMixing.fieldEnergy_eq
+          #print axioms QuantumMechanics.DynamicalCasimir.VacuumMixing.radiation_nonneg
+          #print axioms QuantumMechanics.DynamicalCasimir.VacuumMixing.radiation_eq_zero_iff
+          #print axioms QuantumMechanics.DynamicalCasimir.VacuumMixing.drive_eq
+          #print axioms QuantumMechanics.DynamicalCasimir.VacuumMixing.cyclic_drive_bound
+          #print axioms QuantumMechanics.DynamicalCasimir.VacuumMixing.cyclic_drive_eq_loss_iff
+          LEAN
+          lake env lean /tmp/Audit.lean | tee audit.log
+          python3 - <<'PYTHON'
+          import re
+          rows = re.findall(r"'([^']+)' (?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)", open('audit.log').read())
+          assert len(rows) == 7, rows
+          for name, deps in rows:
+              assert set(filter(None, map(str.strip, deps.split(',')))) <= {'propext','Classical.choice','Quot.sound'}, (name, deps)
+          PYTHON
+          lake env leanchecker --verbose Physlib.QuantumMechanics.DynamicalCasimir
