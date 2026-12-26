@@ -263,7 +263,7 @@ lemma variable_euler_tendsto_mean (h : ℕ → ℝ) (hh : ∀ n, 0 ≤ h n)
     exact single_le_sum (fun j _ => mul_nonneg (div_nonneg (N.capacity_pos j).le (by norm_num))
       (sq_nonneg (T n j - N.mean (T 0)))) (mem_univ i)
   have hsq : (T n i - N.mean (T 0)) ^ 2 < ε ^ 2 :=
-    (mul_lt_mul_iff_left₀ (div_pos (N.capacity_pos i) (by norm_num : (0 : ℝ) < 2))).mp
+    (mul_lt_mul_iff_right₀ (div_pos (N.capacity_pos i) (by norm_num : (0 : ℝ) < 2))).mp
       (hpoint.trans_lt hD)
   rw [Real.dist_eq]
   exact (sq_lt_sq₀ (abs_nonneg _) hε.le).mp (by simpa only [sq_abs] using hsq)
