@@ -320,4 +320,16 @@ lemma exact_qubit (ha : 0 < a) (hb : 0 ≤ b) (hc : 0 ≤ c) :
   · refine le_ciInf fun x => (le_div_iff₀ x.property.2).mpr ?_
     exact (strict_qubit e x.val ha hb hc x.property.1 x.property.2).le
 
+/-- The prescribed biases approach the optimum with relative excess at most u/(1-u). -/
+lemma matching_bias (ha : 0 < a) (hb : 0 ≤ b) (hc : 0 ≤ c)
+    {u : ℝ} (hu : 0 < u) (h : u < 1) :
+    ∃ x : Trial e half, x.val.p 0 = (1 + u) / 2 ∧ x.val.p 1 = (1 - u) / 2 ∧
+      sharp a b c < score (rates a b c) x ∧ score (rates a b c) x ≤ sharp a b c / (1 - u) := by
+  obtain ⟨x,h0,h1,hx⟩ := biased_trial e a b c hu h
+  refine ⟨x,h0,h1,(lt_div_iff₀ x.property.2).mpr
+    (strict_qubit e _ ha hb hc x.property.1 x.property.2),?_⟩
+  have hs : 0 < sharp a b c := lt_min (by linarith) (by linarith)
+  rw [hx, div_le_div_iff₀ (tilted (by linarith) h hu.ne').1 (sub_pos.mpr h)]
+  linarith [mul_le_mul_of_nonneg_left (binary_upper hu h) hs.le]
+
 end QuantumRelaxation.Qubit

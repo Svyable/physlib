@@ -585,6 +585,7 @@ public import PhyslibAlpha.ProbabilisticTheory.Examples.NormCone
 public import PhyslibAlpha.ProbabilisticTheory.Examples.Qubit
 public import PhyslibAlpha.ProbabilisticTheory.Examples.Square
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.Automorphism
+public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.EntropyExtremizers
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.Hamiltonian
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.LindbladEntropy
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.LindbladEvolution

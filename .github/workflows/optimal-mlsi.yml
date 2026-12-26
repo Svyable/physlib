@@ -21,13 +21,15 @@ jobs:
         run: |
           set -euo pipefail
           lake exe cache get
-          if grep -nE '\b(sorry|admit|native_decide)\b|^[[:space:]]*axiom ' PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/OptimalEntropy.lean PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/QubitEntropy.lean PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/SharpEntropy.lean; then exit 1; fi
-          lake build PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.OptimalEntropy PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.QubitEntropy PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.SharpEntropy
+          if grep -nE '\b(sorry|admit|native_decide)\b|^[[:space:]]*axiom ' PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/OptimalEntropy.lean PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/EntropyExtremizers.lean PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/QubitEntropy.lean PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/SharpEntropy.lean; then exit 1; fi
+          lake build PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.OptimalEntropy PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.EntropyExtremizers PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.QubitEntropy PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.SharpEntropy
           lake env lean -DwarningAsError=true PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/OptimalEntropy.lean
+          lake env lean -DwarningAsError=true PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/EntropyExtremizers.lean
           lake env lean -DwarningAsError=true PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/QubitEntropy.lean
           lake env lean -DwarningAsError=true PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/SharpEntropy.lean
           cat > /tmp/Audit.lean <<'LEAN'
           import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.OptimalEntropy
+          import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.EntropyExtremizers
           import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.QubitEntropy
           import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.SharpEntropy
           #print axioms QuantumRelaxation.cost_nonneg
@@ -39,12 +41,18 @@ jobs:
           #print axioms QuantumRelaxation.sharp_constant
           #print axioms QuantumRelaxation.finite_enclosure
           #print axioms QuantumRelaxation.matching_sequence
+          #print axioms QuantumRelaxation.spectral_subsequence
+          #print axioms QuantumRelaxation.entropy_limit
+          #print axioms QuantumRelaxation.faithful_limit
+          #print axioms QuantumRelaxation.extremal_limit
+          #print axioms QuantumRelaxation.extremizer_dichotomy
           #print axioms QuantumRelaxation.Qubit.factorization
           #print axioms QuantumRelaxation.Qubit.binary_relative
           #print axioms QuantumRelaxation.Qubit.strict_qubit
           #print axioms QuantumRelaxation.Qubit.optimal_basis
           #print axioms QuantumRelaxation.Qubit.biased_trial
           #print axioms QuantumRelaxation.Qubit.exact_qubit
+          #print axioms QuantumRelaxation.Qubit.matching_bias
           #print axioms QuantumRelaxation.optimal_generator
           #print axioms QuantumRelaxation.optimal_contraction
           LEAN
@@ -52,10 +60,10 @@ jobs:
           python3 - <<'PY'
           import re
           rows = re.findall(r"depends on axioms:\s*\[([^\]]*)\]", open("audit.log").read())
-          assert len(rows) == 17, rows
+          assert len(rows) == 23, rows
           for row in rows:
               assert set(map(str.strip, row.split(","))) <= {"propext", "Classical.choice", "Quot.sound"}
           PY
-          for mod in PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.OptimalEntropy PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.QubitEntropy PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.SharpEntropy; do
+          for mod in PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.OptimalEntropy PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.EntropyExtremizers PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.QubitEntropy PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.SharpEntropy; do
             lake env leanchecker --verbose "$mod"
           done
