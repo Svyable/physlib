@@ -1,0 +1,65 @@
+name: Spectral Euler heat audit
+on:
+  pull_request:
+    paths:
+      - 'Physlib/Thermodynamics/HeatNetwork/SpectralEuler.lean'
+      - '.github/workflows/heat-spectral-euler.yml'
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha }}
+      - name: Exact head and pinned Lean
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "${{ github.event.pull_request.head.sha }}"
+          curl --retry 4 --retry-all-errors -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Build warning-fatal source
+        run: |
+          set -euo pipefail
+          if grep -nE '\b(sorry|admit|native_decide)\b|^[[:space:]]*axiom ' Physlib/Thermodynamics/HeatNetwork/SpectralEuler.lean; then exit 1; fi
+          lake exe cache get
+          lake build Physlib.Thermodynamics.HeatNetwork.SpectralEuler
+          lake env lean -DwarningAsError=true Physlib/Thermodynamics/HeatNetwork/SpectralEuler.lean
+      - name: Audit and replay
+        run: |
+          set -euo pipefail
+          cat > /tmp/Audit.lean <<'LEAN'
+          module
+          import Physlib.Thermodynamics.HeatNetwork.SpectralEuler
+          #print axioms Thermodynamics.HeatNetwork.generator_pair_comm
+          #print axioms Thermodynamics.HeatNetwork.eigenmode_heat_zero
+          #print axioms Thermodynamics.HeatNetwork.generator_pair_self
+          #print axioms Thermodynamics.HeatNetwork.null_mode_constant
+          #print axioms Thermodynamics.HeatNetwork.capacityRoot_pos
+          #print axioms Thermodynamics.HeatNetwork.capacityRoot_sq
+          #print axioms Thermodynamics.HeatNetwork.spectralMatrix_hermitian
+          #print axioms Thermodynamics.HeatNetwork.spectralMatrix_mulVec
+          #print axioms Thermodynamics.HeatNetwork.physicalMode_eigen
+          #print axioms Thermodynamics.HeatNetwork.physicalMode_pair_repr
+          #print axioms Thermodynamics.HeatNetwork.physicalMode_expansion
+          #print axioms Thermodynamics.HeatNetwork.mode_step
+          #print axioms Thermodynamics.HeatNetwork.mode_product
+          #print axioms Thermodynamics.HeatNetwork.mode_product_tendsto
+          #print axioms Thermodynamics.HeatNetwork.mode_product_limit_zero_iff
+          #print axioms Thermodynamics.HeatNetwork.modal_tendsto_zero_iff
+          #print axioms Thermodynamics.HeatNetwork.finite_time_consensus_iff
+          #print axioms Thermodynamics.HeatNetwork.Examples.coupled_half_step
+          #print axioms Thermodynamics.HeatNetwork.Examples.coupled_half_step_margin
+          LEAN
+          lake env lean /tmp/Audit.lean | tee audit.log
+          python3 - <<'PYTHON'
+          import re
+          rows = re.findall(r"'([^']+)' (?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)", open('audit.log').read())
+          assert {n for n, _ in rows} == {"Thermodynamics.HeatNetwork.generator_pair_comm", "Thermodynamics.HeatNetwork.eigenmode_heat_zero", "Thermodynamics.HeatNetwork.generator_pair_self", "Thermodynamics.HeatNetwork.null_mode_constant", "Thermodynamics.HeatNetwork.capacityRoot_pos", "Thermodynamics.HeatNetwork.capacityRoot_sq", "Thermodynamics.HeatNetwork.spectralMatrix_hermitian", "Thermodynamics.HeatNetwork.spectralMatrix_mulVec", "Thermodynamics.HeatNetwork.physicalMode_eigen", "Thermodynamics.HeatNetwork.physicalMode_pair_repr", "Thermodynamics.HeatNetwork.physicalMode_expansion", "Thermodynamics.HeatNetwork.mode_step", "Thermodynamics.HeatNetwork.mode_product", "Thermodynamics.HeatNetwork.mode_product_tendsto", "Thermodynamics.HeatNetwork.mode_product_limit_zero_iff", "Thermodynamics.HeatNetwork.modal_tendsto_zero_iff", "Thermodynamics.HeatNetwork.finite_time_consensus_iff", "Thermodynamics.HeatNetwork.Examples.coupled_half_step", "Thermodynamics.HeatNetwork.Examples.coupled_half_step_margin"}, rows
+          for n, deps in rows:
+              assert set(filter(None, map(str.strip, deps.split(',')))) <= {'propext','Classical.choice','Quot.sound'}, (n,deps)
+          print(f"{len(rows)} standard-only audits verified")
+          PYTHON
+          lake env leanchecker --verbose Physlib.Thermodynamics.HeatNetwork.SpectralEuler
