@@ -10,6 +10,10 @@ public import Physlib.ClassicalMechanics.Kuramoto.RootedFlow
 /-!
 # Directed shipment certificates for Kuramoto phase error
 
+A supplied directed shipment yields an exact velocity-error certificate on rooted support.
+
+## i. Overview
+
 A directed capacitated shipment transports a part of the natural-frequency
 excess to the deficit. Subtracting the two opposing shipments on each link
 gives a bounded antisymmetric flow. Its total absolute velocity error is
@@ -19,6 +23,25 @@ then lifts this error into actual sine phases.
 A shipment satisfying a matching cut value certifies global optimality.
 This module supplies the certificate adapter, not existence of a
 maximum flow or a minimum cut. No external flow library is required.
+
+## ii. Key results
+
+- `shipmentFlow_bounded`: a net shipment is an antisymmetric bounded flow.
+- `shipmentFlow_total_error`: total absolute error equals twice unshipped supply.
+- `shipment_realizes_error`: realize the error using actual phases on rooted support.
+- `shipment_cut_optimal_phase`: a supplied matching cut certifies optimality.
+- `shipmentPair_exact`: explicit two-oscillator equality example.
+
+## iii. Table of contents
+
+- A. Shipments and bounded flows
+- B. Realization and optimality
+- C. Exact certificate client
+
+## iv. References
+
+The phase-realization model is that of
+`Physlib.ClassicalMechanics.Kuramoto.RootedFlow`.
 -/
 
 @[expose] public section
@@ -26,6 +49,10 @@ maximum flow or a minimum cut. No external flow library is required.
 namespace ClassicalMechanics.KuramotoNetwork
 
 variable {ι : Type} [Fintype ι] [DecidableEq ι] (S : KuramotoNetwork ι)
+
+/-!
+## A. Shipments and bounded flows
+-/
 
 /-- Directed shipments with locally bounded supply and demand and exact
 flow conservation. Opposing shipments may both be present. -/
@@ -130,6 +157,10 @@ lemma shipmentFlow_total_error {Ω : ℝ} {g : ι → ι → ℝ} {a c : ι → 
       rw [S.total_mismatch_eq_twice_supply Ω hΩ, ← S.shipment_balance h]
       ring
 
+/-!
+## B. Realization and optimality
+-/
+
 /-- Every shipment yields actual phases with exactly the unshipped-supply
 error on rooted forest support. -/
 lemma shipment_realizes_error {parent : ι → ι} {rank : ι → ℕ}
@@ -160,7 +191,7 @@ lemma shipment_cut_optimal_phase {parent : ι → ι} {rank : ι → ℕ}
   exact ⟨θ, by rw [hfit]; exact hθ, hopt⟩
 
 /-!
-## Exact certificate client
+## C. Exact certificate client
 -/
 
 /-- Unit coupling and opposed frequency mismatch. -/
