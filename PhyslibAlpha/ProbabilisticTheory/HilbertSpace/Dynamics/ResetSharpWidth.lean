@@ -70,7 +70,7 @@ lemma proper_margin (hu : 0 < u) (hn : ∑ _i : ι, u = 1) :
     have hfull : ({i,j} : Finset ι) = univ := by
       apply eq_univ_of_card
       have hh := card_le_univ ({i,j} : Finset ι)
-      rw [card_pair hj] at hh ⊢
+      rw [card_pair_eq_two_iff.mpr hj] at hh ⊢
       omega
     have hx := x.val.norm
     rw [← hfull,sum_pair hj,hi] at hx

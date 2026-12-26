@@ -54,7 +54,6 @@ lemma term_deriv (hu : 0 < u) (t : ℝ) {x : ℝ} (hx : 0 < x) :
   · rfl
   simp [slope]
   field_simp
-  ring
 
 lemma slack_sum (u t : ℝ) (p : ι → ℝ) :
     ∑ i, term u t (p i) = loss u p - t * entropy u p := by

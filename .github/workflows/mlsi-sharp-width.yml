@@ -22,7 +22,18 @@ jobs:
           set -euo pipefail
           lake exe cache get
           if grep -nE '\b(sorry|admit|native_decide)\b|^[[:space:]]*axiom ' PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/ResetVariation.lean PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/ResetCompactness.lean PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/ResetSharpWidth.lean PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/AdaptiveCompleteness.lean; then exit 1; fi
-          lake build PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ResetVariation PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ResetCompactness PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ResetSharpWidth PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.AdaptiveCompleteness
+          if ! lake build PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ResetVariation PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ResetCompactness PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ResetSharpWidth PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.AdaptiveCompleteness; then
+            {
+              echo 'import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ResetThreshold'
+              echo 'import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.EntropyExtremizers'
+              for src in PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/ResetVariation.lean PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/ResetCompactness.lean PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/ResetSharpWidth.lean PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/AdaptiveCompleteness.lean; do
+                sed '1,/^@\[expose\] public section/d' "$src"
+                echo end
+              done
+            } > /tmp/WidthDiagnostics.lean
+            lake env lean /tmp/WidthDiagnostics.lean
+            exit 1
+          fi
           lake env lean -DwarningAsError=true PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/ResetVariation.lean
           lake env lean -DwarningAsError=true PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/ResetCompactness.lean
           lake env lean -DwarningAsError=true PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/ResetSharpWidth.lean

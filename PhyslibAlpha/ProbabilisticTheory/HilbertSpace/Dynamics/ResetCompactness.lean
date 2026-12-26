@@ -82,7 +82,9 @@ lemma limit_moves (hu : 0 < u) (hn : ∑ _i : ι, u = 1)
   let b := 2 - optimum e Q R
   have hb : 0 < b := sub_pos.mpr ht
   have hl : optimum e Q R < 1 + 1 / (b + 1) := by
-    rw [← sub_lt_iff_lt_add',lt_div_iff₀ (by positivity : 0 < b+1)]
+    have hden : 0 < b+1 := by positivity
+    rw [add_comm (1 : ℝ),← sub_lt_iff_lt_add]
+    rw [lt_div_iff₀ hden]
     have heq : optimum e Q R = 2-b := by unfold b; ring
     rw [heq]
     nlinarith [sq_pos_of_pos hb]
@@ -105,12 +107,13 @@ lemma separation (hu : 0 < u) (hn : ∑ _i : ι, u = 1)
       ∀ i, δ ≤ |x.val.p i - u| := by
   by_contra! hf
   let d (n : ℕ) : ℝ := 1 / ((n:ℝ) + 1)
-  choose z hz i hi using fun n => hf (d n) (by unfold d; positivity)
+  choose z hz using fun n => hf (d n) (by unfold d; positivity)
+  choose i hi using fun n => (hz n).2
   have h := reset_network hu (fun _ : ι => le_rfl) hn
   have hd : Tendsto d atTop (𝓝 0) := tendsto_one_div_add_atTop_nhds_zero_nat
   have hl : Tendsto (fun n => score R (z n)) atTop (𝓝 (optimum e Q R)) := by
     refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds ?_
-      (fun n => score_bound h.positive h.rates (z n)) (fun n => (hz n).le)
+      (fun n => score_bound h.positive h.rates (z n)) (fun n => (hz n).1.le)
     simpa using hd.const_add (optimum e Q R)
   obtain ⟨ρ,φ,hφ,hx⟩ := spectral_subsequence (fun n => (z n).val)
   have hm := limit_moves hu hn ht (fun n => z (φ n)) (hl.comp hφ.tendsto_atTop) hx
