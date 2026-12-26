@@ -94,6 +94,7 @@ public import QuantumInfo.Measurements.SteeringEnsemble
 public import QuantumInfo.Measurements.SteeringLabels
 public import QuantumInfo.Measurements.SteeringLengths
 public import QuantumInfo.Measurements.SteeringLift
+public import QuantumInfo.Measurements.SteeringZonotope
 public import QuantumInfo.Measurements.ThreeAxisSteering
 public import QuantumInfo.Operators.Unitary
 public import QuantumInfo.ResourceTheory.FreeState
