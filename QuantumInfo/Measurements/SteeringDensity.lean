@@ -104,7 +104,7 @@ lemma round_moment (hk : 0 < k) (hn : 0 < n) {x r : Fin k → ℝ} {m : ℝ}
     rw [abs_mul, abs_of_nonneg (by positivity : (0 : ℝ) ≤ 8*k*δ)]
     exact mul_le_of_le_one_right (by positivity) hv'
   rw [show padding k δ * (v*a) = v*a + 8*k*δ*(v*a) by unfold padding; ring, ← sub_sub]
-  exact (abs_sub _ _).trans ((add_le_add hb ht).trans (by right; ring))
+  exact (abs_sub _ _).trans ((add_le_add hb ht).trans (by apply le_of_eq; ring))
 
 /-- One column approximates the desired list after subtracting the mean error. -/
 def NearColumn (m : ℝ) (u : MeshRow k n) (x : Fin k → ℝ) : Prop :=

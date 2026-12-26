@@ -13,11 +13,11 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
-          ref: 2972418433bbedb820fc009b5b3a16009d8dd9cb
+          ref: 33263feef2839a36353798419b85b09534207d7b
       - name: Check research head and install the pinned toolchain
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "2972418433bbedb820fc009b5b3a16009d8dd9cb"
+          test "$(git rev-parse HEAD)" = "33263feef2839a36353798419b85b09534207d7b"
           curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
           ./scripts/lint/required/lint-style.sh
@@ -28,7 +28,7 @@ jobs:
           lake exe cache get
           export LAKE_CACHE_DIR=.lake/cache
           LAKE_CONFIG="$PWD/lake-cache.toml" lake cache get --scope="physlib-master/$(tr '/:' '--' < lean-toolchain | tr -d '[:space:]')/physlib" || echo "Building from source"
-          lake build QuantumInfo.Measurements.SteeringResidual QuantumInfo.Measurements.SteeringRational QuantumInfo.Measurements.SteeringProjection QuantumInfo.Measurements.SteeringRounding QuantumInfo.Measurements.SteeringDensity QuantumInfo.Measurements.SteeringArithmetic
+          lake build QuantumInfo.Measurements.SteeringResidual QuantumInfo.Measurements.SteeringRational QuantumInfo.Measurements.SteeringProjection QuantumInfo.Measurements.SteeringRounding QuantumInfo.Measurements.SteeringDensity QuantumInfo.Measurements.SteeringArithmetic QuantumInfo.Measurements.SteeringEndpoints
       - name: Audit all new declarations and replay each module
         run: |
           set -euo pipefail
@@ -39,6 +39,7 @@ jobs:
           import QuantumInfo.Measurements.SteeringRounding
           import QuantumInfo.Measurements.SteeringDensity
           import QuantumInfo.Measurements.SteeringArithmetic
+          import QuantumInfo.Measurements.SteeringEndpoints
           #print axioms Steering.BlochList
           #print axioms Steering.Balanced
           #print axioms Steering.momentSum
@@ -93,8 +94,28 @@ jobs:
           #print axioms Steering.meshMaximum
           #print axioms Steering.score_pass
           #print axioms Steering.score_fail
+          #print axioms Steering.lowerNoise
+          #print axioms Steering.upperNoise
+          #print axioms Steering.mesh_complete
+          #print axioms Steering.mesh_sound
+          #print axioms Steering.finite_interval
+          #print axioms Steering.arithmeticCut
+          #print axioms Steering.lower_witness
+          #print axioms Steering.endpoint_eq
+          #print axioms Steering.strict_obstruction
+          #print axioms Steering.OptimalTrial
+          #print axioms Steering.endpoint_model
+          #print axioms Steering.optimal_endpoints
 
           open Steering
+
+          example : OptimalTrial pauliTriad 6 ∧ OptimalTrial pauliTriad 5 ∧ OptimalTrial pauliTriad 4 :=
+            optimal_endpoints pauliTriad
+
+          example (k n : ℕ) (hk : 0 < k) (hn : 0 < n) :
+              arithmeticCut k ∈ Set.Icc (lowerNoise k n : ℝ) (upperNoise k n : ℝ) := by
+            rw [endpoint_eq pauliTriad hk]
+            exact (finite_interval pauliTriad hk hn).1
 
           example : AtCount pauliTriad (10358/1000000) 6 := (rational_minima pauliTriad).1
 
@@ -104,7 +125,7 @@ jobs:
           import re
           s=open("audit.log").read()
           rows=re.findall(r"'([^']+)' (?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)",s)
-          assert len(rows)==54,rows
+          assert len(rows)==66,rows
           for n,a in rows:
               assert set(filter(None,map(str.strip,a.split(",")))) <= {"propext","Classical.choice","Quot.sound"},(n,a)
           PYEND
@@ -114,10 +135,12 @@ jobs:
           lake env leanchecker --verbose QuantumInfo.Measurements.SteeringRounding
           lake env leanchecker --verbose QuantumInfo.Measurements.SteeringDensity
           lake env leanchecker --verbose QuantumInfo.Measurements.SteeringArithmetic
-          if grep -nE '\b(sorry|admit|native_decide|axiom)\b' QuantumInfo/Measurements/SteeringResidual.lean QuantumInfo/Measurements/SteeringRational.lean QuantumInfo/Measurements/SteeringProjection.lean QuantumInfo/Measurements/SteeringRounding.lean QuantumInfo/Measurements/SteeringDensity.lean QuantumInfo/Measurements/SteeringArithmetic.lean; then exit 1; fi
+          lake env leanchecker --verbose QuantumInfo.Measurements.SteeringEndpoints
+          if grep -nE '\b(sorry|admit|native_decide|axiom)\b' QuantumInfo/Measurements/SteeringResidual.lean QuantumInfo/Measurements/SteeringRational.lean QuantumInfo/Measurements/SteeringProjection.lean QuantumInfo/Measurements/SteeringRounding.lean QuantumInfo/Measurements/SteeringDensity.lean QuantumInfo/Measurements/SteeringArithmetic.lean QuantumInfo/Measurements/SteeringEndpoints.lean; then exit 1; fi
           lake env lean -DwarningAsError=true QuantumInfo/Measurements/SteeringResidual.lean
           lake env lean -DwarningAsError=true QuantumInfo/Measurements/SteeringRational.lean
           lake env lean -DwarningAsError=true QuantumInfo/Measurements/SteeringProjection.lean
           lake env lean -DwarningAsError=true QuantumInfo/Measurements/SteeringRounding.lean
           lake env lean -DwarningAsError=true QuantumInfo/Measurements/SteeringDensity.lean
           lake env lean -DwarningAsError=true QuantumInfo/Measurements/SteeringArithmetic.lean
+          lake env lean -DwarningAsError=true QuantumInfo/Measurements/SteeringEndpoints.lean

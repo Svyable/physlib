@@ -92,7 +92,7 @@ lemma project_row (P : Triad) (e : MEnsemble Qubit (Fin k))
 
 lemma trial_iff (P : Triad) (hv : v ∈ Set.Icc (0 : ℝ) 1) :
     FitsLabels (v • testA P) (v • testB P) (v • testC P) k ↔
-      ∃ (L : BlochList k) r s t, TrialFit L r s t v 0 := by
+      ∃ (L : BlochList k) (r s t : Fin k → ℝ), TrialFit L r s t v 0 := by
   constructor
   · intro h
     obtain ⟨e, r, s, t, hr, hs, ht⟩ := (cover_iff_hidden (I := Fin k) _ _ _).mp h
