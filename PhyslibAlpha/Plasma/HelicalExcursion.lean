@@ -89,7 +89,7 @@ lemma hasDerivAt_response (ω t : ℝ) :
     change HasDerivAt (fun s => (orbit ω s (1, 0)).2) (spin ω t * 1) t at hd
     rw [mul_one] at hd
     unfold response
-    simpa only [if_neg h] using hd
+    simpa only [ite_eq_right h] using hd
 
 /-- Radial displacement with complex amplitude `v`. -/
 def excursion (ω : ℝ) (v : ℂ) (t : ℝ) : ℝ := (response ω t * v).re
