@@ -88,7 +88,8 @@ lemma detector_polarizations {x : SpaceTime 3} {p q s : ℝ} (hn : 2 * s ^ 2 = 1
     detector P x ![1, 0, 0] ![0, 1, 0] = -2 * p ∧
     detector P x ![s, s, 0] ![s, -s, 0] = -2 * q := by
   constructor
-  · norm_num [detector, ht, armTide, Fin.sum_univ_three] <;> ring
+  · norm_num [detector, ht, armTide, Fin.sum_univ_three]
+    ring
   · norm_num [detector, ht, armTide, Fin.sum_univ_three]
     linear_combination -2 * q * hn
 

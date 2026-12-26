@@ -116,8 +116,9 @@ private lemma dshift (J : Fin 3 → ℝ) (h : 0 < spinRadiusSq x) (i k : Fin 3) 
   have hr : DifferentiableAt ℝ spinRadius x := (radiusDiff x).sqrt h.ne'
   have hn : spinRadius x ≠ 0 := (Real.sqrt_pos.mpr h).ne'
   have hs : spinRadius x ^ 2 = spinRadiusSq x := Real.sq_sqrt h.le
+  have hd : DifferentiableAt ℝ (fun y => spinRadius y ^ 3) x := hr.pow 3
   unfold spinShift
-  rw [SpaceTime.deriv_div_at _ (hc.const_mul 2) (hr.pow 3) (pow_ne_zero _ hn),
+  rw [SpaceTime.deriv_div_at _ (hc.const_mul 2) hd (pow_ne_zero _ hn),
     SpaceTime.deriv_cube_at _ hr, dr h, SpaceTime.deriv_const_mul_at _ _ hc]
   unfold spinCross
   rw [SpaceTime.deriv_sub_at _ ha hb, SpaceTime.deriv_const_mul_at _ _ hu,
