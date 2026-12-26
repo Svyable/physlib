@@ -202,7 +202,7 @@ lemma no_deadline_sharp (h₀ : 0 < (Receptor.mix u a b : ℝ))
   linarith only [(div_lt_iff₀ (sub_pos.mpr hc)).mp hk]
 
 /-- Capacity is the least uniform coefficient for integrable experiments
-that have no deterministic deadline. The continuation channel must admit
+that have no deterministic deadline. The continuation channel needs
 a probability strictly between zero and one. -/
 lemma least_rate (h₀ : 0 < (Receptor.mix u a b : ℝ))
     (h₁ : (Receptor.mix u a b : ℝ) < 1) :
