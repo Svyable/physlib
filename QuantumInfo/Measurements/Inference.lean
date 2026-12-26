@@ -24,7 +24,7 @@ bound concerns the true success probability over all trials.
 
 ## ii. Key results
 
-- `POVM.posteriorMass_eq_prior` handles indistinguishable measurement distributions.
+- `POVM.posteriorMass_eq_prior_iff` characterizes indistinguishability using one prior.
 - `POVM.posteriorMass_change_le` bounds evidence times the posterior change.
 - `POVM.exists_separated_of_guess` recovers a lower bound on state separation.
 
@@ -68,6 +68,30 @@ lemma posteriorMass_eq_prior (M : POVM Y d) (p : ProbDistribution X) (ρ : X →
     unfold outcomeMass
     simp only [fun u ↦ h u x, ← Finset.sum_mul, ProbDistribution.normalized, one_mul]
   rw [posteriorMass, div_eq_iff hy.ne', he]
+
+/-- For one prior with full support, preservation of every posterior already
+forces the same outcome distribution for every label. Null outcomes need no
+choice of conditional probabilities. -/
+lemma posteriorMass_eq_prior_iff (M : POVM Y d) (p : ProbDistribution X) (ρ : X → MState d)
+    (hp : ∀ x, 0 < (p x : ℝ)) :
+    (∀ y, 0 < M.outcomeMass p ρ y → ∀ x, M.posteriorMass p ρ y x = (p x : ℝ)) ↔
+      ∀ u v, M.measure (ρ u) = M.measure (ρ v) := by
+  refine ⟨fun h ↦ ?_, fun h ↦ M.posteriorMass_eq_prior p ρ h⟩
+  have same (x : X) (y : Y) : (M.measure (ρ x) y : ℝ) = M.outcomeMass p ρ y := by
+    apply mul_left_cancel₀ (hp x).ne'
+    by_cases hy : 0 < M.outcomeMass p ρ y
+    · exact (div_eq_iff hy.ne').mp (h y hy x)
+    have hn (z : X) : 0 ≤ (p z : ℝ) * (M.measure (ρ z) y : ℝ) :=
+      mul_nonneg (hp z).le (M.measure (ρ z) y).2.1
+    have le : (p x : ℝ) * (M.measure (ρ x) y : ℝ) ≤ M.outcomeMass p ρ y :=
+      Finset.single_le_sum (fun z _ ↦ hn z) (Finset.mem_univ x)
+    have hz := le_antisymm (not_lt.mp hy) ((hn x).trans le)
+    rw [hz, mul_zero]
+    exact le_antisymm (le.trans (not_lt.mp hy)) (hn x)
+  intro u v
+  apply DFunLike.ext
+  intro y
+  exact Subtype.ext ((same u y).trans (same v y).symm)
 
 /-- Evidence times the posterior change is an average of pairwise likelihood
 differences. This form makes the cancellation at the true label explicit. -/

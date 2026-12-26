@@ -41,6 +41,7 @@ jobs:
           import QuantumInfo.Measurements.Inference
           import QuantumInfo.Measurements.NoSignalling
           #print axioms POVM.posteriorMass_eq_prior
+          #print axioms POVM.posteriorMass_eq_prior_iff
           #print axioms POVM.posteriorMass_change
           #print axioms POVM.posteriorMass_change_le
           #print axioms POVM.guessProbability_le_weighted
@@ -70,7 +71,7 @@ jobs:
           python3 - <<'PY'
           import re
           results = re.findall(r"'([^']+)' (?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)", open("audit.log").read())
-          assert len(results) == 8, results
+          assert len(results) == 9, results
           for name, axioms in results:
               assert set(filter(None, map(str.strip, axioms.split(",")))) <= {"propext", "Classical.choice", "Quot.sound"}, name
           PY
