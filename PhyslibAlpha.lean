@@ -170,6 +170,7 @@ public import PhyslibAlpha.ClassicalMechanics.ChargedParticle.MagneticMirror
 public import PhyslibAlpha.ClassicalMechanics.ChargedParticle.MirrorConverter
 public import PhyslibAlpha.ClassicalMechanics.ChargedParticle.Momentum
 public import PhyslibAlpha.ClassicalMechanics.ChargedParticle.Multistage
+public import PhyslibAlpha.ClassicalMechanics.ChargedParticle.OperatingStability
 public import PhyslibAlpha.ClassicalMechanics.ChargedParticle.PlantBalance
 public import PhyslibAlpha.ClassicalMechanics.ChargedParticle.RecoveryLoss
 public import PhyslibAlpha.ClassicalMechanics.ChargedParticle.SpaceCharge
