@@ -1,0 +1,72 @@
+name: Multistage direct conversion
+on:
+  pull_request:
+    branches: ['research/mirror-collector', 'research/multistage-voltage', 'research/multistage-loss']
+permissions:
+  contents: read
+jobs:
+  replay:
+    if: github.repository == 'Svyable/physlib' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Check the exact PR head and install the pinned toolchain
+        env:
+          EXPECTED: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED"
+          git rev-parse HEAD
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          export PATH="$HOME/.elan/bin:$PATH"
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          lean --version
+          lake exe cache get Mathlib.Basic.Real.Basic Mathlib.Algebra.BigOperators.Ring.Finset Mathlib.Algebra.Order.BigOperators.Group.Finset Mathlib.Data.Finset.Max Mathlib.Data.Finset.Powerset Mathlib.Tactic.NormNum Mathlib.Tactic.Linarith Mathlib.Tactic.Ring Mathlib.Topology.Algebra.Ring.Real Mathlib.Topology.Order.IntermediateValue
+      - name: Build, replay, lint and audit
+        run: |
+          set -euo pipefail
+          dir=PhyslibAlpha/ClassicalMechanics/ChargedParticle
+          ns=PhyslibAlpha.ClassicalMechanics.ChargedParticle
+          python3 scripts/lint/required/alpha/alphaFileImports.py
+          python3 scripts/lint/required/alpha/noAlphaImports.py
+          scripts/lint/required/alpha/alphaPythonLinters.sh
+          git diff --exit-code
+          for mod in Multistage; do
+            src="$dir/$mod.lean"
+            if grep -nE '\b(sorry|admit|axiom|native_decide)\b' "$src"; then exit 1; fi
+            lake build "$ns.$mod"
+            lake env lean -DwarningAsError=true "$src"
+            lake env leanchecker --verbose "$ns.$mod"
+            echo "import $ns.$mod" > /tmp/Audit.lean
+            awk '/^lemma / {print "#print axioms ClassicalMechanics.DirectConverter." $2}' "$src" >> /tmp/Audit.lean
+            lake env lean -DwarningAsError=true /tmp/Audit.lean | tee -a /tmp/axioms.log
+          done
+          python3 - <<'PY'
+          import re
+          rows = re.findall(r"'([^']+)' depends on axioms:\s*\[([^\]]*)\]", open("/tmp/axioms.log").read())
+          assert len({name for name, _ in rows}) == 14, rows
+          for name, axioms in rows:
+              assert set(map(str.strip, axioms.split(','))) <= {'propext', 'Classical.choice', 'Quot.sound'}, name
+          print('Audited',len(rows),'declarations.')
+          PY
+      - name: Regression tests
+        run: |
+          set -euo pipefail
+          cat >/tmp/Check.lean <<'LEAN'
+          import PhyslibAlpha.ClassicalMechanics.ChargedParticle.Multistage
+          import Mathlib.Tactic.NormNum
+          open ClassicalMechanics.DirectConverter
+          noncomputable def U (i : Bool) : ℝ := if i then 5 else 2
+          noncomputable def I (i : Bool) : ℝ := if i then 1 else 3
+          example : strictPower U I {1, 4} = 7 := by
+            norm_num [strictPower, U, I, bias, Finset.filter_insert, Finset.filter_singleton, max_def]
+          example : strictPower U I {2, 5} = 2 := by
+            norm_num [strictPower, U, I, bias, Finset.filter_insert, Finset.filter_singleton, max_def]
+          example : layoutPower U I {2, 5} = 11 := by
+            norm_num [layoutPower, U, I, bias, Finset.filter_insert, Finset.filter_singleton, max_def]
+          LEAN
+          lake env lean -DwarningAsError=true /tmp/Check.lean
