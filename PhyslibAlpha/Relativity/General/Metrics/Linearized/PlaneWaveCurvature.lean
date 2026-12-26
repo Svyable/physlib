@@ -23,7 +23,7 @@ profile, including a pulse with no periodicity assumption.
 ## ii. Key results
 
 - `linearizedRiemann_eq` computes all curvature components.
-- `tidal_eq` specializes to the relative acceleration tensor.
+- `tidal_eq` computes the mixed components `Rⁱ₀ⱼ₀` in the coordinate frame.
 
 ## iii. Table of contents
 
@@ -119,7 +119,8 @@ lemma linearizedRiemann_eq (h : ContDiff ℝ 2 W.profile) (x : SpaceTime 3) (a b
     phase_deriv (hd.differentiable (by norm_num))]
   ring
 
-/-- Tidal curvature along the wave, with the spatial index raised. -/
+/-- Tidal curvature with the first spatial index raised. In the geodesic deviation
+convention with relative acceleration $-R^i{}_{0j0} \xi^j$, this is the curvature factor. -/
 lemma tidal_eq (h : ContDiff ℝ 2 W.profile) (x : SpaceTime 3) (i j : Fin 3) :
     linearizedRiemann W.perturbation x (sp i) τ (sp j) τ =
       W.polarization (sp j) (sp i) * deriv (deriv W.profile) (x τ - x (sp 2)) / 2 := by
