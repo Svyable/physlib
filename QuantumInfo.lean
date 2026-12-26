@@ -87,6 +87,7 @@ public import QuantumInfo.Measurements.RadicalPair
 public import QuantumInfo.Measurements.RadicalPairHyperfine
 public import QuantumInfo.Measurements.RadicalPairKinetics
 public import QuantumInfo.Measurements.RadicalPairSensing
+public import QuantumInfo.Measurements.RecombinationHolevo
 public import QuantumInfo.Measurements.RetainedGuessing
 public import QuantumInfo.Measurements.RetainedSpinMemory
 public import QuantumInfo.Measurements.SensorEvidence
