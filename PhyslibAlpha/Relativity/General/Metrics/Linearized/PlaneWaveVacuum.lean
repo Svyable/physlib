@@ -67,9 +67,8 @@ lemma linearizedRicci_eq_zero (h : ContDiff ℝ 2 W.profile) (x : SpaceTime 3) (
   have hv (k : Idx) : W.polarization k (sp 2) = 0 := by simp [polarization]
   have hx : W.polarization (sp 0) (sp 0) = W.hPlus := by simp [polarization]
   have hy : W.polarization (sp 1) (sp 1) = -W.hPlus := by simp [polarization]
-  simp [linearizedRicci, linearizedRiemann_eq W h, Fintype.sum_sum_type, Fin.sum_univ_one,
+  simp [linearizedRicci, linearizedRiemann_eq W h, Fintype.sum_sum_type,
     Fin.sum_univ_three, ht, hu, hz, hv, hx, hy, waveCovector]
-  ring
 
 /-- A plane wave is a linearized vacuum solution. -/
 lemma vacuum (h : ContDiff ℝ 2 W.profile) : linearizedEinsteinVacuum W.perturbation := by
