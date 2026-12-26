@@ -55,7 +55,7 @@ open scoped InnerProductSpace LinearAlgebra.Projectivization BigOperators
 
 namespace QuantumMechanics
 
-variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
+variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H]
 
 /-!
 
@@ -89,7 +89,7 @@ lemma projectiveJointWeight_sum {ι : Type*} [Fintype ι]
   exact B.sum_sq_norm_inner_right _
 
 /-- The unconditioned Born weight is also the existing pure vector-state expectation. -/
-lemma vectorState_projection_eq_bornWeight (a : H) (ha : ‖a‖ = 1)
+lemma vectorState_projection_eq_bornWeight [CompleteSpace H] (a : H) (ha : ‖a‖ = 1)
     (K : Submodule ℂ H) [K.HasOrthogonalProjection] :
     (vectorState (mk ℂ a (by
       intro h
@@ -146,7 +146,6 @@ lemma projectiveJointWeight_post_mem (a b : H) (K : Submodule ℂ H)
     hP, hc, inner_zero_left, norm_zero, zero_pow (by decide)]
   exact ⟨rfl, rfl⟩
 
-omit [CompleteSpace H] in
 private lemma binaryRetrodiction_of_weights (a b : H) (K : Submodule ℂ H)
     [K.HasOrthogonalProjection]
     (h : projectiveJointWeight a b K = ‖⟪b, a⟫_ℂ‖ ^ 2 ∧
@@ -221,7 +220,7 @@ lemma Qubit.norm_plusVector : ‖Qubit.plusVector‖ = 1 := by
 /-- The overlap probability between Z-positive preparation and X-positive selection is one half. -/
 lemma Qubit.plus_overlap_sq : ‖⟪Qubit.plusVector, Qubit.basis 0⟫_ℂ‖ ^ 2 = 1 / 2 := by
   have h0 : ⟪Qubit.basis 0, Qubit.basis 0⟫_ℂ = 1 := by
-    simp [Qubit.basis.inner_eq_ite]
+    simp
   have h10 : ⟪Qubit.basis 1, Qubit.basis 0⟫_ℂ = 0 :=
     Qubit.basis.orthonormal.inner_eq_zero (by decide)
   have hs : 0 < Real.sqrt 2 := Real.sqrt_pos.2 (by norm_num)
