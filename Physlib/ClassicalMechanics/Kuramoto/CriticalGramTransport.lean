@@ -146,7 +146,8 @@ private lemma criticalDetour_indexed (i : Fin 3) (e : Fin 6 × Fin 6) :
       walkIncidence (criticalIndexedWalk i) e := by
   rw [criticalDetour,walkIncidence_transport]
   change walkIncidence (criticalIndexedWalk (criticalChordEquiv.symm (criticalChordEquiv i))) e = _
-  simp only [Equiv.symm_apply_apply]
+  exact congrArg (fun k : Fin 3 ↦ walkIncidence (criticalIndexedWalk k) e)
+    (criticalChordEquiv.symm_apply_apply i)
 
 /-!
 ## B. Exact Gram and tariff transport
@@ -178,8 +179,9 @@ lemma criticalGram_signedProjection (i j : Fin 3) :
   change criticalOrientation i * ((1/3 : ℝ) *
     ∑ e : criticalNetwork.positivePairs criticalPhases, f e.val) * criticalOrientation j = _
   rw [hf,criticalPositivePairs_eq]
+  simp only [f,criticalDetour_indexed]
   fin_cases i <;> fin_cases j <;>
-    norm_num [f,criticalOrientation,signedProjectionControl,criticalDetour_indexed,
+    norm_num [criticalOrientation,signedProjectionControl,
       criticalIndexedWalk,criticalWalk13,criticalWalk15,criticalWalk35,criticalLongEdges,
       Finset.sum_insert,walkIncidence,dartSign,edgeRep,SimpleGraph.Walk.darts_cons,
       criticalNetwork_stiffness,criticalChords]
