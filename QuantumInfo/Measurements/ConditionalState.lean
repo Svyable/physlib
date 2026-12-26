@@ -88,7 +88,8 @@ lemma conditionalRight_eq {p : ℝ} {σ : MState D} (h : ρ.rightBlock x = p •
     (hp : 0 < ρ.outcomeWeight x) : ρ.conditionalRight x hp = σ := by
   apply MState.ext
   apply smul_right_injective _ hp.ne'
-  rw [ρ.outcomeWeight_smul_conditionalRight x hp, ρ.outcomeWeight_of_rightBlock x h, h]
+  exact (ρ.outcomeWeight_smul_conditionalRight x hp).trans (by
+    rw [ρ.outcomeWeight_of_rightBlock x h, h])
 
 /-! ## B. Discarding the outcome -/
 
