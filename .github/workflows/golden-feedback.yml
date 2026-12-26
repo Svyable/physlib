@@ -1,0 +1,76 @@
+name: GoldenFeedback and kernel replay
+on:
+  push:
+    branches: ['research/golden-feedback']
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      LAKE_CACHE_DIR: .lake/cache
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Check exact head and install Lean
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Restore caches
+        run: |
+          lake exe cache get
+          LAKE_CONFIG="$PWD/lake-cache.toml" lake cache get --scope="physlib-master/$(tr '/:' '--' < lean-toolchain | tr -d '[:space:]')/physlib" || echo "Building locally"
+      - name: Compile and replay
+        run: |
+          set -euo pipefail
+          if grep -nE '\b(sorry|admit|native_decide|axiom)\b' QuantumInfo/Measurements/GoldenFeedback.lean; then exit 1; fi
+          lake build QuantumInfo.Measurements.GoldenFeedback
+          lake env lean -DwarningAsError=true QuantumInfo/Measurements/GoldenFeedback.lean
+          lake env leanchecker --verbose QuantumInfo.Measurements.GoldenFeedback
+          lake exe module_doc_lint
+          bash scripts/lint/required/lint-style.sh
+      - name: Audit axioms and regression tests
+        run: |
+          set -euo pipefail
+          cat > /tmp/CheckModel.lean <<'LEAN'
+          import QuantumInfo.Measurements.GoldenFeedback
+          noncomputable section
+          #print axioms GuessTrial.OpenSpin.Holevo.ratio
+          #print axioms GuessTrial.OpenSpin.Holevo.ratio_law
+          #print axioms GuessTrial.OpenSpin.Holevo.ratio_range
+          #print axioms GuessTrial.OpenSpin.Holevo.rising
+          #print axioms GuessTrial.OpenSpin.Holevo.falling
+          #print axioms GuessTrial.OpenSpin.Holevo.endpoints_ne
+          #print axioms GuessTrial.OpenSpin.Holevo.rotating_capacity
+          #print axioms GuessTrial.OpenSpin.Holevo.phase
+          #print axioms GuessTrial.OpenSpin.Holevo.phase_nonneg
+          #print axioms GuessTrial.OpenSpin.Holevo.phase_sum
+          #print axioms GuessTrial.OpenSpin.Holevo.phase_update
+          #print axioms GuessTrial.OpenSpin.Holevo.rotate
+          #print axioms GuessTrial.OpenSpin.Holevo.rotate_calibrated
+          #print axioms GuessTrial.OpenSpin.Holevo.rotating
+          #print axioms GuessTrial.OpenSpin.Holevo.rotating_nonneg
+          #print axioms GuessTrial.OpenSpin.Holevo.rotating_sum
+          #print axioms GuessTrial.OpenSpin.Holevo.rotate_hit
+          #print axioms GuessTrial.OpenSpin.Holevo.rotate_miss
+          #print axioms GuessTrial.OpenSpin.Holevo.rotate_step
+          #print axioms GuessTrial.OpenSpin.Holevo.rotate_stop
+          #print axioms GuessTrial.OpenSpin.Holevo.rotate_cut
+          #print axioms GuessTrial.OpenSpin.Holevo.rotate_limits
+          open GuessTrial.OpenSpin.Holevo GuessTrial.BinaryChannel GuessTrial.BinaryChannel.Feedback
+          example : NoDeadline (rotate Unit) (some 0) (rotating (fun _ ↦ 1) 0 1) :=
+            (rotate_limits (T := Unit) (fun _ ↦ 1) (fun _ ↦ zero_le_one) (by simp)).2.1
+          LEAN
+          lake env lean -DwarningAsError=true /tmp/CheckModel.lean | tee audit.log
+          python3 - <<'PY'
+          import re
+          results = re.findall(r"'([^']+)' (?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)", open("audit.log").read())
+          assert len(results) == 22, results
+          for name, axioms in results:
+              assert set(filter(None, map(str.strip, axioms.split(",")))) <= {"propext", "Classical.choice", "Quot.sound"}, name
+          PY
