@@ -24,8 +24,8 @@ jobs:
           if grep -nE '\b(sorry|admit|native_decide)\b|^[[:space:]]*axiom ' PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/RationalSubdivision.lean PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/ProductRelaxation.lean PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/WeightExclusion.lean; then exit 1; fi
           if ! lake build PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.RationalSubdivision PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ProductRelaxation PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.WeightExclusion; then
             cp PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/RationalSubdivision.lean /tmp/Check.lean
-            sed -n '/^namespace QuantumRelaxation.Grid/,$p' PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/ProductRelaxation.lean >> /tmp/Check.lean
-            sed -n '/^namespace QuantumRelaxation.Grid/,$p' PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/WeightExclusion.lean >> /tmp/Check.lean
+            sed -n '/^@.*public section/,$p' PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/ProductRelaxation.lean >> /tmp/Check.lean
+            sed -n '/^@.*public section/,$p' PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/WeightExclusion.lean >> /tmp/Check.lean
             lake env lean /tmp/Check.lean
             exit 1
           fi

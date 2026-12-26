@@ -142,7 +142,8 @@ lemma spike_threshold (t : ℚ) :
   constructor
   · intro h
     by_contra! ht
-    have hr : (21:ℝ)/50 ≤ t := by exact_mod_cast ht
+    have hr := (Rat.cast_le.mpr ht : ((21/50 : ℚ) : ℝ) ≤ t)
+    push_cast at hr
     apply h
     refine ⟨![42/50,21/50,21/50,21/50,21/50,21/50],⟨?_,?_⟩,?_⟩
     · intro i
@@ -161,7 +162,8 @@ lemma spike_threshold (t : ℚ) :
   obtain ⟨h,_,_,hp⟩ := (row_models_iff y).mp hm
   have hc := hp massRule (by simp [productRules])
   norm_num [massRule,sumP,twiceP,evalR] at hc
-  have hr : (t : ℝ) < 21/50 := by exact_mod_cast ht
+  have hr := (Rat.cast_lt.mpr ht : (t : ℝ) < ((21/50 : ℚ) : ℝ))
+  push_cast at hr
   linarith only [spike_budget hy.2 h,hc,hr]
 
 open UniformReset
@@ -198,7 +200,8 @@ lemma physical_spike (x : Trial e Q) {t : ℚ}
   norm_num [six,edgeSix] at hb
   have hr : (3:ℝ)/7 ≤ t := by
     linarith only [hb,hm,cost_symmetric x 1 0,cost_symmetric x 2 0,cost_symmetric x 2 1]
-  exact_mod_cast hr
+  have hh : ((3/7 : ℚ) : ℝ) ≤ t := by push_cast; exact hr
+  exact Rat.cast_le.mp hh
 
 /-- The row relaxation is still incomplete, even for a closed box with slack. -/
 lemma row_incomplete (g : OrthonormalBasis (Fin 3) ℂ H) :

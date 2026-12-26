@@ -41,9 +41,9 @@ lemma product_discriminant (A B C : ℝ) :
   linarith only [hz]
 
 abbrev P6 := PosPoly (Fin 6)
-def squareP (p : P6) := times p p
+def squareP (p : P6) := PosPoly.times p p
 def sumP (a b c : P6) := plus (plus a b) c
-def twiceP (i : Fin 6) : P6 := times (num 2) (var i)
+def twiceP (i : Fin 6) : P6 := PosPoly.times (num 2) (var i)
 def pairP (i j : Fin 6) : P6 := plus (var i) (var j)
 
 def productRule : P6 × P6 :=
@@ -56,13 +56,13 @@ def productRule : P6 × P6 :=
   let u := sumP a b c
   let v := sumP d e f
   (sumP (squareP u) (squareP v)
-    (times (num 4) (sumP (times a d) (times b e) (times c f))),
-   times (num 2) (sumP (times u v)
+    (PosPoly.times (num 4) (sumP (PosPoly.times a d) (PosPoly.times b e) (PosPoly.times c f))),
+   PosPoly.times (num 2) (sumP (PosPoly.times u v)
     (sumP (squareP a) (squareP b) (squareP c))
     (sumP (squareP d) (squareP e) (squareP f))))
 
 def massRule : P6 × P6 :=
-  (num 21, times (num 5) (plus (sumP (var 0) (var 1) (var 2))
+  (num 21, PosPoly.times (num 5) (plus (sumP (var 0) (var 1) (var 2))
     (sumP (twiceP 3) (twiceP 4) (twiceP 5))))
 
 def productRules := [massRule,productRule]
@@ -113,7 +113,9 @@ lemma boxRejected_sound (x : Trial e Q) {D O : ℚ} {n : ℕ}
   intro hx
   simp only [boxRejected,Bool.or_eq_true,decide_eq_true_eq] at h
   rcases h with h|h
-  · exact (three_box_bound x hx).not_ge (by exact_mod_cast h)
+  · have hr := (Rat.cast_le.mpr h : ((4*O+5*D : ℚ) : ℝ) ≤ ((21/5 : ℚ) : ℝ))
+    push_cast at hr
+    exact (three_box_bound x hx).not_ge hr
   apply subdivision_iff.mp ⟨n,h⟩
   refine ⟨six x,⟨six_nonneg x,?_⟩,six_models x⟩
   intro i
@@ -123,6 +125,10 @@ lemma boxRejected_sound (x : Trial e Q) {D O : ℚ} {n : ℕ}
 
 lemma nonlinear_gain (g : OrthonormalBasis (Fin 3) ℂ H) :
     boxRejected (1/25) 1 0 = true ∧ ¬ SeparatesCosts g Q (face (1/25) 1) := by
-  exact ⟨by decide, (qutrit_failure g).2⟩
+  refine ⟨?_, (qutrit_failure g).2⟩
+  rw [boxRejected,Bool.or_eq_true]
+  left
+  rw [decide_eq_true_eq]
+  norm_num
 
 end QuantumRelaxation.Grid

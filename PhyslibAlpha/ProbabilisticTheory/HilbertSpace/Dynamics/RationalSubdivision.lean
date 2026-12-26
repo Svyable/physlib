@@ -76,7 +76,7 @@ def survivors (R : Rules J) (b : J → ℚ) (n : ℕ) :=
 
 /-- Retain every previous exclusion, including those from nonnested grids. -/
 def excluded (R : Rules J) (b : J → ℚ) (n : ℕ) :=
-  decide (∃ k ∈ range (n+1), (survivors R b k).card = 0)
+  (List.range (n+1)).any fun k => decide ((survivors R b k).card = 0)
 
 variable {R : Rules J} {b : J → ℚ} {n : ℕ}
 local notation "B" => (fun i => (b i : ℝ))
@@ -112,7 +112,7 @@ lemma model_survives {x : J → ℝ} (hx : x ∈ Set.Icc 0 B) (h : models R x) (
 
 lemma exclude_mono (R : Rules J) (b : J → ℚ) {m : ℕ} (h : m ≤ n)
     (hm : excluded R b m = true) : excluded R b n = true := by
-  simp only [excluded,decide_eq_true_eq,Finset.card_eq_zero,mem_range] at hm ⊢
+  simp only [excluded,List.any_eq_true,decide_eq_true_eq,Finset.card_eq_zero,List.mem_range] at hm ⊢
   obtain ⟨k,hk,he⟩ := hm
   exact ⟨k,by omega,he⟩
 
@@ -120,7 +120,7 @@ lemma subdivision_iff :
     (∃ n, excluded R b n = true) ↔ ¬ ∃ x ∈ Set.Icc 0 B, models R x := by
   constructor
   · rintro ⟨m,hm⟩ ⟨x,hx,h⟩
-    simp only [excluded,decide_eq_true_eq,Finset.card_eq_zero] at hm
+    simp only [excluded,List.any_eq_true,decide_eq_true_eq,Finset.card_eq_zero] at hm
     obtain ⟨k,_,hk⟩ := hm
     obtain ⟨z,hz⟩ := model_survives hx h k
     simp [hk] at hz
@@ -130,7 +130,10 @@ lemma subdivision_iff :
   have hs (n : ℕ) : (survivors R b n).Nonempty := by
     by_contra he
     have hem := Finset.not_nonempty_iff_eq_empty.mp he
-    exact hn ⟨n,by rw [excluded,decide_eq_true_eq]; exact ⟨n,mem_range.mpr (Nat.lt_succ_self _),Finset.card_eq_zero.mpr hem⟩⟩
+    apply hn
+    refine ⟨n,?_⟩
+    simp only [excluded,List.any_eq_true,decide_eq_true_eq,Finset.card_eq_zero,List.mem_range]
+    exact ⟨n,Nat.lt_succ_self _,hem⟩
   choose z hz using hs
   let l := fun n i => (lo n (z n) i : ℝ)
   let u := fun n i => (hi n (z n) i : ℝ)
