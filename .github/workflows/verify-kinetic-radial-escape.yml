@@ -1,0 +1,69 @@
+name: RadialEscape kernel replay
+on:
+  push:
+    branches: ['verify/kinetic-radial-escape']
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          ref: 348be2a80a5fd3b40a56906ba7af439c3f4fca1c
+      - name: Verify source revision and install elan
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = 348be2a80a5fd3b40a56906ba7af439c3f4fca1c
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Compile with warnings as errors
+        run: |
+          set -euo pipefail
+          lake exe cache get Mathlib.MeasureTheory.Measure.WithDensity Mathlib.Analysis.Complex.Isometry Mathlib.MeasureTheory.Measure.Lebesgue.Complex Mathlib.Analysis.Calculus.MeanValue Mathlib.Analysis.Complex.RealDeriv Mathlib.Analysis.SpecialFunctions.ExpDeriv Mathlib.Analysis.Calculus.Deriv.Comp Mathlib.Analysis.Calculus.Deriv.Prod Mathlib.Analysis.Calculus.Deriv.Add Mathlib.Analysis.Calculus.Deriv.Mul Mathlib.Tactic.FunProp Mathlib.Tactic.Ring Mathlib.Analysis.SpecialFunctions.Complex.Arg Mathlib.Algebra.Order.ToIntervalMod Mathlib.MeasureTheory.Group.AddCircle Mathlib.MeasureTheory.Measure.Prod Mathlib.MeasureTheory.Integral.Lebesgue.Map Mathlib.Topology.Instances.Irrational Mathlib.Tactic.FieldSimp Mathlib.Tactic.FunProp Mathlib.Analysis.Normed.Group.AddCircle Mathlib.Topology.Instances.AddCircle.DenseSubgroup Mathlib.Algebra.Ring.Periodic Mathlib.Topology.DenseEmbedding Mathlib.Tactic.Abel Mathlib.Tactic.NormNum
+          src=PhyslibAlpha/Plasma/RadialEscape.lean
+          if grep -nE '\b(sorry|admit|native_decide|axiom)\b' "$src"; then exit 1; fi
+          lake build PhyslibAlpha.Plasma.RadialEscape
+          lake env lean -DwarningAsError=true "$src"
+      - name: Audit public lemmas and test boundary cases
+        run: |
+          set -euo pipefail
+          cat > /tmp/StreamingTest.lean <<'EOF'
+          import PhyslibAlpha.Plasma.RadialEscape
+          import Mathlib.Tactic.NormNum
+          #print axioms Plasma.Cyclotron.norm_offset
+          #print axioms Plasma.Cyclotron.position_eq
+          #print axioms Plasma.Cyclotron.radius_le_peak
+          #print axioms Plasma.Cyclotron.peak_le
+          #print axioms Plasma.Cyclotron.spin_periodic
+          #print axioms Plasma.Cyclotron.orbit_period
+          #print axioms Plasma.Cyclotron.exists_peak
+          #print axioms Plasma.Cyclotron.axis_peak
+          #print axioms Plasma.Cyclotron.loss_le_shell
+          #print axioms Plasma.Cyclotron.escaped_eq
+          #print axioms Plasma.Cyclotron.survival_balance
+          open Plasma Plasma.Cyclotron Set
+          example (v : ℂ) {ω R : ℝ} (hω : ω ≠ 0) (hR : 0 < R) :
+              (v, 0) ∈ escaped (orbit ω) (Icc 0 (period ω)) (aperture R) ↔
+                R ≤ 2 * (‖v‖ / |ω|) := by
+            rw [escaped_eq hω le_rfl]
+            simp [peak, norm_offset, hR, two_mul]
+          example (p : ℂ × ℂ) {ω : ℝ} (hω : ω ≠ 0) :
+              orbit ω (period ω) p = p := orbit_period hω p
+          EOF
+          lake env lean -DwarningAsError=true /tmp/StreamingTest.lean | tee /tmp/audit.log
+          python3 - <<'PY'
+          import re
+          rows = re.findall(r"'([^']+)' (?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)", open('/tmp/audit.log').read())
+          assert len(rows) == 11, rows
+          for name, ax in rows:
+              assert set(filter(None, map(str.strip, ax.split(',')))) <= {'propext','Quot.sound','Classical.choice'}, (name, ax)
+          PY
+      - name: Replay module independently
+        run: lake env leanchecker --verbose PhyslibAlpha.Plasma.RadialEscape
+      - name: Alpha style and module documentation
+        run: |
+          ./scripts/lint/required/alpha/alphaPythonLinters.sh
+          lake exe module_doc_lint
