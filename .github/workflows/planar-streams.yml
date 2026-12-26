@@ -1,7 +1,7 @@
 name: Planar streams kernel replay
 on:
   push:
-    branches: ['research/planar-two-stream', 'research/cathode-boundary', 'research/cathode-stability', 'research/reflection-ambiguity', 'research/join-identification', 'research/field-zero-dynamics', 'research/ballistic-field-zero', 'research/kinetic-zero-drift', 'research/voltage-tracking', 'research/singular-tracking']
+    branches: ['research/planar-two-stream', 'research/cathode-boundary', 'research/cathode-stability', 'research/reflection-ambiguity', 'research/join-identification', 'research/field-zero-dynamics', 'research/ballistic-field-zero', 'research/kinetic-zero-drift', 'research/voltage-tracking', 'research/singular-tracking', 'research/kinetic-tracking']
 permissions:
   contents: read
 jobs:
@@ -24,7 +24,7 @@ jobs:
           test "$(git rev-parse HEAD)" = "${{ github.sha }}"
           export LEAN_PATH="$PWD:$(lake env printenv LEAN_PATH)"
           dir=PhyslibAlpha/Plasma
-          for m in TwoStream TurningPoint VirtualCathode BoundaryReflection CathodeStability ReflectionAmbiguity JoinIdentification FieldZero BallisticZero KineticDrift VoltageTracking SingularTracking; do
+          for m in TwoStream TurningPoint VirtualCathode BoundaryReflection CathodeStability ReflectionAmbiguity JoinIdentification FieldZero BallisticZero KineticDrift VoltageTracking SingularTracking KineticTracking; do
             src="$dir/$m.lean"
             if ! test -f "$src"; then continue; fi
             grep -Fx "public import PhyslibAlpha.Plasma.$m" PhyslibAlpha.lean
@@ -41,7 +41,7 @@ jobs:
                   for line in path.read_text().splitlines():
                       if line.startswith("namespace "): ns.append(line.split()[1])
                       if line.startswith("end "): ns.pop()
-                      if line.startswith(("lemma ", "def ", "structure ")):
+                      if line.startswith(("lemma ", "def ", "structure ", "abbrev ")):
                           print("#print axioms", ".".join(ns+[line.split()[1]]), file=out)
           PY
           lean -DwarningAsError=true Audit.lean | tee audit.log
