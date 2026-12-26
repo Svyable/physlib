@@ -32,6 +32,7 @@ hyperspherical harmonics. In such cases the energies only depend on the radial q
 
 ## ii. Key results
 
+- `meanEnergy_eq_vacuum_iff` characterizes finite distributions attaining the vacuum energy.
 - `raising_eigenfunction`, `lowering_eigenfunction`: `aᵢ† ψₙ = √(nᵢ + 1) ψₙ₊ₑᵢ`,
   `aᵢ ψₙ = √nᵢ ψₙ₋ₑᵢ`; `lowering_eigenfunction_zero`: `aᵢ ψ₀ = 0`.
 - `number_eigenfunction`: `Nᵢ ψₙ = nᵢ ψₙ`.
@@ -87,6 +88,54 @@ lemma eigenEnergy_strictMono : StrictMono Q.eigenEnergy := by
   intro n n' h
   obtain ⟨h, i, hi⟩ := Pi.lt_def.mp h
   exact sum_lt_sum (fun i _ ↦ by simp [h i]) ⟨i, mem_univ i, by simp [hi]⟩
+
+/-- At fixed frequencies, the mean energy above the vacuum counts only excitations.
+The distribution has finite support and is normalized on `s`. -/
+lemma meanEnergy_sub_vacuum (s : Finset (Fin d → ℕ)) (p : (Fin d → ℕ) → ℝ)
+    (hp : ∑ n ∈ s, p n = 1) :
+    (∑ n ∈ s, p n * Q.eigenEnergy n) - Q.eigenEnergy 0 =
+      ∑ n ∈ s, p n * ∑ i, ℏ * Q.ω i * n i := by
+  have h : ∑ n ∈ s, p n * Q.eigenEnergy 0 = Q.eigenEnergy 0 := by
+    rw [← Finset.sum_mul, hp, one_mul]
+  conv_lhs => rhs; rw [← h]
+  rw [← Finset.sum_sub_distrib]
+  refine Finset.sum_congr rfl fun n _ ↦ ?_
+  rw [← mul_sub, eigenEnergy_eq, eigenEnergy_eq, ← Finset.sum_sub_distrib]
+  congr 1
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  simp only [Pi.zero_apply, Nat.cast_zero]
+  ring
+
+/-- A finite distribution over energy levels cannot lower the vacuum energy. -/
+lemma vacuum_le_meanEnergy (s : Finset (Fin d → ℕ)) (p : (Fin d → ℕ) → ℝ)
+    (hn : ∀ n ∈ s, 0 ≤ p n) (hp : ∑ n ∈ s, p n = 1) :
+    Q.eigenEnergy 0 ≤ ∑ n ∈ s, p n * Q.eigenEnergy n := by
+  calc
+    _ = ∑ n ∈ s, p n * Q.eigenEnergy 0 := by rw [← Finset.sum_mul, hp, one_mul]
+    _ ≤ _ := Finset.sum_le_sum fun n hn' ↦ mul_le_mul_of_nonneg_left
+      (Q.eigenEnergy_strictMono.monotone (show 0 ≤ n from fun _ ↦ Nat.zero_le _)) (hn n hn')
+
+/-- Equality holds precisely when every occupied level is the vacuum. -/
+lemma meanEnergy_eq_vacuum_iff (s : Finset (Fin d → ℕ)) (p : (Fin d → ℕ) → ℝ)
+    (hn : ∀ n ∈ s, 0 ≤ p n) (hp : ∑ n ∈ s, p n = 1) :
+    (∑ n ∈ s, p n * Q.eigenEnergy n) = Q.eigenEnergy 0 ↔
+      ∀ n ∈ s, 0 < p n → n = 0 := by
+  have h : ∑ n ∈ s, p n * Q.eigenEnergy 0 = Q.eigenEnergy 0 := by
+    rw [← Finset.sum_mul, hp, one_mul]
+  constructor
+  · intro he n hns hnpos
+    by_contra hne
+    have hlt : (∑ k ∈ s, p k * Q.eigenEnergy 0) < ∑ k ∈ s, p k * Q.eigenEnergy k := by
+      refine Finset.sum_lt_sum (fun k hk ↦ mul_le_mul_of_nonneg_left
+        (Q.eigenEnergy_strictMono.monotone (show 0 ≤ k from fun _ ↦ Nat.zero_le _))
+        (hn k hk)) ⟨n, hns, mul_lt_mul_of_pos_left (Q.eigenEnergy_strictMono ?_) hnpos⟩
+      exact lt_of_le_of_ne (fun _ ↦ Nat.zero_le _) (Ne.symm hne)
+    exact (ne_of_lt hlt) (h.trans he.symm)
+  · intro hs
+    refine Eq.trans (Finset.sum_congr rfl fun n hns ↦ ?_) h
+    rcases (hn n hns).eq_or_lt with hz | hpos
+    · rw [← hz, zero_mul, zero_mul]
+    · rw [hs n hns hpos]
 
 /-!
 ### A.2. Eigenfunctions
