@@ -54,7 +54,6 @@ variable {ι : Type} [Fintype ι] [DecidableEq ι] (S : KuramotoNetwork ι)
 ## A. Bounded flows and rooted support
 -/
 
-omit [Fintype ι] in
 /-- The antisymmetric flow into i from j fits the specified capacity. -/
 structure IsBoundedFlow (f : ι → ι → ℝ) : Prop where
   skew : ∀ i j, f i j = -f j i
@@ -116,6 +115,7 @@ private lemma rootPhase_sub (parent : ι → ι) (rank : ι → ℕ)
 ## B. Exact realization and optimization
 -/
 
+omit [Fintype ι] in
 /-- Every bounded antisymmetric flow on rooted forest support is the
 actual sine interaction of a phase configuration. Zero coupling forces
 zero flow, and never requires division by a positive weight. -/
@@ -155,7 +155,6 @@ lemma exists_phases_of_boundedFlow {parent : ι → ι} {rank : ι → ℕ}
       _ = -f j i := by rw [he]
       _ = f i j := (hf.skew i j).symm
 
-omit [Fintype ι] [DecidableEq ι] in
 /-- The exact set of velocity vectors: the flow relaxation does not lose
 any phase constraints on rooted forest support. -/
 lemma attainable_velocity_iff_flow {parent : ι → ι} {rank : ι → ℕ}
@@ -309,6 +308,7 @@ lemma two_vertex_exact_optimum (T : KuramotoNetwork Bool) (Ω : ℝ)
 ## B1. Standard simple-graph trees
 -/
 
+omit [Fintype ι] [DecidableEq ι] in
 /-- Along a rooted tree, a path to the higher-distance neighbor is obtained
 by appending precisely that edge to the path to the lower neighbor. -/
 private lemma lower_neighbor_concat (G : SimpleGraph ι) (hG : G.IsTree)
