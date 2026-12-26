@@ -245,7 +245,7 @@ lemma signedEnergy_nonneg_iff_jointNorm (θ : ι → ℝ) (G : SimpleGraph ι)
     have hz := h x
     rw [hform x, hx] at hz
     have hn := (sq_le_sq₀ (norm_nonneg _) (norm_nonneg _)).mp (sub_nonneg.mp hz)
-    simp only [LinearEquiv.trans_apply, LinearMap.coe_toContinuousLinearMap,
+    simp only [LinearEquiv.trans_apply, LinearMap.coe_toContinuousLinearMap',
       Matrix.toLpLin_apply, one_mul]
     simpa only [WithLp.toLp_ofLp] using hn
   · intro h x
@@ -298,12 +298,25 @@ lemma jointNorm_iff_gramEigenvalues {m n : Type*} [Fintype m] [Fintype n]
     conv_lhs => rw [hG.spectral_theorem]
     simp only [Unitary.conjStarAlgAut_apply, ← Unitary.coe_star,
       CStarRing.norm_mul_coe_unitary, CStarRing.norm_coe_unitary_mul,
-      Matrix.l2_opNorm_diagonal] <;> rfl
+      Matrix.l2_opNorm_diagonal]
+    rfl
   rw [← sq_le_sq₀ (norm_nonneg A) zero_le_one, one_pow, pow_two, ← hn, hd,
     pi_norm_le_iff_of_nonneg zero_le_one]
   change (∀ i, ‖hG.eigenvalues i‖ ≤ 1) ↔ ∀ i, hG.eigenvalues i ≤ 1
   have hp (i : m) : 0 ≤ hG.eigenvalues i :=
     Matrix.eigenvalues_self_mul_conjTranspose_nonneg A i
   simp only [Real.norm_eq_abs, abs_of_nonneg (hp _)]
+
+/-- Nonnegativity of the actual signed energy is equivalent to every Gram eigenvalue
+being at most one. The empty negative-chord index is included. -/
+lemma signedEnergy_nonneg_iff_gramEigenvalues (θ : ι → ℝ) (G : SimpleGraph ι)
+    (hG : G.IsTree) (root : ι)
+    (p : ∀ c : S.negativePairs θ, G.Walk c.val.1 c.val.2)
+    (hcover : ∀ i j, G.Adj i j ↔ edgeRep i j ∈ S.positivePairs θ) :
+    (∀ x, 0 ≤ S.signedEnergy θ x) ↔
+      ∀ i, (Matrix.isHermitian_mul_conjTranspose_self (S.jointChordMatrix θ p)).eigenvalues i
+        ≤ 1 :=
+  (S.signedEnergy_nonneg_iff_jointNorm θ G hG root p hcover).trans
+    (jointNorm_iff_gramEigenvalues (S.jointChordMatrix θ p))
 
 end ClassicalMechanics.KuramotoNetwork

@@ -45,6 +45,7 @@ jobs:
           #print axioms KuramotoNetwork.signedEnergy_nonneg_iff_jointNorm
           #print axioms KuramotoNetwork.signedEnergy_pos_of_jointNorm_lt
           #print axioms KuramotoNetwork.jointNorm_iff_gramEigenvalues
+          #print axioms KuramotoNetwork.signedEnergy_nonneg_iff_gramEigenvalues
           #print axioms KuramotoNetwork.overlapGram
           #print axioms KuramotoNetwork.overlapGram_common_direction
           #print axioms KuramotoNetwork.overlapMatrix_not_contraction
@@ -57,7 +58,7 @@ jobs:
           import re
           s=open("audit.log").read()
           rows=re.findall(r"'([^']+)' (?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)",s)
-          assert len(rows)==13,rows
+          assert len(rows)==14,rows
           for n,a in rows:
               assert set(filter(None,map(str.strip,a.split(",")))) <= {"propext","Classical.choice","Quot.sound"},(n,a)
           PY

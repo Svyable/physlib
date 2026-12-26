@@ -67,7 +67,7 @@ lemma overlapGram_common_direction :
     (∀ i, (overlapMatrix * overlapMatrixᴴ) i i = 4/5) ∧
       (overlapMatrix * overlapMatrixᴴ) *ᵥ (fun _ ↦ 1) = fun _ ↦ 6/5 := by
   rw [overlapGram]
-  refine ⟨fun i ↦ if_pos rfl, ?_⟩
+  refine ⟨fun i ↦ ite_eq_left rfl, ?_⟩
   funext i
   fin_cases i <;> norm_num [Matrix.mulVec, dotProduct, Fin.sum_univ_succ]
 
