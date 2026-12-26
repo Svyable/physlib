@@ -165,6 +165,7 @@ public import PhyslibAlpha.ClassicalMechanics.ChargedParticle.EquationOfMotion
 public import PhyslibAlpha.ClassicalMechanics.ChargedParticle.KineticEnergy
 public import PhyslibAlpha.ClassicalMechanics.ChargedParticle.LorentzForce
 public import PhyslibAlpha.ClassicalMechanics.ChargedParticle.Momentum
+public import PhyslibAlpha.ClassicalMechanics.ChargedParticle.TransverseMotion
 public import PhyslibAlpha.ClassicalMechanics.CoupledSpringPotential
 public import PhyslibAlpha.ClassicalMechanics.LiouvilleIntegrable.Basic
 public import PhyslibAlpha.ClassicalMechanics.MomentMap.Basic
