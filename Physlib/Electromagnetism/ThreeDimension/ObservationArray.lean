@@ -5,6 +5,7 @@ Authors: Sven Hardy Benson
 -/
 module
 
+public import Mathlib.Analysis.InnerProductSpace.Dual
 public import Mathlib.LinearAlgebra.Vandermonde
 public import Physlib.Electromagnetism.ThreeDimension.Observation
 
@@ -35,6 +36,7 @@ linear constraints. A Vandermonde argument excludes global cancellation.
 - C. Detector constraints
 - D. Array bounds
 - E. Periodic waves on two parallel lines
+- F. Reciprocal lattice and polarizations
 
 ## iv. References
 
@@ -444,5 +446,113 @@ lemma least_three_detectors (F : FreeSpace) (p q y : Space) :
   · exact ⟨0, Or.inl (by simp)⟩
   · exact ⟨l, Or.inl hl⟩
   · exact ⟨0, Or.inr (by simp)⟩
+
+/-!
+## F. Reciprocal lattice and polarizations
+
+Take the origin and the three reciprocal basis vectors. Translating their
+circumsphere to the origin gives four wave vectors of equal length. Their
+phase differences on the direct lattice are integer multiples of a full turn.
+-/
+
+private def reciprocal (b : Module.Basis (Fin 3) ℝ Space) (i : Fin 3) : Space :=
+  (InnerProductSpace.toDual ℝ Space).symm (b.coord i).toContinuousLinearMap
+
+private lemma reciprocal_eval (b : Module.Basis (Fin 3) ℝ Space) (i : Fin 3)
+    (x : Space) : ⟪x, reciprocal b i⟫_ℝ = b.repr x i := by
+  rw [real_inner_comm, reciprocal, InnerProductSpace.toDual_symm_apply]
+  rfl
+
+private lemma reciprocal_basis (b : Module.Basis (Fin 3) ℝ Space) (i j : Fin 3) :
+    ⟪b j, reciprocal b i⟫_ℝ = if j = i then 1 else 0 := by
+  rw [reciprocal_eval, b.repr_self]
+  simp [Finsupp.single_apply]
+
+private def shift (b : Module.Basis (Fin 3) ℝ Space) : Space :=
+  ∑ i, (-(‖reciprocal b i‖ ^ 2) / 2) • b i
+
+private lemma shift_eval (b : Module.Basis (Fin 3) ℝ Space) (i : Fin 3) :
+    ⟪shift b, reciprocal b i⟫_ℝ = -(‖reciprocal b i‖ ^ 2) / 2 := by
+  simp [shift, sum_inner, real_inner_smul_left, reciprocal_basis]
+
+private lemma shift_ne (b : Module.Basis (Fin 3) ℝ Space) : shift b ≠ 0 := by
+  intro h
+  have he := shift_eval b 0
+  rw [h, inner_zero_left] at he
+  have hu : reciprocal b 0 ≠ 0 := by
+    intro hu
+    have hx := reciprocal_basis b 0 0
+    simp [hu] at hx
+  nlinarith [norm_pos_iff.mpr hu]
+
+private def offset (b : Module.Basis (Fin 3) ℝ Space) : Fin 4 → Space :=
+  Fin.cons 0 (reciprocal b)
+
+private lemma equal_radius (b : Module.Basis (Fin 3) ℝ Space) (i : Fin 4) :
+    ‖shift b + offset b i‖ = ‖shift b‖ := by
+  cases i using Fin.cases with
+  | zero => simp [offset]
+  | succ j =>
+    change ‖shift b + reciprocal b j‖ = ‖shift b‖
+    have he := norm_add_sq_real (shift b) (reciprocal b j)
+    rw [shift_eval] at he
+    nlinarith [norm_nonneg (shift b + reciprocal b j), norm_nonneg (shift b)]
+
+private def bearing (b : Module.Basis (Fin 3) ℝ Space) (i : Fin 4) : Direction where
+  unit := ‖shift b‖⁻¹ • (shift b + offset b i)
+  norm := by
+    rw [norm_smul, equal_radius, Real.norm_eq_abs, abs_of_nonneg (by positivity)]
+    exact inv_mul_cancel₀ (norm_ne_zero_iff.mpr (shift_ne b))
+
+private lemma electric_add (F : FreeSpace) (x y : Space) :
+    electricAxis F (x + y) = electricAxis F x + electricAxis F y := by
+  apply PiLp.ext
+  intro i
+  simp [electricAxis, mul_add]
+
+private lemma magnetic_add (s x y : Space) :
+    magneticAxis s (x + y) = magneticAxis s x + magneticAxis s y := by
+  apply PiLp.ext
+  intro i
+  simp [magneticAxis, cross_index]
+  ring
+
+private lemma electric_smul (F : FreeSpace) (a : ℝ) (x : Space) :
+    electricAxis F (a • x) = a • electricAxis F x := by
+  apply PiLp.ext
+  intro i
+  simp [electricAxis, mul_left_comm]
+
+private lemma magnetic_smul (s : Space) (a : ℝ) (x : Space) :
+    magneticAxis s (a • x) = a • magneticAxis s x := by
+  apply PiLp.ext
+  intro i
+  simp [magneticAxis, cross_index]
+  ring
+
+private def constraints (F : FreeSpace) (s : Fin 4 → Direction) :
+    (Fin 4 → Space) →ₗ[ℝ] ((Fin 4 → ℝ) × V × V) where
+  toFun a := (fun i => ⟪a i, (s i).unit⟫_ℝ, ∑ i, electricAxis F (a i),
+    ∑ i, magneticAxis (s i).unit (a i))
+  map_add' x y := by
+    simp [inner_add_left, electric_add, magnetic_add, Finset.sum_add_distrib, Pi.add_def]
+  map_smul' a x := by
+    simp [real_inner_smul_left, electric_smul, magnetic_smul, Finset.smul_sum, Pi.smul_def]
+
+/-- Twelve amplitude coordinates obey four transversality conditions and
+six total field constraints. At least two degrees of freedom remain. -/
+private lemma polarization_balance (F : FreeSpace) (s : Fin 4 → Direction) :
+    ∃ a : Fin 4 → Space, a ≠ 0 ∧ (∀ i, ⟪a i, (s i).unit⟫_ℝ = 0) ∧
+      (∑ i, electricAxis F (a i)) = 0 ∧
+      (∑ i, magneticAxis (s i).unit (a i)) = 0 := by
+  have hn : ¬Function.Injective (constraints F s) := by
+    intro hi
+    have h := LinearMap.finrank_le_finrank_of_injective hi
+    norm_num [Module.finrank_pi_fintype, Module.finrank_prod, Space.finrank_eq_dim] at h
+  obtain ⟨a, ha, ha0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot
+    (mt LinearMap.ker_eq_bot.mp hn)
+  have h := LinearMap.mem_ker.mp ha
+  exact ⟨a, ha0, fun i => congrFun (congrArg Prod.fst h) i,
+    congrArg (fun z => z.2.1) h, congrArg (fun z => z.2.2) h⟩
 
 end Electromagnetism.ThreeDimension
