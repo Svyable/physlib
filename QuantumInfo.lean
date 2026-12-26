@@ -20,7 +20,9 @@ public import QuantumInfo.ClassicalInfo.Distribution
 public import QuantumInfo.ClassicalInfo.Entropy
 public import QuantumInfo.ClassicalInfo.ForMathlib.Analysis.SpecialFunctions.Log.NegMulLog
 public import QuantumInfo.ClassicalInfo.Guessing
+public import QuantumInfo.ClassicalInfo.Postselection
 public import QuantumInfo.ClassicalInfo.Prob
+public import QuantumInfo.ClassicalInfo.RetainedGuessing
 public import QuantumInfo.Entropy.DPI
 public import QuantumInfo.Entropy.Relative
 public import QuantumInfo.Entropy.SSA
@@ -73,7 +75,9 @@ public import QuantumInfo.ForMathlib.Tactic.Commutes
 public import QuantumInfo.ForMathlib.Tactic.Commutes.Attribute
 public import QuantumInfo.ForMathlib.ULift
 public import QuantumInfo.ForMathlib.Unitary
+public import QuantumInfo.Measurements.NoSignalling
 public import QuantumInfo.Measurements.POVM
+public import QuantumInfo.Measurements.RemoteCalibration
 public import QuantumInfo.Operators.Unitary
 public import QuantumInfo.ResourceTheory.FreeState
 public import QuantumInfo.ResourceTheory.HypothesisTesting
