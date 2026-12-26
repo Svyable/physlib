@@ -577,6 +577,7 @@ public import PhyslibAlpha.Plasma.HelicalExcursion
 public import PhyslibAlpha.Plasma.LorentzCharacteristics
 public import PhyslibAlpha.Plasma.LorentzConfinement
 public import PhyslibAlpha.Plasma.NonuniformCentre
+public import PhyslibAlpha.Plasma.ProjectedCurvature
 public import PhyslibAlpha.Plasma.RadialEscape
 public import PhyslibAlpha.Plasma.RadialProfile
 public import PhyslibAlpha.Plasma.Stellarator
