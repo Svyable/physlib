@@ -84,7 +84,8 @@ private lemma phase_deriv {f : ℝ → ℝ} (h : Differentiable ℝ f) (x : Spac
   change c * fderiv ℝ (f ∘ (fun y : SpaceTime 3 => y τ - y (sp 2))) x
     (Lorentz.Vector.basis i) = _
   rw [hf.fderiv]
-  simp [waveCovector, Lorentz.Vector.coordCLM_apply, Lorentz.Vector.basis_apply, mul_assoc]
+  simp [waveCovector, Lorentz.Vector.coordCLM_apply, Lorentz.Vector.basis_apply, mul_assoc,
+    sub_mul, ite_mul]
 
 /-!
 ## B. Connection and curvature
