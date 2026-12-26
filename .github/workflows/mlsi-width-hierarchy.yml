@@ -21,12 +21,11 @@ jobs:
         run: |
           set -euo pipefail
           lake exe cache get
-          if grep -nE '\b(sorry|admit|native_decide)\b|^[[:space:]]*axiom ' PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/ResetRestriction.lean PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/ResetHierarchy.lean; then exit 1; fi
-          if ! lake build PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ResetRestriction PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ResetHierarchy; then
+          if grep -nE '\b(sorry|admit|native_decide)\b|^[[:space:]]*axiom ' PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/ResetRestriction.lean PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/ResetHierarchy.lean PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/AdaptiveWidth.lean; then exit 1; fi
+          if ! lake build PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ResetRestriction PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ResetHierarchy PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.AdaptiveWidth; then
             {
               echo 'import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ResetRay'
-              echo 'import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.GenericProbes'
-              for src in PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/ResetRestriction.lean PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/ResetHierarchy.lean; do
+              for src in PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/ResetRestriction.lean PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/ResetHierarchy.lean PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/AdaptiveWidth.lean; do
                 sed '1,/^@\[expose\] public section/d' "$src"
               done
             } > /tmp/Diagnostics.lean
@@ -35,19 +34,25 @@ jobs:
           fi
           lake env lean -DwarningAsError=true PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/ResetRestriction.lean
           lake env lean -DwarningAsError=true PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/ResetHierarchy.lean
+          lake env lean -DwarningAsError=true PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/AdaptiveWidth.lean
           cat > /tmp/Regression.lean <<'LEAN'
           import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ResetRestriction
           import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ResetHierarchy
+          import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.AdaptiveWidth
           open QuantumRelaxation.UniformReset QuantumRelaxation.Grid
           #eval changed (ratios (sample (0 : Fin 5) 1 2))
           #eval passes (base (Fin 5)) (fun _ => base (Fin 5)) 2 (sample 0 1 2)
           #eval rayLevel (0 : Fin 3) 2 2
+          #eval mismatch (fun i : Fin 2 => if i = 0 then 1/3 else 2/3)
+            (([],fun i => if i = 0 then 2 else 1),Equiv.swap 0 1)
+          #eval best (base (Fin 2)) (fun _ => base (Fin 2)) 3 0
           LEAN
           lake env lean /tmp/Regression.lean | tee regression.log
-          test "$(cat regression.log)" = "$(printf '3\nfalse\nfalse')"
+          test "$(cat regression.log)" = "$(printf '3\nfalse\nfalse\n0\n3')"
           cat > /tmp/Audit.lean <<'LEAN'
           import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ResetRestriction
           import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ResetHierarchy
+          import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.AdaptiveWidth
           #print axioms QuantumRelaxation.UniformReset.ratio_valid
           #print axioms QuantumRelaxation.UniformReset.realize_ratios
           #print axioms QuantumRelaxation.UniformReset.changed_eq
@@ -61,15 +66,22 @@ jobs:
           #print axioms QuantumRelaxation.UniformReset.threshold
           #print axioms QuantumRelaxation.UniformReset.width_threshold
           #print axioms QuantumRelaxation.UniformReset.strict_dimension
+          #print axioms QuantumRelaxation.Grid.failure_iff
+          #print axioms QuantumRelaxation.Grid.best_le_iff
+          #print axioms QuantumRelaxation.Grid.winners_iff
+          #print axioms QuantumRelaxation.Grid.best_antitone
+          #print axioms QuantumRelaxation.Grid.stabilizes
+          #print axioms QuantumRelaxation.Grid.search_complete
+          #print axioms QuantumRelaxation.Grid.never_rejects
           LEAN
           lake env lean /tmp/Audit.lean | tee audit.log
           python3 - <<'PY'
           import re
           rows = re.findall(r"depends on axioms:\s*\[([^\]]*)\]", open("audit.log").read())
-          assert len(rows) == 13, rows
+          assert len(rows) == 20, rows
           for row in rows:
               assert set(map(str.strip, row.split(","))) <= {"propext", "Classical.choice", "Quot.sound"}
           PY
-          for mod in PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ResetRestriction PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ResetHierarchy; do
+          for mod in PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ResetRestriction PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ResetHierarchy PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.AdaptiveWidth; do
             lake env leanchecker --verbose "$mod"
           done

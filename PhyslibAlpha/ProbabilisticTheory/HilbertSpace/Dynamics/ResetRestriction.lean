@@ -75,7 +75,10 @@ lemma realize_ratios [Nonempty ι] {x : ι → ℚ} (hx : Valid x) :
 
 lemma changed_eq [Nonempty ι] (c : Code ι) : changed (ratios c) = width c := by
   have hn : (Fintype.card ι : ℚ) ≠ 0 := by positivity
-  simp only [changed,width,ratios,base,ne_eq,eq_div_iff hn]
+  unfold changed width
+  congr 1
+  ext i
+  simp only [mem_filter,ratios,base,ne_eq,eq_div_iff hn]
 
 variable [NormedAddCommGroup H] [InnerProductSpace ℂ H]
 
@@ -136,6 +139,7 @@ lemma restrict_profile {s : Finset ι} (f : κ ≃ ↥s) {x : ι → ℚ} (hv : 
 
 lemma pad_profile {s : Finset ι} (f : κ ≃ ↥s) {y : κ → ℚ} (hy : Valid y) (t : ℚ) :
     ∃ x : ι → ℚ, Valid x ∧ changed x ≤ s.card ∧ testSum t x = testSum t y := by
+  classical
   let x := fun i => if h : i ∈ s then y (f.symm ⟨i,h⟩) else 1
   have hx (i) (hi : i ∉ s) : x i = 1 := by simp [x,hi]
   have he : (fun j => x (f j)) = y := by
