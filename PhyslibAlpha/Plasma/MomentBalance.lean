@@ -99,7 +99,7 @@ lemma Motion.moment_deriv (h : Motion b k x v) (t : ℝ) :
   have hu := h.parallel_deriv t
   simp only [moment, sq]
   refine ((hd.mul (he.sub (hu.mul hu))).div_const 2).congr_deriv ?_
-  simp only [Function.comp_apply, momentRate]
+  simp only [Function.comp_apply, momentRate, Pi.sub_apply, Pi.mul_apply]
   ring
 
 /-!
@@ -119,7 +119,7 @@ private lemma plane_resolution {p d : Vec} (hd : d ⬝ᵥ d = 1) (hp : p ⬝ᵥ 
     cross_cross_eq_smul_sub_smul p d w, map_sub, LinearMap.sub_apply,
     map_smul, LinearMap.smul_apply, map_smul, LinearMap.smul_apply,
     cross_cross_eq_smul_sub_smul', cross_cross_eq_smul_sub_smul', hd, hp,
-    one_smul, zero_smul, sub_zero, zero_sub] at he
+    one_smul, zero_smul, sub_zero, zero_smul, zero_sub] at he
   rw [← sub_sub_cancel ((p ⬝ᵥ p) • w) (((p ⨯₃ d) ⬝ᵥ w) • (p ⨯₃ d)), ← he]
   module
 
@@ -127,7 +127,7 @@ private lemma plane_resolution {p d : Vec} (hd : d ⬝ᵥ d = 1) (hp : p ⬝ᵥ 
 lemma transverse_trace {p d : Vec} (hd : d ⬝ᵥ d = 1) (hp : p ⬝ᵥ d = 0)
     (L : Vec →L[ℝ] Vec) :
     p ⬝ᵥ L p + (p ⨯₃ d) ⬝ᵥ L (p ⨯₃ d) = (p ⬝ᵥ p) * (jacTrace L - d ⬝ᵥ L d) := by
-  rw [dotProduct, dotProduct, ← Finset.sum_add_distrib, jacTrace, dotProduct,
+  rw [dotProduct, dotProduct, ← Finset.sum_add_distrib, jacTrace, dotProduct d,
     ← Finset.sum_sub_distrib, Finset.mul_sum]
   apply Finset.sum_congr rfl
   intro i _
