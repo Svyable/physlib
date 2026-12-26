@@ -1,7 +1,7 @@
 name: Replay vacuum curvature
 on:
   pull_request:
-    branches: ['research/tidal-vacuum']
+    branches: ['research/minimum-tidal-channels']
 permissions:
   contents: read
 jobs:
