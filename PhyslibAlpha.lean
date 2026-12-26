@@ -291,6 +291,8 @@ public import PhyslibAlpha.Electromagnetism.PointParticle.ScreenedPotential.Dist
 public import PhyslibAlpha.Electromagnetism.TemperedDistributional.WireJunction
 public import PhyslibAlpha.FluidDynamics.FluidFlow.AdiabaticLaw
 public import PhyslibAlpha.FluidDynamics.FluidFlow.MaterialDerivative
+public import PhyslibAlpha.FluidDynamics.OhmicDissipation
+public import PhyslibAlpha.FluidDynamics.ResistiveFlux
 public import PhyslibAlpha.KineticTheory.Maxwellian.Basic
 public import PhyslibAlpha.KineticTheory.Maxwellian.BiMaxwellian
 public import PhyslibAlpha.KineticTheory.Maxwellian.Entropy
