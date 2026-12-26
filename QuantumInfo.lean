@@ -102,6 +102,7 @@ public import QuantumInfo.Measurements.SteeringLift
 public import QuantumInfo.Measurements.SteeringMedian
 public import QuantumInfo.Measurements.SteeringMinimum
 public import QuantumInfo.Measurements.SteeringNoiseCertificate
+public import QuantumInfo.Measurements.SteeringNoiseWitness
 public import QuantumInfo.Measurements.SteeringPerturbation
 public import QuantumInfo.Measurements.SteeringResponses
 public import QuantumInfo.Measurements.SteeringRigidity
