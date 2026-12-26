@@ -116,4 +116,18 @@ lemma hidden_subdivision (g : OrthonormalBasis (Fin 3) ℂ H) :
       ¬ SeparatesCosts g Q (face (1/25) 1) :=
   ⟨(caps_exact (by norm_num) (by norm_num)).mpr (by norm_num),(qutrit_failure g).2⟩
 
+
+/-- The exact relaxation cutoff still misses this physically empty
+closed box. The fifth power certificate improves the fourth. -/
+lemma tight_incomplete (g : OrthonormalBasis (Fin 3) ℂ H) :
+    (¬ ∃ n, excluded tightRules (caps (12/25) (12/25)) n = true) ∧
+      ¬ ∃ x : Trial g Q, ∀ k, cost x k ≤ 12/25 := by
+  constructor
+  · rw [caps_exact (by norm_num) le_rfl]
+    norm_num
+  rintro ⟨x,hx⟩
+  have h := powered_mass x (b := 5/4) (m := 5) (by norm_num) (by norm_num) (by norm_num)
+  have hh := h.trans (Finset.sum_le_sum (s := Finset.univ) (fun k _ => hx k))
+  norm_num at hh
+
 end QuantumRelaxation.Grid

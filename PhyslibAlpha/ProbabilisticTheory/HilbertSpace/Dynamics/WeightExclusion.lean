@@ -168,28 +168,37 @@ lemma spike_threshold (t : ℚ) :
 
 open UniformReset
 
-lemma improved_mass (x : Trial e Q) :
-    30/7 ≤ ∑ k : Fin 3 × Fin 3, cost x k := by
+/-- A rational power majorant of three gives a mass floor without
+evaluating a logarithm in the certificate. -/
+lemma powered_mass (x : Trial e Q) {b : ℝ} {m : ℕ}
+    (hb : 1 < b) (hm : 0 < m) (hle : 3 ≤ b^m) :
+    3*(1+1/((m:ℝ)*(b-1)+1)) ≤ ∑ k : Fin 3 × Fin 3, cost x k := by
   have hu : (0:ℝ) < 1/3 := by norm_num
   have hn : ∑ _i : Fin 3, (1:ℝ)/3 = 1 := by norm_num
-  have hc (i) : log (x.val.p i / (1/3)) ≤ 4/3 := by
+  have ht : 0 < (m:ℝ)*(b-1) := mul_pos (by exact_mod_cast hm) (sub_pos.mpr hb)
+  have hc (i) : log (x.val.p i / (1/3)) ≤ (m:ℝ)*(b-1) := by
     have hx := eigen_le x.val i
     have hp := x.property.1 i
     have h := log_le_log (show 0 < x.val.p i / (1/3) by positivity)
-      (show x.val.p i / (1/3) ≤ (4/3)^4 by linarith)
+      (show x.val.p i / (1/3) ≤ b^m by linarith only [hx,hle])
     rw [log_pow] at h
-    norm_num at h
-    linarith [log_le_sub_one_of_pos (by norm_num : (0:ℝ) < 4/3)]
-  have h : (10:ℝ)/7 ≤ score (refresh Q) x := by
+    exact h.trans (mul_le_mul_of_nonneg_left
+      (log_le_sub_one_of_pos (zero_lt_one.trans hb)) (Nat.cast_nonneg _))
+  have h : 1+1/((m:ℝ)*(b-1)+1) ≤ score (refresh Q) x := by
     rw [score,le_div_iff₀ x.property.2]
     obtain ⟨hd,hi⟩ := spectral e hu hn x.val x.property.1
     rw [hd,hi]
-    have hh := local_bound hu hn _ x.property.1 x.val.norm (by norm_num : (0:ℝ) < 4/3) hc
-    linarith only [hh]
+    linarith only [local_bound hu hn _ x.property.1 x.val.norm ht hc]
   rw [score_sum] at h
-  change 10/7 ≤ ∑ k : Fin 3 × Fin 3, 1/3 * cost x k at h
+  change 1+1/((m:ℝ)*(b-1)+1) ≤ ∑ k : Fin 3 × Fin 3, 1/3 * cost x k at h
   rw [← mul_sum] at h
-  linarith
+  linarith only [h]
+
+lemma improved_mass (x : Trial e Q) :
+    30/7 ≤ ∑ k : Fin 3 × Fin 3, cost x k := by
+  have h := powered_mass x (b := 4/3) (m := 4) (by norm_num) (by norm_num) (by norm_num)
+  norm_num at h
+  exact h
 
 lemma physical_spike (x : Trial e Q) {t : ℚ}
     (hx : six x ≤ fun i => (spike t i : ℝ)) : 3/7 ≤ t := by

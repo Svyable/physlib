@@ -68,6 +68,7 @@ jobs:
           #print axioms QuantumRelaxation.Grid.spike_survives
           #print axioms QuantumRelaxation.Grid.spike_budget
           #print axioms QuantumRelaxation.Grid.spike_threshold
+          #print axioms QuantumRelaxation.Grid.powered_mass
           #print axioms QuantumRelaxation.Grid.improved_mass
           #print axioms QuantumRelaxation.Grid.physical_spike
           #print axioms QuantumRelaxation.Grid.row_incomplete
@@ -77,12 +78,13 @@ jobs:
           #print axioms QuantumRelaxation.Grid.tight_spike
           #print axioms QuantumRelaxation.Grid.caps_exact
           #print axioms QuantumRelaxation.Grid.hidden_subdivision
+          #print axioms QuantumRelaxation.Grid.tight_incomplete
           LEAN
           lake env lean /tmp/Audit.lean | tee audit.log
           python3 - <<'PY'
           import re
           rows = re.findall(r"depends on axioms:\s*\[([^\]]*)\]", open("audit.log").read())
-          assert len(rows) == 28, rows
+          assert len(rows) == 30, rows
           for row in rows:
               assert set(map(str.strip, row.split(","))) <= {"propext", "Classical.choice", "Quot.sound"}
           PY
