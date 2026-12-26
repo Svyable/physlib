@@ -344,13 +344,13 @@ lemma tree_potential_of_skew (G : SimpleGraph ι) (hG : G.IsTree) (root : ι)
   have hcouple : T.coupling i j ≠ 0 := by simp [T, hij]
   rcases hroot.edge i j hij.ne hcouple with h | h
   · have he := integrateTreePotential_sub parent (G.dist root) hroot.decreases
-      (fun i ↦ δ i (parent i)) j (by simpa only [h] using hij.ne.symm)
+      (fun i ↦ δ i (parent i)) j (by simpa only [h] using hij.ne)
     change x j - x (parent j) = δ j (parent j) at he
     rw [h] at he
     rw [hs i j]
     linarith
   · have he := integrateTreePotential_sub parent (G.dist root) hroot.decreases
-      (fun i ↦ δ i (parent i)) i (by simpa only [h] using hij.ne)
+      (fun i ↦ δ i (parent i)) i (by simpa only [h] using hij.ne.symm)
     change x i - x (parent i) = δ i (parent i) at he
     rwa [h] at he
 
@@ -369,7 +369,7 @@ and whose positive-backbone energy equals that resistance.
 The supplied tree contains exactly the positive backbone connections.
 Zero-stiffness pairs do not contribute and need not be tree edges. -/
 lemma tree_detour_attains (θ : ι → ℝ) {G : SimpleGraph ι} (hG : G.IsTree)
-    {u v : ι} (p : G.Walk u v) (huv : u < v)
+    {u v : ι} (p : G.Walk u v) (_huv : u < v)
     (hgood : ∀ e ∈ (orientedPairs ι).erase (u,v), 0 ≤ S.stiffness θ e.1 e.2)
     (hpos : ∀ d ∈ p.darts, 0 < S.stiffness θ d.fst d.snd)
     (hinside : ∀ d ∈ p.darts, edgeRep d.fst d.snd ∈ (orientedPairs ι).erase (u,v))
@@ -519,7 +519,7 @@ lemma tree_detour_exact_cutoff (θ : ι → ℝ) {G : SimpleGraph ι} (hG : G.Is
     rw [hsplit, hx, hE] at he
     have hh : 0 ≤ (1 - κ * S.detourResistance θ p) * S.detourResistance θ p := by
       nlinarith
-    exact sub_nonneg.mp (nonneg_of_mul_nonneg_right hh hR)
+    exact sub_nonneg.mp (nonneg_of_mul_nonneg_left hh hR)
   · intro h x
     have hE : 0 ≤ S.backboneEnergy θ x (u,v) :=
       Finset.sum_nonneg fun e he ↦ mul_nonneg (hgood e he) (sq_nonneg _)
