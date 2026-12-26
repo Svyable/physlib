@@ -1,7 +1,7 @@
 name: Multistage direct conversion
 on:
   pull_request:
-    branches: ['research/mirror-collector', 'research/multistage-voltage', 'research/multistage-loss', 'research/multistage-output', 'research/multistage-plant', 'research/space-charge-feedback', 'research/plasma-ignition', 'research/plasma-stability', 'research/sustained-conversion', 'research/plasma-response']
+    branches: ['research/mirror-collector', 'research/multistage-voltage', 'research/multistage-loss', 'research/multistage-output', 'research/multistage-plant', 'research/space-charge-feedback', 'research/plasma-ignition', 'research/plasma-stability', 'research/sustained-conversion', 'research/plasma-response', 'research/coupled-stability']
 permissions:
   contents: read
 jobs:
@@ -35,7 +35,7 @@ jobs:
           python3 scripts/lint/required/alpha/noAlphaImports.py
           scripts/lint/required/alpha/alphaPythonLinters.sh
           git diff --exit-code
-          for mod in Multistage RecoveryLoss CollectorOutput PlantBalance SpaceCharge IgnitionThreshold OperatingStability SustainedConversion PlasmaResponse CoupledStability; do
+          for mod in Multistage RecoveryLoss CollectorOutput PlantBalance SpaceCharge IgnitionThreshold OperatingStability SustainedConversion PlasmaResponse CoupledStability BurnWindow; do
             src="$dir/$mod.lean"
             if grep -nE '\b(sorry|admit|axiom|native_decide)\b' "$src"; then exit 1; fi
             lake build "$ns.$mod"
@@ -48,7 +48,7 @@ jobs:
           python3 - <<'PY'
           import re
           rows = re.findall(r"'([^']+)' depends on axioms:\s*\[([^\]]*)\]", open("/tmp/axioms.log").read())
-          assert len({name for name, _ in rows}) == 77, rows
+          assert len({name for name, _ in rows}) == 85, rows
           for name, axioms in rows:
               assert set(map(str.strip, axioms.split(','))) <= {'propext', 'Classical.choice', 'Quot.sound'}, name
           print('Audited',len(rows),'declarations.')
@@ -298,5 +298,56 @@ jobs:
             · intro x _
               rw [add_sub_add_right_eq_sub, ← mul_sub, abs_mul, abs_of_pos (show (0 : ℝ) < 1 / 2 by norm_num)]
             all_goals norm_num [Set.mem_Ioo]
+          LEAN
+          lake env lean -DwarningAsError=true /tmp/Check.lean
+          cat >/tmp/Check.lean <<'LEAN'
+          import PhyslibAlpha.ClassicalMechanics.ChargedParticle.BurnWindow
+          import Mathlib.Tactic.NormNum
+          import Mathlib.Tactic.Linarith
+          open ClassicalMechanics.DirectConverter
+          noncomputable def sample : Burn := ⟨1, 1, 1, 1, fun t => 15 * min t 1 + t, 1⟩
+          noncomputable def plant : Plant := ⟨0, 1 / 2, 1 / 2, 1 / 8, 3 / 8⟩
+          noncomputable def u (_ : Unit) : ℝ := 4
+          noncomputable def i (_ : Unit) : ℝ := 1
+          example (dt : ℝ) (hd : 0 < dt) (hh : dt ≤ 3 / 13) :
+              CoupledStable (plasmaCycle sample u i plant 1 {3} 2 1 dt) (4, 3) := by
+            have hs : Real.sqrt 4 = 2 := by
+              rw [show (4 : ℝ) = 2 ^ 2 by norm_num]
+              exact Real.sqrt_sq (by norm_num)
+            have hl : Real.sqrt (9 / 4) = 3 / 2 := by
+              rw [show (9 / 4 : ℝ) = (3 / 2) ^ 2 by norm_num]
+              exact Real.sqrt_sq (by norm_num)
+            have hu : Real.sqrt 9 = 3 := by
+              rw [show (9 : ℝ) = 3 ^ 2 by norm_num]
+              exact Real.sqrt_sq (by norm_num)
+            have hfix : plasmaCycle sample u i plant 1 {3} 2 1 dt (4, 3) = (4, 3) := by
+              rw [plasmaCycle_eq _ _ _ _ _ _ _ _ _ (by norm_num [sample]),
+                thermal_fixed_iff _ _ (by simpa [sample] using hd), strictPower_singleton _ _ (by norm_num)]
+              norm_num [cooling, sample, sourceGain, u, i, hs, margin, plant, heaterStep, demand,
+                saturationDrive, power]
+            have hc : Continuous sample.reactivity :=
+              (continuous_const.mul (continuous_id.min continuous_const)).add continuous_id
+            have hb : SlopeBand sample.reactivity (9 / 4) 9 1 1 := by
+              intro x hx y hy
+              refine ⟨1, ⟨le_rfl, le_rfl⟩, ?_⟩
+              dsimp [sample]
+              rw [min_eq_right (show 1 ≤ x by linarith [hx.1]),
+                min_eq_right (show 1 ≤ y by linarith [hy.1]), add_sub_add_left_eq_sub, one_mul]
+            have hw := burn_window_iff sample u i plant 1 {3} 2 1 dt (by norm_num) (by norm_num)
+              (by norm_num [sample]) hd (by norm_num [sample]) (by norm_num [sample])
+              (by norm_num [sample]) hc.continuousOn hb (by norm_num [plant, sourceGain, u, i])
+              (by rw [strictPower_singleton _ _ (by norm_num)]; norm_num [margin, plant, power, u, i])
+              (by rw [heaterCycle_eq, strictPower_singleton _ _ (by norm_num)]
+                  norm_num [heaterStep, power, sourceGain, saturationDrive, margin, demand, u, i, plant])
+              (by norm_num [sample, returnSlope, plant, sourceGain, u, i, saturationDrive, coolingSlope, hu])
+              (by norm_num [coolingSlope, sourceGain, sample, hl, u, i]; linarith)
+            obtain ⟨T, _, P, _, hstable, huniq⟩ := hw.mpr (by
+              rw [heaterCycle_eq, strictPower_singleton _ _ (by norm_num)]
+              norm_num [cooling, sample, sourceGain, u, i, hl, hu, margin, plant, heaterStep, demand,
+                saturationDrive, power])
+            rw [huniq 4 (by norm_num [Set.mem_Icc]) 3 hfix]
+            exact hstable
+          example : returnSlope (1 / 2) (3 / 2) 2 1 = 2 := by norm_num [returnSlope]
+          example : returnSlope (1 / 2) (3 / 2) 2 2 = 1 / 2 := by norm_num [returnSlope]
           LEAN
           lake env lean -DwarningAsError=true /tmp/Check.lean
