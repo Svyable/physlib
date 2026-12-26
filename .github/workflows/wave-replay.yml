@@ -15,11 +15,11 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
-          ref: dbade7f34e73bb096f7f860410680aa6f21609b9
+          ref: fd73b658e65f30b329be6d163b1e4a4d505bd583
       - name: Confirm source and install Lean
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "dbade7f34e73bb096f7f860410680aa6f21609b9"
+          test "$(git rev-parse HEAD)" = "fd73b658e65f30b329be6d163b1e4a4d505bd583"
           if grep -nE '\b(sorry|admit|native_decide|axiom)\b' PhyslibAlpha/Relativity/General/Metrics/Linearized/PlaneWaveCurvature.lean PhyslibAlpha/Relativity/General/Metrics/Linearized/PlaneWaveVacuum.lean PhyslibAlpha/Relativity/General/Metrics/Linearized/PlaneWaveMemory.lean; then exit 1; fi
           cat lean-toolchain
           curl --retry 5 --retry-all-errors -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
