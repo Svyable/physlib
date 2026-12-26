@@ -52,8 +52,8 @@ def mean (T : ι → ℝ) : ℝ := N.heat T / ∑ i, N.capacity i
 
 /-- A Rayleigh lower bound on mean-zero temperature vectors.
 The denominator of the Rayleigh quotient is twice the quadratic deviation. -/
-def HasGap (λ : ℝ) : Prop :=
-  ∀ T : ι → ℝ, N.heat T = 0 → 2 * λ * N.deviation 0 T ≤ N.dissipation T
+def HasGap (gap : ℝ) : Prop :=
+  ∀ T : ι → ℝ, N.heat T = 0 → 2 * gap * N.deviation 0 T ≤ N.dissipation T
 
 lemma sum_capacity_pos [Nonempty ι] : 0 < ∑ i, N.capacity i :=
   Finset.sum_pos (fun i _ ↦ N.capacity_pos i) Finset.univ_nonempty
@@ -65,7 +65,8 @@ lemma heat_sub_ref (r : ℝ) (T : ι → ℝ) :
 lemma heat_sub_mean_eq_zero [Nonempty ι] (T : ι → ℝ) :
     N.heat (fun i ↦ T i - N.mean T) = 0 := by
   rw [N.heat_sub_ref, mean]
-  field_simp [N.sum_capacity_pos.ne'] <;> ring
+  field_simp [N.sum_capacity_pos.ne']
+  ring
 
 lemma dissipation_sub_ref (r : ℝ) (T : ι → ℝ) :
     N.dissipation (fun i ↦ T i - r) = N.dissipation T := by
@@ -93,27 +94,27 @@ lemma heat_eq_initial {T : ℝ → ι → ℝ} {v : ℝ → ι → ℝ}
 
 /-- Exponential decay of the energy deviation from the conserved mean under a Rayleigh gap. -/
 lemma deviation_le_exp [Nonempty ι] {T : ℝ → ι → ℝ} {v : ℝ → ι → ℝ}
-    (h : ∀ t, N.IsHeatBalanceAt T (v t) t) {λ : ℝ} (hgap : N.HasGap λ)
+    (h : ∀ t, N.IsHeatBalanceAt T (v t) t) {gap : ℝ} (hgap : N.HasGap gap)
     {t : ℝ} (ht : 0 ≤ t) :
     N.deviation (N.mean (T 0)) (T t) ≤
-      Real.exp (-(2 * λ * t)) * N.deviation (N.mean (T 0)) (T 0) := by
+      Real.exp (-(2 * gap * t)) * N.deviation (N.mean (T 0)) (T 0) := by
   let r := N.mean (T 0)
   have hm (s : ℝ) : N.mean (T s) = r := by
     simp only [mean, r, N.heat_eq_initial h s]
-  have hgap' (s : ℝ) : 2 * λ * N.deviation r (T s) ≤ N.dissipation (T s) := by
+  have hgap' (s : ℝ) : 2 * gap * N.deviation r (T s) ≤ N.dissipation (T s) := by
     have hc : N.heat (fun i ↦ T s i - r) = 0 := by
       rw [← hm s]
       exact N.heat_sub_mean_eq_zero (T s)
     have hg := hgap _ hc
     rw [N.deviation_zero_sub_ref, N.dissipation_sub_ref] at hg
     exact hg
-  let F (s : ℝ) := Real.exp (2 * λ * s) * N.deviation r (T s)
+  let F (s : ℝ) := Real.exp (2 * gap * s) * N.deviation r (T s)
   have hd (s : ℝ) : HasDerivAt F
-      (Real.exp (2 * λ * s) * (2 * λ * N.deviation r (T s) - N.dissipation (T s))) s := by
-    have he : HasDerivAt (fun u : ℝ ↦ Real.exp (2 * λ * u))
-        (Real.exp (2 * λ * s) * (2 * λ)) s := by
+      (Real.exp (2 * gap * s) * (2 * gap * N.deviation r (T s) - N.dissipation (T s))) s := by
+    have he : HasDerivAt (fun u : ℝ ↦ Real.exp (2 * gap * u))
+        (Real.exp (2 * gap * s) * (2 * gap)) s := by
       simpa only [Function.comp_def, id_eq, mul_one] using
-        (Real.hasDerivAt_exp (2 * λ * s)).comp s ((hasDerivAt_id s).const_mul (2 * λ))
+        (Real.hasDerivAt_exp (2 * gap * s)).comp s ((hasDerivAt_id s).const_mul (2 * gap))
     convert he.mul (N.hasDerivAt_deviation r (h s)) using 1
     ring
   have ha : Antitone F := antitone_of_deriv_nonpos
@@ -124,7 +125,7 @@ lemma deviation_le_exp [Nonempty ι] {T : ℝ → ι → ℝ} {v : ℝ → ι �
     simpa [F] using ha ht
   change N.deviation r (T t) ≤ _
   calc
-    N.deviation r (T t) = Real.exp (-(2 * λ * t)) * F t := by
+    N.deviation r (T t) = Real.exp (-(2 * gap * t)) * F t := by
       unfold F
       rw [← mul_assoc, ← Real.exp_add, neg_add_cancel, Real.exp_zero, one_mul]
     _ ≤ _ := mul_le_mul_of_nonneg_left hb (Real.exp_pos _).le

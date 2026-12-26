@@ -92,7 +92,7 @@ lemma coupled_exact_decay (t : ℝ) :
 /-! ## B. Isolated pair -/
 
 /-- Isolating both bodies rules out every positive Rayleigh gap. -/
-lemma isolated_not_hasGap {λ : ℝ} (hλ : 0 < λ) : ¬ isolated.HasGap λ := by
+lemma isolated_not_hasGap {gap : ℝ} (hgap : 0 < gap) : ¬ isolated.HasGap gap := by
   intro h
   let T : Bool → ℝ := fun i ↦ if i then 1 else -1
   have hT : isolated.heat T = 0 := by
