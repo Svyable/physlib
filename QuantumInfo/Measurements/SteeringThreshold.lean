@@ -22,7 +22,7 @@ The complementary noise fraction is the first point where four labels suffice.
 ## ii. Key results
 
 - `Steering.optimal_parent` proves attainment of the variational formula.
-- `Steering.visibility_iff` gives both directions for any positive label budget.
+- `Steering.label_visibility_iff` gives both directions for any positive label budget.
 - `Steering.collapse_iff` and `Steering.collapse_least` include the noise endpoint.
 
 ## iii. Table of contents
@@ -121,7 +121,7 @@ lemma critical_bounds (hn : 0 < n) (A B C : HermitianMat Qubit ℂ) :
   rw [← he]
   exact margin_bounds A B C G
 
-lemma visibility_iff (hn : 0 < n) (ht : t ∈ Set.Icc (0 : ℝ) 1) :
+lemma label_visibility_iff (hn : 0 < n) (ht : t ∈ Set.Icc (0 : ℝ) 1) :
     FitsLabels (t • A) (t • B) (t • C) n ↔ t ≤ criticalVisibility n A B C := by
   have ho := optimal_parent hn A B C
   constructor
@@ -135,8 +135,8 @@ lemma visibility_iff (hn : 0 < n) (ht : t ∈ Set.Icc (0 : ℝ) 1) :
 lemma visibility_mono {m : ℕ} (hm : 0 < m) (hn : m ≤ n) (A B C : HermitianMat Qubit ℂ) :
     criticalVisibility m A B C ≤ criticalVisibility n A B C := by
   have ht := critical_bounds hm A B C
-  exact (visibility_iff (hm.trans_le hn) ht).mp
-    (fitsLabels_mono ((visibility_iff hm ht).mpr le_rfl) hn)
+  exact (label_visibility_iff (hm.trans_le hn) ht).mp
+    (fitsLabels_mono ((label_visibility_iff hm ht).mpr le_rfl) hn)
 
 /-! ## C. Critical white noise -/
 
@@ -146,7 +146,7 @@ def collapseNoise (A B C : HermitianMat Qubit ℂ) : ℝ := 1 - criticalVisibili
 lemma collapse_iff (ht : t ∈ Set.Icc (0 : ℝ) 1) :
     FitsLabels ((1 - t) • A) ((1 - t) • B) ((1 - t) • C) 4 ↔ collapseNoise A B C ≤ t := by
   have hs : 1 - t ∈ Set.Icc (0 : ℝ) 1 := ⟨sub_nonneg.mpr ht.2, sub_le_self _ ht.1⟩
-  rw [visibility_iff (by decide : 0 < 4) hs, collapseNoise, sub_le_comm]
+  rw [label_visibility_iff (by decide : 0 < 4) hs, collapseNoise, sub_le_comm]
 
 lemma collapse_least (A B C : HermitianMat Qubit ℂ) :
     IsLeast {t ∈ Set.Icc (0 : ℝ) 1 |

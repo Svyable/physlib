@@ -104,18 +104,18 @@ lemma compatible_of_minimum {k : ℕ} (ha : A.trace = 0) (hb : B.trace = 0) (hc 
 lemma six_strict (h : IsLeast (labelSizes A B C) 7) : criticalVisibility 6 A B C < 1 := by
   apply lt_of_not_ge
   intro he
-  have ht := (visibility_iff (by decide : 0 < 6) (Set.right_mem_Icc.mpr zero_le_one)).mpr he
+  have ht := (label_visibility_iff (by decide : 0 < 6) (Set.right_mem_Icc.mpr zero_le_one)).mpr he
   rw [one_smul, one_smul, one_smul] at ht
   exact (by decide : ¬ (7 : ℕ) ≤ 6) (h.2 (fitsLabels_iff.mp ht))
 
 lemma seven_window (h : IsLeast (labelSizes A B C) 7) (ht : t ∈ Set.Icc (0 : ℝ) 1) :
     IsLeast (labelSizes (t • A) (t • B) (t • C)) 7 ↔ criticalVisibility 6 A B C < t := by
   have hu : 1 ≤ criticalVisibility 7 A B C := by
-    apply (visibility_iff (by decide : 0 < 7) (Set.right_mem_Icc.mpr zero_le_one)).mp
+    apply (label_visibility_iff (by decide : 0 < 7) (Set.right_mem_Icc.mpr zero_le_one)).mp
     simpa only [one_smul] using fitsLabels_iff.mpr h.1
-  rw [minimum_iff, visibility_iff (by decide : 0 < 7) ht]
+  rw [minimum_iff, label_visibility_iff (by decide : 0 < 7) ht]
   change (_ ∧ ¬ FitsLabels _ _ _ 6) ↔ _
-  rw [visibility_iff (by decide : 0 < 6) ht, not_le, and_iff_right (ht.2.trans hu)]
+  rw [label_visibility_iff (by decide : 0 < 6) ht, not_le, and_iff_right (ht.2.trans hu)]
 
 /-- Every positive noise tolerance contains a strictly noisy seven-label example. -/
 lemma small_noise_seven (h : IsLeast (labelSizes A B C) 7) {ε : ℝ} (hε : 0 < ε) :
@@ -166,7 +166,7 @@ lemma seven_interior (ha : A.trace = 0) (hb : B.trace = 0) (hc : C.trace = 0)
     obtain ⟨ha', hb', hc'⟩ := p.property
     exact minimum_iff.mpr ⟨seven_of_center ha' hb' hc' (strict_center ha' hb' hc' hp), hn⟩
   · exact ⟨strict_contraction ha hb hc (compatible_of_minimum ha hb hc h) ht.1.le ht.2,
-      fun hm => hs.not_ge ((visibility_iff (by decide : 0 < 6) ⟨ht.1.le, ht.2.le⟩).mp hm)⟩
+      fun hm => hs.not_ge ((label_visibility_iff (by decide : 0 < 6) ⟨ht.1.le, ht.2.le⟩).mp hm)⟩
 
 lemma open_seven_nonempty : (interior sevenRegion).Nonempty := by
   have h := seven_labels pauliTriad (by constructor <;> norm_num : FullDirection (2/3) (2/3) (1/3))

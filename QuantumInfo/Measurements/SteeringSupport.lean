@@ -151,7 +151,7 @@ lemma fits_closed {X : Type} [TopologicalSpace X] (n : ℕ)
       Finset.univ ?_
     intro i _
     exact (f.continuous.comp ((continuous_apply i).comp
-      (continuous_subtype_val.comp continuous_snd))).abs
+      (continuous_subtypeVal.comp continuous_snd))).abs
   have he : {x | FitsLabels (F x) (H x) (K x) n} = Prod.fst '' S := by
     ext x
     have ht := fits_support (A := F x) (B := H x) (C := K x) (n := n) zero_le_one
