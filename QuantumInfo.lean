@@ -79,6 +79,7 @@ public import QuantumInfo.Measurements.BinarySensorCapacity
 public import QuantumInfo.Measurements.FeedbackCapacity
 public import QuantumInfo.Measurements.FeedbackInformation
 public import QuantumInfo.Measurements.FlaggedHolevo
+public import QuantumInfo.Measurements.GoldenFeedback
 public import QuantumInfo.Measurements.HolevoEquality
 public import QuantumInfo.Measurements.HolevoMixing
 public import QuantumInfo.Measurements.Inference
