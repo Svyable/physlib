@@ -5,6 +5,7 @@ Authors: Sven Hardy Benson
 -/
 module
 
+public import Mathlib.Analysis.Calculus.Deriv.Mul
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 public import Mathlib.Tactic.Linarith
 public import Mathlib.Tactic.Positivity
@@ -113,15 +114,19 @@ lemma memory_lower_bound (hp : Continuous p) (hq : Continuous q) (hab : a < b)
     (c b - c a) ^ 2 ≤ (b - a) * radiation p q a b := by
   let s := (c b - c a) / (b - a)
   have hs : s * (b - a) = c b - c a := div_mul_cancel₀ _ (sub_ne_zero.mpr hab.ne')
+  have hf : Continuous (fun t => p t ^ 2 + q t ^ 2) := (hp.pow 2).add (hq.pow 2)
+  have hw : Continuous (fun t => 2 * s * p t) := continuous_const.mul hp
   have hi : (∫ t in a..b, (2 * s * p t - s ^ 2)) ≤ radiation p q a b := by
     have hl : Continuous (fun t => 2 * s * p t - s ^ 2) :=
       (continuous_const.mul hp).sub continuous_const
     apply intervalIntegral.integral_mono_on hab.le (hl.intervalIntegrable _ _)
-      (((hp.pow 2).add (hq.pow 2)).intervalIntegrable _ _)
+      (hf.intervalIntegrable _ _)
     intro t _
     nlinarith [sq_nonneg (p t - s), sq_nonneg (q t)]
-  rw [intervalIntegral.integral_sub ((continuous_const.mul hp).intervalIntegrable _ _)
-    (continuous_const.intervalIntegrable _ _), intervalIntegral.integral_const_mul,
+  rw [intervalIntegral.integral_sub (hw.intervalIntegrable _ _)
+    (continuous_const.intervalIntegrable a b :
+      IntervalIntegrable (fun _ => s ^ 2) MeasureTheory.volume a b),
+    intervalIntegral.integral_const_mul,
     intervalIntegral.integral_eq_sub_of_hasDerivAt (fun t _ => hc t) (hp.intervalIntegrable _ _),
     intervalIntegral.integral_const, smul_eq_mul] at hi
   calc
