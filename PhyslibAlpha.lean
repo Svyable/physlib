@@ -569,6 +569,7 @@ public import PhyslibAlpha.Particles.StandardModel.LocalFieldAlgebra.YukawaSecto
 public import PhyslibAlpha.Particles.StandardModel.LocalFieldAlgebra.YukawaSector.MassDimLTEight
 public import PhyslibAlpha.Plasma.BoundaryReflection
 public import PhyslibAlpha.Plasma.CathodeStability
+public import PhyslibAlpha.Plasma.ReflectionAmbiguity
 public import PhyslibAlpha.Plasma.TurningPoint
 public import PhyslibAlpha.Plasma.TwoStream
 public import PhyslibAlpha.Plasma.VirtualCathode
