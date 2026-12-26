@@ -86,7 +86,7 @@ lemma rotate_paid (hr : ∀ t c, 0 ≤ c →
       (hit (rotating v t c) ((rotate T).channel (some t))) +
       paid (rotate T) (fun _ ↦ r) n none
         (miss (rotating v t c) ((rotate T).channel (some t))) = _
-    rw [he, hr t c hc, rotate_hit, ih _ _ (half_nonneg hc), pow_succ]
+    rw [he, hr t c hc, rotate_hit, ih _ _ (div_nonneg hc (by norm_num)), pow_succ]
     ring
 
 lemma rotate_value (hv : ∀ i, 0 ≤ v i) {C : ℝ}
@@ -131,7 +131,7 @@ lemma rotating_reward (q : Prob) (t : Fin 3) (c : ℝ) (hc : 0 ≤ c) :
   dsimp only
   rw [marginal_chi _ _ (miss_nonneg hw _)]
   simp only [rotate_miss]
-  exact allocation_chi q _ (half_nonneg hc)
+  exact allocation_chi q _ (div_nonneg hc (by norm_num))
 
 /-- The optimal finite-deadline receiver retains exactly one minus the
 geometric tail fraction of the asymptotic information. -/
@@ -146,8 +146,9 @@ lemma positive_cut (q : Prob) (n : ℕ) :
   have hw := rotating_nonneg v (allocation_nonneg q) 0 zero_le_one
   obtain ⟨hl, hi⟩ := rotate_cut v (allocation_sum q) n 0 1
   have hr := rotate_paid v (chi y) _ (rotating_reward (D := D) q) n 0 1 zero_le_one
-  rw [deadline_diag _ (fun _ ↦ y) (fun _ i ↦ alphabet_diag i.1) _ _ hw, partialInfo,
-    hi, hl, hr]
+  change deadline (rotate (Option D)) (fun _ ↦ y) (some 0) (rotating v 0 1) n = _
+  rw [deadline_diag (rotate (Option D)) (fun _ ↦ y) (fun _ i ↦ alphabet_diag i.1)
+    (some 0) _ hw n, partialInfo, hi, hl, hr]
   ring
 
 /-! ## D. Simultaneous equality -/
