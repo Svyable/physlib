@@ -289,6 +289,9 @@ public import PhyslibAlpha.Electromagnetism.BoxChargeConservation
 public import PhyslibAlpha.Electromagnetism.PointParticle.ScreenedPotential.Basic
 public import PhyslibAlpha.Electromagnetism.PointParticle.ScreenedPotential.Distribution
 public import PhyslibAlpha.Electromagnetism.TemperedDistributional.WireJunction
+public import PhyslibAlpha.FluidDynamics.AnisotropicWaves
+public import PhyslibAlpha.FluidDynamics.CompressionWindow
+public import PhyslibAlpha.FluidDynamics.DoubleAdiabatic
 public import PhyslibAlpha.FluidDynamics.FluidFlow.AdiabaticLaw
 public import PhyslibAlpha.FluidDynamics.FluidFlow.MaterialDerivative
 public import PhyslibAlpha.KineticTheory.Maxwellian.Basic
