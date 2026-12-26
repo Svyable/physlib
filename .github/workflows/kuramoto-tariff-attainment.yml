@@ -1,0 +1,62 @@
+name: Kuramoto tariff-attainment replay
+on:
+  push:
+    branches: ['research/kuramoto-tariff-attainment']
+  pull_request:
+    paths:
+      - 'Physlib/ClassicalMechanics/Kuramoto/TariffAttainment*.lean'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  kernel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Exact head and toolchain
+        run: |
+          set -euxo pipefail
+          test "$(git rev-parse HEAD)" = "${{ github.event.pull_request.head.sha || github.sha }}"
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Build actual Physlib tariff-attainment modules
+        run: |
+          set -euxo pipefail
+          lake exe cache get
+          lake build Physlib.ClassicalMechanics.Kuramoto.TariffAttainmentRegression
+          for f in TariffAttainment TariffAttainmentRegression; do
+            lake env lean -DwarningAsError=true "Physlib/ClassicalMechanics/Kuramoto/$f.lean"
+            if grep -nE '\b(sorry|admit|native_decide)\b|^[[:space:]]*axiom ' "Physlib/ClassicalMechanics/Kuramoto/$f.lean"; then exit 1; fi
+          done
+      - name: Audit and replay actual modules
+        run: |
+          set -euxo pipefail
+          cat > /tmp/KuramotoTariffAttainmentAudit.lean <<'LEAN'
+          import Physlib.ClassicalMechanics.Kuramoto.TariffAttainmentRegression
+          open ClassicalMechanics
+          #print axioms KuramotoNetwork.exists_nonnegative_eigenvector_norm
+          #print axioms KuramotoNetwork.exists_positive_supervector_at_norm
+          #print axioms KuramotoNetwork.optimalRowBound_mem
+          #print axioms KuramotoNetwork.optimalRowBound_attained
+          #print axioms KuramotoNetwork.optimalJointGramTariff_attained
+          #print axioms KuramotoNetwork.zero_matrix_positiveRowBound
+          #print axioms KuramotoNetwork.empty_index_optimalRowBound
+          #print axioms KuramotoNetwork.disconnectedBlock_norm
+          #print axioms KuramotoNetwork.disconnectedBlock_no_positive_eigenvector
+          #print axioms KuramotoNetwork.disconnectedBlock_uniform_supervector
+          LEAN
+          lake env lean -DwarningAsError=true /tmp/KuramotoTariffAttainmentAudit.lean | tee audit.log
+          python3 - <<'PY'
+          import re
+          s=open("audit.log").read()
+          rows=re.findall(r"'([^']+)' (?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)",s)
+          assert len(rows)==10,rows
+          for n,a in rows:
+              assert set(filter(None,map(str.strip,a.split(",")))) <= {"propext","Classical.choice","Quot.sound"},(n,a)
+          PY
+          lake env leanchecker --verbose Physlib.ClassicalMechanics.Kuramoto.TariffAttainment
+          lake env leanchecker --verbose Physlib.ClassicalMechanics.Kuramoto.TariffAttainmentRegression
