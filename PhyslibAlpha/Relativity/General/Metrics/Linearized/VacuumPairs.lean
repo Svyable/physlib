@@ -107,15 +107,17 @@ lemma loweredCurvature_blocks (h : P.IsC2At x) :
   funext a b c e
   have hrow (i : Fin 3) : loweredCurvature P x τ (sp i) c e =
       pairFill (fun j => -tidalBlock P x i j) (magneticBlock (loweredCurvature P x) i) c e := by
-    simpa only [loweredCurvature_electric h] using
-      recoverPair (loweredCurvature_last P x τ (sp i)) c e
+    have hr := recoverPair (loweredCurvature_last P x τ (sp i)) c e
+    simp only [loweredCurvature_electric h] at hr
+    exact hr
   have hcol (i : Fin 3) : loweredCurvature P x (sp (i + 1)) (sp (i + 2)) c e =
       pairFill (fun j => magneticBlock (loweredCurvature P x) j i)
         (spatialCurvature (loweredCurvature P x) i) c e := by
     have hc (j : Fin 3) : loweredCurvature P x (sp (i + 1)) (sp (i + 2)) τ (sp j) =
         magneticBlock (loweredCurvature P x) j i := loweredCurvature_exchange h _ _ _ _
-    simpa only [hc] using
-      recoverPair (loweredCurvature_last P x (sp (i + 1)) (sp (i + 2))) c e
+    have hr := recoverPair (loweredCurvature_last P x (sp (i + 1)) (sp (i + 2))) c e
+    simp only [hc] at hr
+    exact hr
   exact (recoverPair (f := fun l r => loweredCurvature P x l r c e)
     (fun l r => loweredCurvature_first h l r c e) a b).trans
       (by simp only [hrow, hcol, curvatureBlocks])
