@@ -10,6 +10,8 @@ public import Physlib.StatisticalMechanics.CanonicalEnsemble.Finite
 /-!
 # Variational Helmholtz free energy
 
+## i. Overview
+
 For a finite canonical ensemble at positive temperature, the excess
 Helmholtz free energy of any trial probability distribution over the
 canonical equilibrium is exactly the thermal energy times its relative
@@ -20,7 +22,17 @@ Gibbs variational principle, including trial distributions with zero
 entries. We use the existing finite canonical partition function and
 Gibbs inequality, not a separate ensemble.
 
-## References
+## ii. Key results
+
+* `CanonicalEnsemble.trialHelmholtzFreeEnergy_sub_eq`: exact free-energy excess.
+* `CanonicalEnsemble.trialHelmholtzFreeEnergy_eq_iff`: unique equilibrium minimizer.
+* `CanonicalEnsemble.trialHelmholtzFreeEnergy_pure_sub`: exact pure-state excess.
+
+## iii. Table of contents
+
+- A. Trial functionals and variational principle
+
+## iv. References
 
 * L. D. Landau & E. M. Lifshitz, Statistical Physics, Part 1, §31. [ref: landau_statphys1]
 * D. Tong, Lectures on Statistical Physics, §1.3. [ref: tong_statistical_physics]
@@ -32,6 +44,8 @@ namespace CanonicalEnsemble
 
 open Real Temperature MeasureTheory
 open scoped Temperature CanonicalEnsemble
+
+/-! ## A. Trial functionals and variational principle -/
 
 variable {ι : Type} [Fintype ι] [MeasurableSpace ι]
   (kB : BoltzmannConstant) (𝓒 : CanonicalEnsemble ι)
