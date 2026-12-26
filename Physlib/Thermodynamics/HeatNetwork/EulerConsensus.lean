@@ -77,6 +77,7 @@ def eulerKernel (h : ℝ) : Matrix ι ι ℝ := fun i j =>
 /-- The sufficient time-step positivity condition. -/
 def EulerCFL (h : ℝ) : Prop := 0 ≤ h ∧ ∀ i, h * N.exitRate i ≤ 1
 
+omit [Fintype ι] in
 lemma eulerRate_nonneg (i j : ι) : 0 ≤ N.eulerRate i j := by
   unfold eulerRate
   split
@@ -131,7 +132,7 @@ lemma eulerKernel_eq_one_of_isolated (h : ℝ)
   · subst j
     simp [N.eulerKernel_diag, hd]
   · rw [N.eulerKernel_offdiag h he, hz i j he]
-    simp [Matrix.one_apply, Ne.symm he]
+    simp [Ne.symm he]
 
 /-! ## B. Heat conservation and sharp disagreement -/
 
