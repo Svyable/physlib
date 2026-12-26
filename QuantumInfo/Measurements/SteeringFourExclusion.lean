@@ -237,7 +237,7 @@ lemma four_excluded (h : HitsLists v F) (hv : 930/1000 ≤ v) : 5 ≤ F.card := 
   have h356 := force356 h hv
   have h357 := force357 h hv
   simp only [Bool.and_eq_true, Bool.or_eq_true, decide_eq_true_eq, he]
-  try simp only [or_assoc]
+  simp only [or_assoc]
   repeat' apply And.intro
   all_goals assumption
 
