@@ -79,6 +79,7 @@ public import QuantumInfo.Measurements.ConditionalState
 public import QuantumInfo.Measurements.HeraldedChannel
 public import QuantumInfo.Measurements.HiddenStateWitness
 public import QuantumInfo.Measurements.NoSignalling
+public import QuantumInfo.Measurements.NoisySteering
 public import QuantumInfo.Measurements.POVM
 public import QuantumInfo.Measurements.PurificationSteering
 public import QuantumInfo.Measurements.RemoteCalibration
