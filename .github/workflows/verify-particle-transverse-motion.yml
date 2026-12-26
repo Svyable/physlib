@@ -46,16 +46,19 @@ jobs:
           import PhyslibAlpha.ClassicalMechanics.ChargedParticle.TransverseMotion
           import Mathlib.Tactic.NormNum
           #print axioms ClassicalMechanics.ChargedParticle.IsSolution.transverseMotion
-          #print axioms ClassicalMechanics.ChargedParticle.speed_sq
-          #print axioms ClassicalMechanics.ChargedParticle.flux_integral
+          #print axioms ClassicalMechanics.ChargedParticle.TransverseMotion.speed_sq
+          #print axioms ClassicalMechanics.ChargedParticle.TransverseMotion.flux_integral
           open ClassicalMechanics.ChargedParticle
-          example : TransverseMotion (fun _ => 0) (fun t => t) (fun _ => 1) (fun _ => 0) := by
+          example (u w : ℝ) : TransverseMotion (fun _ => 0) (fun t => u * t)
+              (fun _ => u) (fun _ => w) := by
             constructor
-            · exact fun t => hasDerivAt_id' t
+            · exact fun t => hasDerivAt_const_mul (x := t) u
             · intro t
-              simpa using hasDerivAt_const t (1 : ℝ)
+              rw [zero_mul]
+              exact hasDerivAt_const t u
             · intro t
-              simpa using hasDerivAt_const t (0 : ℝ)
+              rw [neg_zero, zero_mul]
+              exact hasDerivAt_const t w
           EOF
           lake env lean -DwarningAsError=true /tmp/StreamingTest.lean | tee /tmp/audit.log
           python3 - <<'PY'
