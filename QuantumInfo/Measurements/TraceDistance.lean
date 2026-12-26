@@ -11,6 +11,8 @@ public import QuantumInfo.States.Mixed.TraceDistance
 /-!
 # Trace distance under measurements
 
+## i. Overview
+
 The difference of two normalized states splits into positive and negative
 Hermitian parts of equal trace. The common trace is their trace distance.
 For a POVM, applying each effect to the two parts bounds individual outcome
@@ -19,6 +21,21 @@ variation bound.
 
 This proves the standard finite-dimensional measurement contraction
 inequality and uses the existing `POVM.measure` distribution.
+
+## ii. Key results
+
+- `TrDistance.split`: both nonnegative parts have trace equal to the trace distance.
+- `POVM.measure_abs_sub_le`: the error of each outcome probability.
+- `POVM.measure_totalVariation_le`: contraction of classical total variation.
+
+## iii. Table of contents
+
+- A. Equal-trace spectral parts
+- B. POVM probability bounds
+
+## iv. References
+
+- Nielsen and Chuang, *Quantum Computation and Quantum Information*, Section 9.2.1.
 -/
 
 @[expose] public section
@@ -29,6 +46,8 @@ open BigOperators
 open scoped Matrix MatrixOrder ComplexOrder RealInnerProductSpace
 
 variable {d : Type*} [Fintype d] [DecidableEq d]
+
+/-! ## A. Equal-trace spectral parts -/
 
 namespace TrDistance
 
@@ -77,6 +96,8 @@ lemma split (ρ σ : MState d) :
   exact ⟨P, N, hP, hN, hA, by linarith, by linarith⟩
 
 end TrDistance
+
+/-! ## B. POVM probability bounds -/
 
 namespace POVM
 
