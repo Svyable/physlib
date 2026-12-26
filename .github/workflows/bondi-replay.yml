@@ -1,0 +1,66 @@
+name: Replay full sphere Bondi memory
+on:
+  pull_request:
+    branches: ['review/plane-wave-base']
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      LAKE_CACHE_DIR: .lake/cache
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+          ref: 44c640bd7c92f783ad2d992d6f98f137854d8525
+      - name: Confirm source and install Lean
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "44c640bd7c92f783ad2d992d6f98f137854d8525"
+          if grep -nE '\b(sorry|admit|native_decide|axiom)\b' PhyslibAlpha/Relativity/General/Bondi/SpinTwo.lean; then exit 1; fi
+          cat lean-toolchain
+          curl --retry 5 --retry-all-errors -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Build and replay the module
+        run: |
+          set -euo pipefail
+          lake exe cache get
+          scope="physlib-master/$(tr '/:' '--' < lean-toolchain | tr -d '[:space:]')"
+          LAKE_CONFIG="$PWD/lake-cache.toml" lake cache get --scope="$scope/physlib" || echo "No core cache"
+          if test -d .lake/cache/revisions/Physlib; then mv .lake/cache/revisions/Physlib /tmp/core-revisions; fi
+          LAKE_CONFIG="$PWD/lake-cache.toml" lake cache get --scope="$scope/alpha" || echo "No alpha cache"
+          lake build PhyslibAlpha.Relativity.General.Bondi.SpinTwo
+          lake env lean -DwarningAsError=true PhyslibAlpha/Relativity/General/Bondi/SpinTwo.lean
+          lake env leanchecker --verbose PhyslibAlpha.Relativity.General.Bondi.SpinTwo
+      - name: Audit public declarations
+        run: |
+          set -euo pipefail
+          cat > /tmp/TidalAudit.lean <<'LEAN'
+          import PhyslibAlpha.Relativity.General.Bondi.SpinTwo
+          #print axioms GeneralRelativity.Bondi.Sky.horizontal
+          #print axioms GeneralRelativity.Bondi.Sky.spin_law
+          #print axioms GeneralRelativity.Bondi.Sky.electric_divergence
+          #print axioms GeneralRelativity.Bondi.Sky.magnetic_divergence
+          LEAN
+          lake env lean -DwarningAsError=true /tmp/TidalAudit.lean | tee audit.log
+          python3 - <<'PY'
+          import re
+          rows=re.findall(r"'([^']+)' (?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)",open("audit.log").read())
+          assert len(rows)==4,rows
+          for n,a in rows:
+              assert set(filter(None,map(str.strip,a.split(",")))) <= {"propext","Classical.choice","Quot.sound"},(n,a)
+          PY
+      - name: Check the integrated PhyslibAlpha tree
+        run: |
+          set -euo pipefail
+          bash scripts/lint/required/lint-style.sh
+          bash scripts/lint/required/alpha/alphaPythonLinters.sh
+          lake exe module_doc_lint
+          lake build -KCI --iofail PhyslibAlpha
+          lake exe runPhyslibAlphaLinters
+          lake exe theorem_lint PhyslibAlpha
+          lake exe pseudo_lint PhyslibAlpha
+          lake exe alphaFileImports
