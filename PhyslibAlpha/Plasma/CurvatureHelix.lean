@@ -7,6 +7,7 @@ module
 
 public import PhyslibAlpha.Plasma.CurvatureDrift
 public import PhyslibAlpha.Plasma.RadialProfile
+import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.FinCases
@@ -96,7 +97,7 @@ lemma motion {k : ℝ} (hk : k ≠ 0) :
         (![-cos t, -sin t, 0] : Vec) := by
       rw [field]
       funext i
-      fin_cases i <;> simp [tangent, path, cross_apply] <;> field_simp <;> ring
+      fin_cases i <;> simp [tangent, path, cross_apply, hk] <;> field_simp <;> ring
     rw [he]
     apply hasDerivAt_pi.mpr
     intro i
