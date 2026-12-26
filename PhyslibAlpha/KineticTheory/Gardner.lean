@@ -36,11 +36,14 @@ no assertion that a given rearrangement is dynamically accessible or yields usef
 - `availableEnergy_eq_zero_iff` characterizes the ground states, including ties.
 - `release_add_loss_le_availableEnergy` bounds the release after any finite sequence of
   exchanges and a final reversible placement, charging every exchange.
+- `release_mul_le_availableEnergy_mul` gives a uniform bound using only the
+  energy spacing and diameter. A two-cell inversion attains the factor one half.
 
 ## iii. Table of contents
 
 - A. Reversible placements
 - B. Diffusive exchanges
+- C. A uniform bound for pure diffusion
 
 ## iv. References
 
@@ -192,5 +195,70 @@ lemma release_add_loss_le_availableEnergy (steps : List (ι × ι)) (σ : Perm �
       availableEnergy E f := by
   unfold availableEnergy
   linarith [(groundEnergy_add_le_diffuse E f steps d hd).trans (groundEnergy_le E _ σ)]
+
+/-!
+
+## C. A uniform bound for pure diffusion
+
+-/
+
+/-- The energy released by a diffusive path is bounded by the population moved
+times an upper bound on the energy differences. Energy increases are allowed. -/
+lemma release_le_transferred_mul (steps : List (ι × ι)) (D : ℝ)
+    (hD : ∀ a b, |E a - E b| ≤ D) :
+    energy E f - energy E (diffuse f steps) ≤ transferred f steps * D := by
+  induction steps generalizing f with
+  | nil => simp [diffuse, transferred]
+  | cons p steps ih =>
+    obtain ⟨i, j⟩ := p
+    rw [transferred]
+    change energy E f - energy E (diffuse (mix f i j) steps) ≤ _
+    have h : energy E f - energy (E ∘ swap i j) f ≤ |f i - f j| * D := by
+      rw [energy_sub_swap]
+      refine (le_abs_self _).trans ?_
+      rw [abs_mul]
+      exact mul_le_mul_of_nonneg_left (hD i j) (abs_nonneg _)
+    linarith [ih (mix f i j), energy_mix E f i j]
+
+/-- On a fixed grid with positive minimum spacing d and diameter D, pure diffusion
+releases at most D / (D + d) of the Gardner available energy. The product form also
+covers degenerate levels. No reversible placement is allowed after diffusion here. -/
+lemma release_mul_le_availableEnergy_mul (steps : List (ι × ι)) {d D : ℝ}
+    (hd₀ : 0 ≤ d) (hd : ∀ a b, a ≠ b → d ≤ |E a - E b|)
+    (hD : ∀ a b, |E a - E b| ≤ D) :
+    (energy E f - energy E (diffuse f steps)) * (D + d) ≤ availableEnergy E f * D := by
+  by_cases h : Nonempty ι
+  · obtain ⟨i⟩ := h
+    have hD₀ := (abs_nonneg _).trans (hD i i)
+    have h₁ : energy E f - energy E (diffuse f steps) + transferred f steps * d ≤
+        availableEnergy E f := release_add_loss_le_availableEnergy E f steps 1 d hd
+    linarith [mul_le_mul_of_nonneg_right h₁ hD₀,
+      mul_le_mul_of_nonneg_right (release_le_transferred_mul E f steps D hD) hd₀]
+  · have : IsEmpty ι := not_nonempty_iff.mp h
+    rw [(availableEnergy_eq_zero_iff E f).mpr (fun i => isEmptyElim i)]
+    simp [energy]
+
+/-- If a single swap realizes the ground energy, averaging that pair releases exactly
+half the available energy. This attains the uniform bound for an inverted two-cell grid. -/
+lemma release_mix_eq_half_of_ground_swap (i j : ι)
+    (h : energy (E ∘ swap i j) f = groundEnergy E f) :
+    energy E f - energy E (mix f i j) = availableEnergy E f / 2 := by
+  rw [energy_mix, h, availableEnergy]
+  ring
+
+/-- On two cells with the larger population at the higher energy, one exchange
+attains the factor one half, including equality of populations or energy levels. -/
+lemma release_mix_eq_half_of_two_cells (E f : Bool → ℝ)
+    (hE : E false ≤ E true) (hf : f false ≤ f true) :
+    energy E f - energy E (mix f false true) = availableEnergy E f / 2 := by
+  apply release_mix_eq_half_of_ground_swap
+  obtain ⟨σ, hσ⟩ := exists_groundEnergy E f
+  refine le_antisymm ?_ (groundEnergy_le E f _)
+  rw [hσ]
+  have hne : σ false ≠ σ true := σ.injective.ne (by decide)
+  have h := mul_nonneg (sub_nonneg.mpr hf) (sub_nonneg.mpr hE)
+  cases h₀ : σ false <;> cases h₁ : σ true <;>
+    simp [energy, h₀, h₁] at hne ⊢
+  linarith
 
 end KineticTheory.Gardner
