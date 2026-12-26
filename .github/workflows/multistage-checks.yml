@@ -35,7 +35,7 @@ jobs:
           python3 scripts/lint/required/alpha/noAlphaImports.py
           scripts/lint/required/alpha/alphaPythonLinters.sh
           git diff --exit-code
-          for mod in Multistage; do
+          for mod in Multistage RecoveryLoss; do
             src="$dir/$mod.lean"
             if grep -nE '\b(sorry|admit|axiom|native_decide)\b' "$src"; then exit 1; fi
             lake build "$ns.$mod"
@@ -48,7 +48,7 @@ jobs:
           python3 - <<'PY'
           import re
           rows = re.findall(r"'([^']+)' depends on axioms:\s*\[([^\]]*)\]", open("/tmp/axioms.log").read())
-          assert len({name for name, _ in rows}) == 14, rows
+          assert len({name for name, _ in rows}) == 25, rows
           for name, axioms in rows:
               assert set(map(str.strip, axioms.split(','))) <= {'propext', 'Classical.choice', 'Quot.sound'}, name
           print('Audited',len(rows),'declarations.')
@@ -68,5 +68,28 @@ jobs:
             norm_num [strictPower, U, I, bias, Finset.filter_insert, Finset.filter_singleton, max_def]
           example : layoutPower U I {2, 5} = 11 := by
             norm_num [layoutPower, U, I, bias, Finset.filter_insert, Finset.filter_singleton, max_def]
+          LEAN
+          lake env lean -DwarningAsError=true /tmp/Check.lean
+          cat >/tmp/Check.lean <<'LEAN'
+          import PhyslibAlpha.ClassicalMechanics.ChargedParticle.RecoveryLoss
+          import Mathlib.Tactic.NormNum
+          open ClassicalMechanics.DirectConverter
+          noncomputable def U (i : Bool) : ℝ := if i then 5 else 2
+          noncomputable def I (i : Bool) : ℝ := if i then 1 else 3
+          lemma hU : ∀ i, 0 ≤ U i := by intro i; cases i <;> norm_num [U]
+          lemma hI : ∀ i, 0 ≤ I i := by intro i; cases i <;> norm_num [I]
+          lemma levels_two : (activeLevels U I).card = 2 := by
+            have h : (Finset.univ : Finset Bool) = {true, false} := by decide
+            norm_num [activeLevels, h, U, I, Finset.filter_insert, Finset.filter_singleton]
+          example : capacity U I 2 = 11 := by
+            have he := (zero_loss_iff U I 2 hU hI).mpr levels_two.le
+            norm_num [U, I] at he ⊢
+            exact (sub_eq_zero.mp he).symm
+          example : capacity U I 1 < capacity U I 2 :=
+            capacity_lt_succ U I 1 hU hI (by rw [levels_two]; decide)
+          example : (activeLevels (fun _ : Bool => 2) I).card = 1 := by
+            have h : (Finset.univ : Finset Bool) = {true, false} := by decide
+            norm_num [activeLevels, h, I, Finset.filter_insert, Finset.filter_singleton]
+          example : (activeLevels U (fun _ => 0)).card = 0 := by simp [activeLevels]
           LEAN
           lake env lean -DwarningAsError=true /tmp/Check.lean
