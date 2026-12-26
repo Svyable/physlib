@@ -6,6 +6,8 @@ Authors: Sven Hardy Benson
 module
 
 public import PhyslibAlpha.Plasma.FiniteTimeEscape
+import Mathlib.Analysis.Calculus.Deriv.Mul
+import Mathlib.Analysis.Complex.RealDeriv
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
@@ -160,7 +162,7 @@ lemma Motion.radius_le (h : Motion Ω x v) {A B : ℝ → ℝ} {t : ℝ} (ht : 0
         (add_le_add le_rfl (h.drift_le hi hd ht ha hb))) le_rfl
     _ = _ := by
       rw [norm_mul, rate, norm_mul, Complex.norm_real, Real.norm_eq_abs, Complex.norm_I,
-        mul_one, h.speed_eq]
+        mul_one, h.speed_eq t]
       ring
 
 end Plasma.Cyclotron
