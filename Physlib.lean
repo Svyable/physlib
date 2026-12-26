@@ -46,6 +46,8 @@ public import Physlib.ClassicalMechanics.Kuramoto.SignedDetour
 public import Physlib.ClassicalMechanics.Kuramoto.SignedDetourRegression
 public import Physlib.ClassicalMechanics.Kuramoto.SignedOverlap
 public import Physlib.ClassicalMechanics.Kuramoto.SignedOverlapRegression
+public import Physlib.ClassicalMechanics.Kuramoto.TariffAttainment
+public import Physlib.ClassicalMechanics.Kuramoto.TariffAttainmentRegression
 public import Physlib.ClassicalMechanics.Kuramoto.WeightedOverlap
 public import Physlib.ClassicalMechanics.Kuramoto.WeightedOverlapCritical
 public import Physlib.ClassicalMechanics.Kuramoto.WeightedOverlapRegression
