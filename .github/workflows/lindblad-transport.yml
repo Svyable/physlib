@@ -26,16 +26,19 @@ jobs:
           lake env lean -DwarningAsError=true PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/LindbladTransport.lean
           cat > /tmp/Audit.lean <<'LEAN'
           import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.LindbladTransport
+          #print axioms PhyslibAlpha.ProbabilisticTheory.LindbladTransport.rankOne_sectors
+          #print axioms PhyslibAlpha.ProbabilisticTheory.LindbladTransport.rankOne_reversible
           #print axioms PhyslibAlpha.ProbabilisticTheory.LindbladTransport.generator_sector
           #print axioms PhyslibAlpha.ProbabilisticTheory.LindbladTransport.population_master
           #print axioms PhyslibAlpha.ProbabilisticTheory.LindbladTransport.population_reversible
           #print axioms PhyslibAlpha.ProbabilisticTheory.LindbladTransport.population_entropy
+          #print axioms PhyslibAlpha.ProbabilisticTheory.LindbladTransport.population_entropy_strict
           LEAN
           lake env lean /tmp/Audit.lean | tee audit.log
           python3 - <<'PY'
           import re
           rows = re.findall(r"depends on axioms:\s*\[([^\]]*)\]", open("audit.log").read())
-          assert len(rows) == 4, rows
+          assert len(rows) == 7, rows
           for row in rows:
               assert set(map(str.strip, row.split(","))) <= {"propext", "Classical.choice", "Quot.sound"}
           PY
