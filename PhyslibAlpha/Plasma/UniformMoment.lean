@@ -70,7 +70,7 @@ lemma Motion.speed_cap (h : Motion b k x v) (hV : 0 ≤ V) (hv : v 0 ⬝ᵥ v 0 
   rw [Real.norm_eq_abs]
   apply le_of_sq_le_sq _ hV
   rw [sq_abs]
-  fin_cases i <;> simp only [Fin.reduceFinMk] <;>
+  fin_cases i <;>
     nlinarith [sq_nonneg (v s 0), sq_nonneg (v s 1), sq_nonneg (v s 2)]
 
 /-- Field data sufficient to bound the explicit correction uniformly on compact sets. -/
