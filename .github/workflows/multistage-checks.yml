@@ -1,7 +1,7 @@
 name: Multistage direct conversion
 on:
   pull_request:
-    branches: ['research/mirror-collector', 'research/multistage-voltage', 'research/multistage-loss', 'research/multistage-output', 'research/multistage-plant', 'research/space-charge-feedback', 'research/plasma-ignition', 'research/plasma-stability', 'research/sustained-conversion', 'research/plasma-response', 'research/coupled-stability', 'research/plasma-burn-window', 'research/net-export-ceiling', 'research/generalized-lawson', 'research/lawson-current', 'research/stable-lawson', 'research/collector-count', 'research/global-lawson']
+    branches: ['research/mirror-collector', 'research/multistage-voltage', 'research/multistage-loss', 'research/multistage-output', 'research/multistage-plant', 'research/space-charge-feedback', 'research/plasma-ignition', 'research/plasma-stability', 'research/sustained-conversion', 'research/plasma-response', 'research/coupled-stability', 'research/plasma-burn-window', 'research/net-export-ceiling', 'research/generalized-lawson', 'research/lawson-current', 'research/stable-lawson', 'research/collector-count', 'research/global-lawson', 'research/lawson-example']
 permissions:
   contents: read
 jobs:
@@ -35,7 +35,7 @@ jobs:
           python3 scripts/lint/required/alpha/noAlphaImports.py
           scripts/lint/required/alpha/alphaPythonLinters.sh
           git diff --exit-code
-          for mod in Multistage RecoveryLoss CollectorOutput PlantBalance SpaceCharge IgnitionThreshold OperatingStability SustainedConversion PlasmaResponse CoupledStability BurnWindow ExportCeiling Lawson LawsonDesign StableLawson CollectorCount GlobalLawson LawsonBenchmark; do
+          for mod in Multistage RecoveryLoss CollectorOutput PlantBalance SpaceCharge IgnitionThreshold OperatingStability SustainedConversion PlasmaResponse CoupledStability BurnWindow ExportCeiling Lawson LawsonDesign StableLawson CollectorCount GlobalLawson LawsonBenchmark StableBenchmark; do
             src="$dir/$mod.lean"
             if grep -nE '\b(sorry|admit|axiom|native_decide)\b' "$src"; then exit 1; fi
             lake build "$ns.$mod"
@@ -48,7 +48,7 @@ jobs:
           python3 - <<'PY'
           import re
           rows = re.findall(r"'([^']+)' depends on axioms:\s*\[([^\]]*)\]", open("/tmp/axioms.log").read())
-          assert len({name for name, _ in rows}) == 139, rows
+          assert len({name for name, _ in rows}) == 149, rows
           for name, axioms in rows:
               assert set(map(str.strip, axioms.split(','))) <= {'propext', 'Classical.choice', 'Quot.sound'}, name
           print('Audited',len(rows),'declarations.')
@@ -587,5 +587,31 @@ jobs:
               {benchmarkBurn with confinement := 1 / 12} (1 / 8) {3} E P := by
             rw [benchmark_voltage_iff (by norm_num) (by norm_num) (by norm_num)]
             norm_num
+          LEAN
+          lake env lean -DwarningAsError=true /tmp/Check.lean
+          cat >/tmp/Check.lean <<'LEAN'
+          import PhyslibAlpha.ClassicalMechanics.ChargedParticle.StableBenchmark
+          import Mathlib.Tactic.NormNum
+          open ClassicalMechanics.DirectConverter
+          example : (2 / 25 : ℝ) ∉ stableBenchmarkProducts (1 / 16) := by
+            rw [benchmark_stable_ray (by norm_num) le_rfl]
+            norm_num
+          example : (1 / 12 : ℝ) ∈ stableBenchmarkProducts (1 / 16) := by
+            rw [benchmark_stable_ray (by norm_num) le_rfl]
+            norm_num
+          example : (82 : ℝ) ∈ stableBenchmarkProducts (1 / 32) := by
+            rw [benchmark_stable_ray (by norm_num) (by norm_num)]
+            norm_num
+          example : (1 / 12 : ℝ) ∈ benchmarkProducts (1 / 8) := by
+            rw [benchmark_products_ray (by norm_num)]
+            norm_num
+          example : ∃ T ∈ Set.Ioo (1 : ℝ) 9, ∃ P : ℝ, 0 < P ∧
+              CoupledStable (plasmaCycle (benchmarkAt (1 / 12)) benchmarkVoltage benchmarkCurrent
+                benchmarkPlant 1 {15 / 4} 2 (1 / 8) (1 / 16)) (T, P) := by
+            obtain ⟨T, ht, P, hp, h, _⟩ := benchmark_stable_design
+              (z := 1 / 12) (dt := 1 / 16) (d := 1 / 4)
+              (by norm_num) (by norm_num) le_rfl (by norm_num) (by norm_num) (by norm_num)
+            norm_num at h
+            exact ⟨T, ht, P, hp, h⟩
           LEAN
           lake env lean -DwarningAsError=true /tmp/Check.lean

@@ -183,6 +183,7 @@ public import PhyslibAlpha.ClassicalMechanics.ChargedParticle.PlantBalance
 public import PhyslibAlpha.ClassicalMechanics.ChargedParticle.PlasmaResponse
 public import PhyslibAlpha.ClassicalMechanics.ChargedParticle.RecoveryLoss
 public import PhyslibAlpha.ClassicalMechanics.ChargedParticle.SpaceCharge
+public import PhyslibAlpha.ClassicalMechanics.ChargedParticle.StableBenchmark
 public import PhyslibAlpha.ClassicalMechanics.ChargedParticle.StableLawson
 public import PhyslibAlpha.ClassicalMechanics.ChargedParticle.SustainedConversion
 public import PhyslibAlpha.ClassicalMechanics.CoupledSpringPotential
