@@ -76,7 +76,11 @@ lemma resistance_covers (h : 0 < cutMin (Cut.flux q r)) :
   have hp : 0 < Cut.flux q r s := lt_of_lt_of_le h
     (min'_le _ _ (mem_image_of_mem _ hs))
   have hl : (Cut.flux q r s)⁻¹ ≤ resistance q r (Cut.side s false).card :=
-    le_max' _ _ (mem_insert_of_mem (mem_image_of_mem _ (mem_filter.mpr ⟨hs,rfl⟩)))
+    by
+      unfold resistance
+      apply le_max'
+      apply mem_insert_of_mem
+      exact mem_image.mpr ⟨s,mem_filter.mpr ⟨hs,rfl⟩,rfl⟩
   rw [← Cut.cast_flux]
   exact_mod_cast (show 1 ≤ resistance q r (Cut.side s false).card * Cut.flux q r s by
     simpa only [inv_mul_cancel₀ hp.ne'] using mul_le_mul_of_nonneg_right hl hp.le)
