@@ -101,7 +101,7 @@ lemma response_add (v : Entries) (p q : Field) :
 /-- The response commutes with subtraction. -/
 lemma response_sub (v : Entries) (p q : Field) :
     response v (p - q) = response v p - response v q := by
-  simp only [response, lap_sub, map_sub]
+  simp only [response, lap_sub, map_add, map_sub]
   ring
 
 /-- Scaling a potential scales the source. -/
@@ -124,8 +124,8 @@ lemma response_mono {v : Entries} (h : IsFrame v) (a b : ℕ) :
       (((a : ℝ) + b) * (a + b + 1 : ℝ) - 2) * radialLap (skyX v) (skyY v) a b := by
   unfold response
   have hh := congrArg (fun p => eval v (lap p)) (lap_mono a b)
-  simp only [lap_add, lap_sub, lap_coeff, lap_gram, map_add, map_sub, map_mul, eval_C,
-    h 0 0, h 0 1, h 1 1, single h] at hh
+  simp only [lap_add, lap_sub, lap_coeff, lap_gram] at hh
+  simp only [map_add, map_sub, map_mul, eval_C, h 0 0, h 0 1, h 1 1, single h] at hh
   rw [map_add, map_add, hh, single h]
   norm_num
   ring
