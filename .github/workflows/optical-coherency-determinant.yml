@@ -1,0 +1,56 @@
+name: Optical coherency determinant focused replay
+on:
+  pull_request:
+    paths:
+      - 'Physlib/Optics/Polarization/CoherencyDeterminant.lean'
+      - '.github/workflows/optical-coherency-determinant.yml'
+permissions:
+  contents: read
+jobs:
+  optical-coherency:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+      - name: Install pinned Lean and dependencies
+        run: |
+          curl --proto '=https' --tlsv1.2 -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Cache and exact source build
+        run: |
+          lake exe cache get
+          lake build Physlib.Optics.Polarization.CoherencyDeterminant
+          lake env lean -DwarningAsError=true Physlib/Optics/Polarization/CoherencyDeterminant.lean
+          ! grep -En '\b(sorry|admit|native_decide)\b' Physlib/Optics/Polarization/CoherencyDeterminant.lean
+      - name: Standard axiom audit
+        run: |
+          cat > AuditOptics.lean <<'LEAN'
+          module
+          import Physlib.Optics.Polarization.CoherencyDeterminant
+          #print axioms Optics.CoherencyMatrix.det_eq_ofReal
+          #print axioms Optics.CoherencyMatrix.stokes_defect_eq_four_det_re
+          #print axioms Optics.CoherencyMatrix.stokes_spatial_sq_le_intensity_sq
+          #print axioms Optics.CoherencyMatrix.trace_re_eq_zero_iff
+          #print axioms Optics.JonesVector.det_toCoherencyMatrix
+          #print axioms Optics.CoherencyMatrix.exists_jones_iff_det_zero
+          #print axioms Optics.CoherencyMatrix.exists_sum_jones
+          #print axioms Optics.CoherencyMatrix.rank_eq_one_iff
+          #print axioms Optics.JonesMatrix.det_actCoherencyMatrix
+          #print axioms Optics.JonesMatrix.exists_jones_actCoherencyMatrix_of_det_zero
+          #print axioms Optics.CoherencyMatrix.not_exists_jones_of_mat_one
+          LEAN
+          lake env lean -DwarningAsError=true AuditOptics.lean | tee audit-optics.log
+          python3 - <<'PY'
+          import re
+          text = open("audit-optics.log").read()
+          audits = re.findall(r"'([^']+)' depends on axioms: \[([^\]]*)\]", text)
+          allowed = {"propext", "Classical.choice", "Quot.sound"}
+          expected = {"Optics.CoherencyMatrix.det_eq_ofReal", "Optics.CoherencyMatrix.stokes_defect_eq_four_det_re", "Optics.CoherencyMatrix.stokes_spatial_sq_le_intensity_sq", "Optics.CoherencyMatrix.trace_re_eq_zero_iff", "Optics.JonesVector.det_toCoherencyMatrix", "Optics.CoherencyMatrix.exists_jones_iff_det_zero", "Optics.CoherencyMatrix.exists_sum_jones", "Optics.CoherencyMatrix.rank_eq_one_iff", "Optics.JonesMatrix.det_actCoherencyMatrix", "Optics.JonesMatrix.exists_jones_actCoherencyMatrix_of_det_zero", "Optics.CoherencyMatrix.not_exists_jones_of_mat_one"}
+          assert {n for n,a in audits} == expected, audits
+          for n, a in audits:
+              assert set(a.replace("\n", "").replace(" ", "").split(",")) <= allowed, (n,a)
+          print(f"{len(audits)} standard-only audits verified")
+          PY
+      - name: Independent kernel replay
+        run: lake env leanchecker --verbose Physlib.Optics.Polarization.CoherencyDeterminant
