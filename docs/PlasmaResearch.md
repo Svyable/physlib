@@ -34,6 +34,26 @@ existence of nested magnetic surfaces or confinement of particles. Modern measur
 of [Wendelstein 7-X magnetic surfaces](https://www.ipp.mpg.de/4141626/w7x_nature)
 illustrate why a theory of deviations from the ideal section map is useful.
 
+### How much map error permits a return?
+
+[Error theorem](https://github.com/Svyable/physlib/blob/research/stellarator-return-error/PhyslibAlpha/Plasma/Stellarator.lean)
+· [follow-up to the ideal model](https://github.com/Svyable/physlib/pull/34)
+
+Allow any circle map whose output at every angle differs from the ideal output by
+at most $\varepsilon$ turns in shortest circle distance. For positive $n$, the
+least such tolerance allowing a return after $n$ circuits is
+
+$\varepsilon_{\min}=\frac{\operatorname{dist}(4n\alpha,\mathbb Z)}{n}.$
+
+Each circuit adds at most one more error because a rotation preserves distances.
+Conversely, distribute a shortest signed correction over all $n$ steps. The corrected
+rotation now closes. At $\alpha=1/12$ and $n=2$, the ideal mismatch is $1/3$ turn,
+so $1/6$ turn per step suffices and any smaller uniform bound rules out that return.
+
+This is an existence test over possible maps. It does not guarantee a return for
+a given perturbed map, or require $n$ to be the first return. A measurement error
+in one observation is different from an error bound on the entire map.
+
 ### A wave propagating along a uniform magnetic field
 
 [Shear wave source](https://github.com/Svyable/physlib/blob/research/shear-alfven-transport/PhyslibAlpha/FluidDynamics/ShearAlfven.lean)
@@ -61,7 +81,7 @@ already covers species and characteristic plasma scales.
 
 | Priority | Physical question | First proof and limits |
 | --- | --- | --- |
-| 1 | Can a measured angular error explain an apparent return? | If the actual circle map deviates from a rigid rotation by at most $\varepsilon$ per turn in circle distance, show the error after $n$ turns is at most $n\varepsilon$. Rule out an exact return when the ideal gap exceeds that bound. This does not test radial drift. |
+| 1 | Which apparent returns survive variable error budgets? | Extend [#34](https://github.com/Svyable/physlib/pull/34) to a sequence of maps with step-dependent tolerances. Then separate the initial and final measurement errors from the physical map errors. |
 | 2 | Does the wave energy in a segment change only through its ends? | Integrate the two translated squared amplitudes in [#21](https://github.com/Svyable/physlib/pull/21). Prove the flux difference at the endpoints is the derivative of the segment energy. Test a standing wave and a single moving pulse. |
 | 3 | Does collisionless transport conserve particle number? | Begin with compactly supported smooth phase densities. Integrate the Vlasov equation in velocity, prove cancellation of the Lorentz force term, and target the existing fluid continuity equation. Explicitly keep the boundary flux on bounded spatial domains. |
 | 4 | When does local flux transport yield conservation over a moving surface? | Supply the differentiated flow map and differentiation under the integral for [#14](https://github.com/Svyable/physlib/pull/14). Distinguish a zero integral from pointwise vanishing of the nonideal source. |
