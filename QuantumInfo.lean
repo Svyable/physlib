@@ -87,6 +87,7 @@ public import QuantumInfo.Measurements.GoldenFeedback
 public import QuantumInfo.Measurements.HolevoEquality
 public import QuantumInfo.Measurements.HolevoMixing
 public import QuantumInfo.Measurements.Inference
+public import QuantumInfo.Measurements.LossRigidity
 public import QuantumInfo.Measurements.MeasuredHolevo
 public import QuantumInfo.Measurements.POVM
 public import QuantumInfo.Measurements.PositiveHolevo
