@@ -101,8 +101,10 @@ lemma spin_periodic {ω : ℝ} (hω : ω ≠ 0) : Function.Periodic (spin ω) (p
   rw [mul_add]
   rcases lt_or_gt_of_ne hω with hn | hp
   · rw [abs_of_neg hn, div_neg, mul_neg, mul_div_cancel₀ _ hω]
+    simp only [Complex.ofReal_add, Complex.ofReal_neg, Complex.ofReal_mul, Complex.ofReal_ofNat]
     exact Complex.exp_mul_I_periodic.neg (ω * t)
   · rw [abs_of_pos hp, mul_div_cancel₀ _ hω]
+    simp only [Complex.ofReal_add, Complex.ofReal_mul, Complex.ofReal_ofNat]
     exact Complex.exp_mul_I_periodic (ω * t)
 
 /-- In the absence of absorption, every particle returns to its initial phase point. -/
