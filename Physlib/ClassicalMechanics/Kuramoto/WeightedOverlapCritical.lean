@@ -121,9 +121,9 @@ lemma criticalNetwork_stiffness (i j : Fin 6) (h : i < j) :
 /-- The actual positive-backbone graph. -/
 def criticalTree : SimpleGraph (Fin 6) where
   Adj i j := edgeRep i j ∈ insert (0,1) criticalLongEdges
-  symm := by intro i j; fin_cases i <;> fin_cases j <;>
-    norm_num [edgeRep,criticalLongEdges]
-  loopless := by intro i; fin_cases i <;> norm_num [edgeRep,criticalLongEdges]
+  symm := ⟨by intro i j; fin_cases i <;> fin_cases j <;>
+    norm_num [edgeRep,criticalLongEdges]⟩
+  loopless := ⟨by intro i; fin_cases i <;> norm_num [edgeRep,criticalLongEdges]⟩
 
 private instance : DecidableRel criticalTree.Adj := fun i j ↦
   inferInstanceAs (Decidable (edgeRep i j ∈ insert (0,1) criticalLongEdges))

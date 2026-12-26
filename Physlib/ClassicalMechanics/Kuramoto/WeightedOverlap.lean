@@ -82,7 +82,7 @@ lemma eigenvalue_le_of_weightedRows (A : Matrix n n ℝ) (v : n → ℝ)
       _ = ∑ j, A i j * x j / v i := by
         apply Finset.sum_congr rfl
         intro j _
-        field_simp [(hv i).ne',(hv j).ne'] <;> ring
+        field_simp [(hv i).ne',(hv j).ne']
       _ = (∑ j, A i j * x j) / v i := by rw [Finset.sum_div]
       _ = _ := by rw [hxi]; ring
   have hB : Module.End.HasEigenvalue B.mulVecLin μ :=
@@ -97,7 +97,7 @@ lemma eigenvalue_le_of_weightedRows (A : Matrix n n ℝ) (v : n → ℝ)
       ∑ j ∈ Finset.univ.erase i, |A i j| * v j / v i := by
     apply Finset.sum_congr rfl
     intro j _
-    simp [B,Real.norm_eq_abs,abs_div,abs_mul,abs_of_pos (hv i),abs_of_pos (hv j)]
+    simp [B,Real.norm_eq_abs,abs_of_pos (hv i),abs_of_pos (hv j)]
   rw [hd,hr,Real.norm_eq_abs] at hi
   have hrow := hrows i
   unfold weightedRowTariff at hrow

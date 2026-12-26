@@ -120,7 +120,7 @@ lemma signedProjection_no_positive_weights :
   have hs (i : Fin 3) : weightedRowTariff signedProjectionControl v i * v i =
       (2/3 : ℝ) * v i + ∑ j ∈ Finset.univ.erase i, (1/3 : ℝ) * v j := by
     rw [weightedRowTariff,add_mul,Finset.sum_mul]
-    simp only [signedProjectionControl,ite_eq_left rfl]
+    simp only [signedProjectionControl]
     congr 1
     apply Finset.sum_congr rfl
     intro j hj
