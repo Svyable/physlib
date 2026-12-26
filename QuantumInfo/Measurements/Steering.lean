@@ -133,7 +133,7 @@ def preparationPOVM : POVM Bool D where
     cases b
     · exact sub_nonneg.mpr σ.le_one
     · exact σ.nonneg
-  normalized := by simp [Fintype.sum_bool]
+  normalized := by simp
 
 variable [Nonempty D]
 
