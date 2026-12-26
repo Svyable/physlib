@@ -6,6 +6,7 @@ Authors: Sven Hardy Benson
 module
 
 public import QuantumInfo.Measurements.AxialPair
+public import QuantumInfo.Measurements.RecombinationHolevo
 
 /-!
 # Interrogating an axial pair at successive half-lives
@@ -83,7 +84,8 @@ lemma half_mode (q : Prob) (i : PairBasis) :
   by_cases h : u = v
   · subst v
     rw [pair_population, exp_neg, exp_log (by norm_num : (0 : ℝ) < 2)]
-    by_cases h : u = i <;> simp [modes, decay, h] <;> ring
+    by_cases h : u = i <;> simp [modes, decay, h]
+    ring
   · rw [pair_entry]
     simp [modes, h]
 
@@ -162,7 +164,8 @@ lemma clock_cut (n : ℕ) (h : List Bool) (q : Prob) (hh : haltPair h = false) :
 def uniformPair (c : ℝ) (_ : PairBasis) := c / 8
 
 lemma uniform_total (c : ℝ) : ∑ i, uniformPair c i = c := by
-  simp [uniformPair, pair_card] <;> ring
+  simp [uniformPair]
+  ring
 
 lemma uniform_live (c : ℝ) (q : Prob) :
     liveMass (modes (fun _ : PairBasis ↦ q)) (uniformPair c) = c * (q : ℝ) := by
