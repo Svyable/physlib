@@ -193,6 +193,7 @@ public import PhyslibAlpha.ClassicalMechanics.ChargedParticle.SpaceCharge
 public import PhyslibAlpha.ClassicalMechanics.ChargedParticle.StableBenchmark
 public import PhyslibAlpha.ClassicalMechanics.ChargedParticle.StableLawson
 public import PhyslibAlpha.ClassicalMechanics.ChargedParticle.SustainedConversion
+public import PhyslibAlpha.ClassicalMechanics.ChargedParticle.ThermalFit
 public import PhyslibAlpha.ClassicalMechanics.CoupledSpringPotential
 public import PhyslibAlpha.ClassicalMechanics.LiouvilleIntegrable.Basic
 public import PhyslibAlpha.ClassicalMechanics.MomentMap.Basic
