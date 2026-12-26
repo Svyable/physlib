@@ -45,8 +45,8 @@ def trajectory (t : ℝ) (i : Bool) : ℝ := initial i + rate i * t
 lemma heatBalance : coupled.IsHeatBalanceAt trajectory rate 0 := by
   constructor
   · intro i
-    simpa [trajectory] using
-      (hasDerivAt_const (0 : ℝ) (initial i)).add ((hasDerivAt_id (0 : ℝ)).const_mul (rate i))
+    change HasDerivAt (fun s ↦ initial i + rate i * s) (rate i) 0
+    simpa only [mul_one] using ((hasDerivAt_id (0 : ℝ)).const_mul (rate i)).const_add (initial i)
   · intro i
     cases i <;> norm_num [coupled, inflow, trajectory, initial, rate, Fintype.sum_bool]
 
