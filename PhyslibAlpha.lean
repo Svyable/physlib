@@ -162,6 +162,7 @@ public import PhyslibAlpha.ClassicalMechanics.ChargedParticle.Basic
 public import PhyslibAlpha.ClassicalMechanics.ChargedParticle.BoronBalance
 public import PhyslibAlpha.ClassicalMechanics.ChargedParticle.BoronExchange
 public import PhyslibAlpha.ClassicalMechanics.ChargedParticle.BoronRadiation
+public import PhyslibAlpha.ClassicalMechanics.ChargedParticle.BoronScreening
 public import PhyslibAlpha.ClassicalMechanics.ChargedParticle.BurnWindow
 public import PhyslibAlpha.ClassicalMechanics.ChargedParticle.CollectorCount
 public import PhyslibAlpha.ClassicalMechanics.ChargedParticle.CollectorOutput
@@ -334,6 +335,7 @@ public import PhyslibAlpha.KineticTheory.Maxwellian.CoulombExchange
 public import PhyslibAlpha.KineticTheory.Maxwellian.DetailedBalance
 public import PhyslibAlpha.KineticTheory.Maxwellian.Entropy
 public import PhyslibAlpha.KineticTheory.Maxwellian.HeatExchange
+public import PhyslibAlpha.KineticTheory.Maxwellian.ScreenedActivity
 public import PhyslibAlpha.KineticTheory.Maxwellian.ScreenedCoulomb
 public import PhyslibAlpha.KineticTheory.Maxwellian.SpeedMoments
 public import PhyslibAlpha.KineticTheory.Maxwellian.VelocityEnsemble
