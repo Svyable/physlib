@@ -102,7 +102,8 @@ private lemma balance (he : BlockDiff E x) (hb : BlockDiff B x)
     ((he i j).mul (he i j)).add ((hb i j).mul (hb i j))
   have hf (k i : Fin 3) : DifferentiableAt ℝ (fun y => 2 *
       (E y i (k + 1) * B y i (k + 2) - E y i (k + 2) * B y i (k + 1))) x :=
-    differentiableAt_const.mul (((he i _).mul (hb i _)).sub ((he i _).mul (hb i _)))
+    (((he i (k + 1)).mul (hb i (k + 2))).sub
+      ((he i (k + 2)).mul (hb i (k + 1)))).const_mul 2
   have hd (i : Fin 3) : DifferentiableAt ℝ
       (fun y => ∑ j, (E y i j * E y i j + B y i j * B y i j)) x := by
     simp only [Fin.sum_univ_three]
@@ -121,6 +122,9 @@ private lemma balance (he : BlockDiff E x) (hb : BlockDiff B x)
   intro i _
   rw [SpaceTime.deriv_sum_at τ (fun j y => E y i j * E y i j + B y i j * B y i j) (hw i)]
   simp only [Fin.sum_univ_three, dweight he hb, dflux he hb, ht, hu, rowCurl]
+  simp only [show (0 : Fin 3) + 1 = 1 from rfl, show (0 : Fin 3) + 2 = 2 from rfl,
+    show (1 : Fin 3) + 1 = 2 from rfl, show (1 : Fin 3) + 2 = 0 from rfl,
+    show (2 : Fin 3) + 1 = 0 from rfl, show (2 : Fin 3) + 2 = 1 from rfl]
   ring
 
 /-- Local conservation from the cyclic identity and the vacuum contraction. -/
