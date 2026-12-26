@@ -1,0 +1,87 @@
+name: SpinNetworkCapacity and kernel replay
+on:
+  push:
+    branches: ['research/spin-network-capacity']
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      LAKE_CACHE_DIR: .lake/cache
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Check exact head and install Lean
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Restore caches
+        run: |
+          lake exe cache get
+          LAKE_CONFIG="$PWD/lake-cache.toml" lake cache get --scope="physlib-master/$(tr '/:' '--' < lean-toolchain | tr -d '[:space:]')/physlib" || echo "Building locally"
+      - name: Compile and replay
+        run: |
+          set -euo pipefail
+          if grep -nE '\b(sorry|admit|native_decide|axiom)\b' QuantumInfo/Measurements/SpinNetworkCapacity.lean; then exit 1; fi
+          lake build QuantumInfo.Measurements.SpinNetworkCapacity
+          lake env lean -DwarningAsError=true QuantumInfo/Measurements/SpinNetworkCapacity.lean
+          lake env leanchecker --verbose QuantumInfo.Measurements.SpinNetworkCapacity
+          lake exe module_doc_lint
+          bash scripts/lint/required/lint-style.sh
+      - name: Audit axioms and regression tests
+        run: |
+          set -euo pipefail
+          cat > /tmp/CheckModel.lean <<'LEAN'
+          import QuantumInfo.Measurements.SpinNetworkCapacity
+          noncomputable section
+          #print axioms GuessTrial.SpinNetwork.UniqueLink
+          #print axioms GuessTrial.SpinNetwork.other_zero
+          #print axioms GuessTrial.SpinNetwork.isolate
+          #print axioms GuessTrial.SpinNetwork.active_iff
+          #print axioms GuessTrial.SpinNetwork.exists_swap
+          #print axioms GuessTrial.SpinNetwork.attainable
+          #print axioms GuessTrial.SpinNetwork.greatest
+          #print axioms GuessTrial.SpinNetwork.report
+          #print axioms GuessTrial.SpinNetwork.network_capacity
+          open GuessTrial GuessTrial.BinaryChannel GuessTrial.SpinNetwork Filter
+          open scoped Topology
+
+          def graph (A B J : Tensor) : Fin 3 → Bond (Site Bool Unit) :=
+            ![between (show false ≠ true by decide) true false J,
+              hyperfine false true () A, hyperfine true false () B]
+
+          lemma direct (A B J : Tensor) : UniqueLink (graph A B J) 0 := by
+            intro f hf
+            fin_cases f <;> simp [graph, between, hyperfine] at hf ⊢
+
+          example (A B : Tensor) (z : Site Bool Unit → Fin 3 → ℝ) :
+              ∃ u v, ∀ᶠ t in 𝓝[>] (0 : ℝ),
+                0 < capacity (report z (graph A B 1) u v 0 1 0) (report z (graph A B 1) u v 0 1 t) := by
+            obtain ⟨u, v, hs⟩ := exists_swap (graph A B 1 0)
+            refine ⟨u, v, ?_⟩
+            have ha : (graph A B 1 0).tensor 0 0 + (graph A B 1 0).tensor 1 1 ≠ 0 := by
+              norm_num [graph, between, Matrix.one_apply]
+            filter_upwards [network_capacity z (direct A B 1) hs (Or.inl ha) 0 1 zero_ne_one] with t ht
+            exact ht.1
+
+          example (A B J : Tensor) (z : Site Bool Unit → Fin 3 → ℝ)
+              (ht : J 0 0 + J 1 1 = 0) (hsym : J 0 1 = J 1 0)
+              (u v : Config (Site Bool Unit)) (h : Swap (graph A B J 0) u v) :
+              hamiltonian z (graph A B J) u v = 0 := by
+            by_contra he
+            exact ((active_iff z (direct A B J) h).mp he).elim (fun hn ↦ hn ht) (fun hn ↦ hn hsym)
+          LEAN
+          lake env lean -DwarningAsError=true /tmp/CheckModel.lean | tee audit.log
+          python3 - <<'PY'
+          import re
+          results = re.findall(r"'([^']+)' (?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)", open("audit.log").read())
+          assert len(results) == 9, results
+          for name, axioms in results:
+              assert set(filter(None, map(str.strip, axioms.split(",")))) <= {"propext", "Classical.choice", "Quot.sound"}, name
+          PY
