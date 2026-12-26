@@ -26,11 +26,13 @@ field measurements from the inverse problem.
 
 * `envelope` characterizes the sole possible equality ratio.
 * `ambiguous` realizes return fractions zero and 24/25 at identical injection.
+* `positionStability` bounds steady displacement by relative injection excess.
 
 ## iii. Table of contents
 
 - A. Monoenergetic capacity
 - B. A pair of joined solutions
+- C. Steady position sensitivity
 
 ## iv. References
 
@@ -147,5 +149,82 @@ lemma ambiguous :
   refine ⟨l,hp,he,⟨w,1,X,A,Y,B,H,rfl,rfl,rfl,?_,?_⟩,
     ⟨z,1/5,U,C,V,D,G,rfl,rfl,rfl,?_,?_⟩⟩ <;>
     norm_num [Shape.incident, Shape.back, w, z]
+
+
+/-! ## C. Steady position sensitivity -/
+
+/-- Dimensionless injection relative to the unconstrained minimum. -/
+def load (s : Shape) (k d : ℝ) :=
+  9*s.incident k*d^2/(s.l^2+s.u^2)^3
+
+/-- Fraction of the gap occupied by the left branch at the minimum. -/
+def center (s : Shape) := s.l^2/(s.l^2+s.u^2)
+
+/-- Express injection directly in terms of the observed join location. -/
+lemma positionLaw (hr : s.r = 0) (h : Joined s k d x a y b) :
+    let z := x s.l/d
+    load s k d = (center s)^3/z^2 + (1-center s)^3/(1-z)^2 := by
+  have hx := h.location.2.2.1
+  have hy := h.location.2.2.2
+  have hd := hx.trans hy
+  have ht := sub_pos.mpr hy
+  have hl := s.hl
+  have hu := s.hu
+  have hq := one_pos.trans_le s.hq
+  have el := (eq_div_iff hq.ne').mp h.location.1
+  have er := h.location.2.1
+  rw [length (p := s.left) rfl (by simp [Shape.left, hr]) s.hl] at el
+  rw [length (p := s.right) rfl hr s.hu] at er
+  rw [show y s.u = d-x s.l by linarith [h.gap]] at er
+  have L := congrArg (fun z : ℝ => z^2) el
+  have R := congrArg (fun z : ℝ => z^2) er
+  simp only [div_pow, mul_pow, sq_sqrt (by norm_num : (0:ℝ) ≤ 2)] at L R
+  have ll : s.l^6 / (x s.l)^2 = 9/2 * (s.q*k)^2 := by
+    rw [div_eq_iff (sq_pos_of_pos hx).ne']
+    linarith
+  have rr : s.u^6 / (d-x s.l)^2 = 9/2 * k^2 := by
+    rw [div_eq_iff (sq_pos_of_pos ht).ne']
+    linarith
+  dsimp only [load, center]
+  rw [show 1-x s.l/d = (d-x s.l)/d by field_simp]
+  rw [show 1-s.l^2/(s.l^2+s.u^2) = s.u^2/(s.l^2+s.u^2) by field_simp; ring]
+  calc
+    _ = (s.l^6/(x s.l)^2 + s.u^6/(d-x s.l)^2)*d^2/(s.l^2+s.u^2)^3 := by
+      rw [ll, rr]
+      unfold Shape.incident Shape.back
+      ring
+    _ = _ := by field_simp
+
+/-- The relative injection excess is exactly quadratic in displacement
+times a positive factor depending on the two positions. -/
+lemma response {p z : ℝ} (hz : z ∈ Ioo (0:ℝ) 1) :
+    p^3/z^2 + (1-p)^3/(1-z)^2 - 1 =
+      (z-p)^2 * (2/(z*(1-z)) + p/z^2 + (1-p)/(1-z)^2) := by
+  have h1 := sub_pos.mpr hz.2
+  have h0 := hz.1
+  field_simp
+  ring
+
+/-- A steady displacement estimate without a time evolution hypothesis. -/
+lemma positionStability (hr : s.r = 0) (h : Joined s k d x a y b) :
+    8*(x s.l/d-center s)^2 ≤ load s k d - 1 := by
+  have hx := h.location.2.2.1
+  have hy := h.location.2.2.2
+  have hd := hx.trans hy
+  have hz : x s.l/d ∈ Ioo (0:ℝ) 1 := ⟨div_pos hx hd, (div_lt_one hd).mpr hy⟩
+  have hl := s.hl
+  have hu := s.hu
+  have c0 : 0 < center s := by unfold center; positivity
+  have c1 : 0 < 1-center s := by
+    apply sub_pos.mpr
+    exact (div_lt_one (by positivity : 0 < s.l^2+s.u^2)).mpr
+      (lt_add_of_pos_right _ (sq_pos_of_pos hu))
+  rw [positionLaw hr h, response hz, mul_comm 8]
+  apply mul_le_mul_of_nonneg_left _ (sq_nonneg _)
+  have e : 8 ≤ 2/(x s.l/d*(1-x s.l/d)) := by
+    rw [le_div_iff₀ (mul_pos hz.1 (sub_pos.mpr hz.2))]
+    nlinarith [sq_nonneg (2*(x s.l/d)-1)]
+  exact (e.trans (le_add_of_nonneg_right (div_nonneg c0.le (sq_nonneg _)))).trans
+    (le_add_of_nonneg_right (div_nonneg c1.le (sq_nonneg _)))
 
 end TwoStream.VirtualCathode.Mono
