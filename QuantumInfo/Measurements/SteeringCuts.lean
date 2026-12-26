@@ -129,12 +129,14 @@ lemma cuts_det {K : ℝ} (hw : WidthBound A B C K) (ht : 0 < t) (hm : ResponseCu
   rw [hr, mul_zero] at hv
   intro j
   fin_cases j
-  · linarith
-  all_goals
-    apply le_antisymm
-    all_goals
-      linarith [le_abs_self (f 1), le_abs_self (f 2), le_abs_self (f 3),
-        neg_le_abs (f 1), neg_le_abs (f 2), neg_le_abs (f 3)]
+  · change f 0 = 0
+    linarith
+  · change f 1 = 0
+    exact abs_nonpos_iff.mp (by linarith [abs_nonneg (f 2), abs_nonneg (f 3)])
+  · change f 2 = 0
+    exact abs_nonpos_iff.mp (by linarith [abs_nonneg (f 1), abs_nonneg (f 3)])
+  · change f 3 = 0
+    exact abs_nonpos_iff.mp (by linarith [abs_nonneg (f 1), abs_nonneg (f 2)])
 
 /-! ## C. Recovery of hidden blocks -/
 
