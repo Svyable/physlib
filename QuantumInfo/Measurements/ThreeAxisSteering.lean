@@ -182,7 +182,7 @@ lemma three_axis_experiment (P : Triad) (ha : a ∈ Set.Icc (0 : ℝ) 1)
       ∀ (O : Type*) [Fintype O] (E : POVM O Qubit),
         (E.remoteChannel (MState.pure (Ket.MES Qubit)) (![L, N, R] : Fin 3 → CPTPMap Qubit Bool)
           (CPTPMap.id (dIn := Qubit))).optimalGuessProb = 1 / 3 := by
-  obtain ⟨L, N, hl, hn, _, _⟩ := noisy_experiment P.toAxes ha hb
+  obtain ⟨L, N, hl, hn, _, _⟩ := noisy_experiment.{0} P.toAxes ha hb
   obtain ⟨R, hr⟩ := (CPTPMap.exists_fromMES_iff (noisy P.y c)).mpr
     ⟨(noisy_positive P.zyAxes hc.1 hc.2).2, noisy_total P.y c⟩
   refine ⟨L, N, R, hl, hn, funext hr, ?_, ?_⟩
