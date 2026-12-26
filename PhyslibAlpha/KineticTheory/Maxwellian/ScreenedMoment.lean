@@ -5,7 +5,7 @@ Authors: Sven Hardy Benson
 -/
 module
 
-public import PhyslibAlpha.ClassicalMechanics.ChargedParticle.BoronScreening
+public import PhyslibAlpha.KineticTheory.Maxwellian.ScreenedActivity
 public import Mathlib.Analysis.InnerProductSpace.Projection.Reflection
 public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 import Mathlib.Tactic.Linarith
@@ -28,7 +28,7 @@ The plane q = 0 contributes zero, including at forward scattering.
 
 The formula keeps the screened flux factor and is pointwise in speed and
 angle. It thus applies before any integration over those variables. As in
-BoronScreening the common drift has been subtracted.
+ScreenedActivity the common drift has been subtracted.
 
 ## ii. Key results
 
@@ -51,7 +51,7 @@ BoronScreening the common drift has been subtracted.
 
 namespace KineticTheory
 
-open Real MeasureTheory VelocityDistribution ClassicalMechanics.DirectConverter
+open Real MeasureTheory VelocityDistribution
 
 local notation "V" => EuclideanSpace ℝ (Fin 3)
 
@@ -111,11 +111,7 @@ lemma screened_reflection (K A s : ℝ) (ha : 0 < a) (hb : 0 < b)
         (gainMoment a b F₁ F₂ v w c + gainMoment a b F₁ F₂ v w (R c)) := by
   have ht := hs.trans hst
   have h : ‖w‖ = ‖v‖ := by rw [← hv, R.norm_map]
-  have hq : energyTransfer a 0 (pairVelocities a b c v) (pairVelocities a b c w) =
-      pairMass a b * inner ℝ c (v - w) := by
-    rw [← collision_loss_eq _ _ _ _ _ h]
-    simp only [energyTransfer, pairVelocities, velocityEnsemble_energy, sub_zero,
-      collisionLoss, mul_sub]
+  have hq := pair_energy_loss a b c v w h
   have hr : pairMass a b * inner ℝ (R c) (v - w) = -(pairMass a b * inner ℝ c (v - w)) := by
     have hi := R.inner_map_map c (w - v)
     rw [map_sub, hw, hv, ← neg_sub v w, inner_neg_right] at hi
