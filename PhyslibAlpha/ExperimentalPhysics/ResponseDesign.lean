@@ -33,8 +33,8 @@ This concerns noiseless readings or exact means under the additive model.
 
 ## iii. Table of contents
 
-* A. Shared measurement conditions
-* B. Exact criterion for identification
+- A. Shared measurement conditions
+- B. Exact criterion for identification
 
 ## iv. References
 
