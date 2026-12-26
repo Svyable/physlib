@@ -13,11 +13,11 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
-          ref: ce3bcdbe6806b821dd1d23aa655fe84809a90f73
+          ref: c843acf28ed99d7dea2fca91e5fe02de451e9570
       - name: Check research head and install the pinned toolchain
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "ce3bcdbe6806b821dd1d23aa655fe84809a90f73"
+          test "$(git rev-parse HEAD)" = "c843acf28ed99d7dea2fca91e5fe02de451e9570"
           curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
           ./scripts/lint/required/lint-style.sh
@@ -126,8 +126,17 @@ jobs:
           #print axioms Steering.pair_reports
           #print axioms Steering.seven_of_center
           #print axioms Steering.sharp_seven
+          #print axioms Steering.minimumLabels
+          #print axioms Steering.minimumLabels_spec
 
           open Steering
+
+          example (A B C : HermitianMat Qubit ℂ) (ha : A.trace = 0) (hb : B.trace = 0) (hc : C.trace = 0)
+              (h : FitsCenter A B C) : 4 < minimumLabels A B C ↔ FourObstruction A B C := by
+            have hm := minimumLabels_spec ha hb hc h
+            rw [obstruction_iff]
+            exact ⟨fun hl hf => hl.not_ge (hm.2 (fitsLabels_iff.mp hf)),
+              fun hf => lt_of_not_ge fun hn => hf (fitsLabels_mono (fitsLabels_iff.mpr hm.1) hn)⟩
 
           example : IsLeast {n : ℕ | ∀ A B C : HermitianMat Qubit ℂ,
               A.trace = 0 → B.trace = 0 → C.trace = 0 → FitsCenter A B C → FitsLabels A B C n} 7 :=
@@ -216,7 +225,7 @@ jobs:
           import re
           s=open("audit.log").read()
           rows=re.findall(r"'([^']+)' (?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)",s)
-          assert len(rows)==85,rows
+          assert len(rows)==87,rows
           for n,a in rows:
               assert set(filter(None,map(str.strip,a.split(",")))) <= {"propext","Classical.choice","Quot.sound"},(n,a)
           PYEND

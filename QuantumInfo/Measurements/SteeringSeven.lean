@@ -24,6 +24,7 @@ generators. The negatively perturbed orthogonal family attains the bound.
 
 - `Steering.seven_of_center` proves a universal seven-label bound.
 - `Steering.sharp_seven` certifies optimality over all compatible triples.
+- `Steering.minimumLabels_spec` computes the exact count using finitely many support tests.
 
 ## iii. Table of contents
 
@@ -155,5 +156,26 @@ lemma sharp_seven : IsLeast {n : ℕ | ∀ A B C : HermitianMat Qubit ℂ,
   refine hn _ _ _ (axis_trace _ _ _ _) (axis_trace _ _ _ _) (axis_trace _ _ _ _) ?_
   exact (triple_center_iff (axis_trace _ _ _ _) (axis_trace _ _ _ _)
     (axis_trace _ _ _ _)).mp ⟨I, inst, model⟩
+
+/-- Number of failed geometric tests below seven. Interpreted only on compatible triples. -/
+def minimumLabels (A B C : HermitianMat Qubit ℂ) : ℕ := by
+  classical
+  exact ((Finset.range 7).filter fun n => ¬ FitsLabels A B C n).card
+
+/-- The fixed finite list of geometric tests gives the exact minimum on every compatible triple. -/
+lemma minimumLabels_spec (ha : A.trace = 0) (hb : B.trace = 0) (hc : C.trace = 0)
+    (h : FitsCenter A B C) : IsLeast (labelSizes A B C) (minimumLabels A B C) := by
+  classical
+  obtain ⟨n, _, hn⟩ := (minimum_search ha hb hc).mp h
+  have hn7 := hn.2 (fitsLabels_iff.mp (seven_of_center ha hb hc h))
+  have he : ((Finset.range 7).filter fun k => ¬ FitsLabels A B C k) = Finset.range n := by
+    ext k
+    rw [Finset.mem_filter, Finset.mem_range, Finset.mem_range]
+    constructor
+    · rintro ⟨_, hk⟩
+      exact lt_of_not_ge fun hl => hk (fitsLabels_mono (fitsLabels_iff.mpr hn.1) hl)
+    · exact fun hk => ⟨hk.trans_le hn7, fun hf => hk.not_ge (hn.2 (fitsLabels_iff.mp hf))⟩
+  unfold minimumLabels
+  rwa [he, Finset.card_range]
 
 end Steering
