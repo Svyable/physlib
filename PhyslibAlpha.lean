@@ -570,6 +570,7 @@ public import PhyslibAlpha.Particles.StandardModel.LocalFieldAlgebra.YukawaSecto
 public import PhyslibAlpha.Plasma.BoundaryInventory
 public import PhyslibAlpha.Plasma.FreeStreaming
 public import PhyslibAlpha.Plasma.LorentzCharacteristics
+public import PhyslibAlpha.Plasma.RadialEscape
 public import PhyslibAlpha.Plasma.Stellarator
 public import PhyslibAlpha.ProbabilisticTheory.Algebra.Alternative
 public import PhyslibAlpha.ProbabilisticTheory.Algebra.Derivation
