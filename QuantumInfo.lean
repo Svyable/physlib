@@ -84,6 +84,7 @@ public import QuantumInfo.Measurements.POVM
 public import QuantumInfo.Measurements.PurificationSteering
 public import QuantumInfo.Measurements.RemoteCalibration
 public import QuantumInfo.Measurements.Steering
+public import QuantumInfo.Measurements.SteeringBall
 public import QuantumInfo.Measurements.SteeringDisk
 public import QuantumInfo.Measurements.SteeringEnsemble
 public import QuantumInfo.Measurements.SteeringLift
