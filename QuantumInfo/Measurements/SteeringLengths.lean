@@ -129,7 +129,7 @@ lemma lengths_necessary {I : Type*} [Fintype I]
   have hd : J true true - J false false = (1 / 4 : ℝ) • (a • T + b • U) := by
     calc
       _ = noisy T a true - noisy U b false := by rw [← hr, ← hc]; module
-      _ = _ := by simp [noisy, signedCoord]; module
+      _ = _ := by simp [noisy, signedCoord]
   have ho : J true false - J false true = (1 / 4 : ℝ) • (a • T - b • U) := by
     calc
       _ = noisy T a true - noisy U b true := by rw [← hr, ← hc]; module
