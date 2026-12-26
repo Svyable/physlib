@@ -174,6 +174,7 @@ public import PhyslibAlpha.ClassicalMechanics.ChargedParticle.OperatingStability
 public import PhyslibAlpha.ClassicalMechanics.ChargedParticle.PlantBalance
 public import PhyslibAlpha.ClassicalMechanics.ChargedParticle.RecoveryLoss
 public import PhyslibAlpha.ClassicalMechanics.ChargedParticle.SpaceCharge
+public import PhyslibAlpha.ClassicalMechanics.ChargedParticle.SustainedConversion
 public import PhyslibAlpha.ClassicalMechanics.CoupledSpringPotential
 public import PhyslibAlpha.ClassicalMechanics.LiouvilleIntegrable.Basic
 public import PhyslibAlpha.ClassicalMechanics.MomentMap.Basic
