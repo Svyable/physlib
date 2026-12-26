@@ -1,7 +1,7 @@
 name: Multistage direct conversion
 on:
   pull_request:
-    branches: ['research/mirror-collector', 'research/multistage-voltage', 'research/multistage-loss', 'research/multistage-output']
+    branches: ['research/mirror-collector', 'research/multistage-voltage', 'research/multistage-loss', 'research/multistage-output', 'research/multistage-plant', 'research/space-charge-feedback', 'research/plasma-ignition', 'research/plasma-stability']
 permissions:
   contents: read
 jobs:
@@ -25,7 +25,7 @@ jobs:
           export PATH="$HOME/.elan/bin:$PATH"
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
           lean --version
-          lake exe cache get Mathlib.Basic.Real.Basic Mathlib.Algebra.BigOperators.Ring.Finset Mathlib.Algebra.Order.BigOperators.Group.Finset Mathlib.Data.Finset.Max Mathlib.Data.Finset.Powerset Mathlib.Data.Fintype.Pi Mathlib.Tactic.NormNum Mathlib.Tactic.Linarith Mathlib.Tactic.Ring Mathlib.Topology.Algebra.Ring.Real Mathlib.Topology.Order.IntermediateValue
+          lake exe cache get Mathlib.Basic.Real.Basic Mathlib.Algebra.BigOperators.Ring.Finset Mathlib.Algebra.Order.BigOperators.Group.Finset Mathlib.Data.Finset.Max Mathlib.Data.Finset.Powerset Mathlib.Data.Fintype.Pi Mathlib.Tactic.NormNum Mathlib.Tactic.Linarith Mathlib.Tactic.Ring Mathlib.Topology.Algebra.Ring.Real Mathlib.Topology.Order.IntermediateValue Mathlib.Analysis.Real.Sqrt Mathlib.Analysis.SpecificLimits.Basic
       - name: Build, replay, lint and audit
         run: |
           set -euo pipefail
@@ -35,7 +35,7 @@ jobs:
           python3 scripts/lint/required/alpha/noAlphaImports.py
           scripts/lint/required/alpha/alphaPythonLinters.sh
           git diff --exit-code
-          for mod in Multistage RecoveryLoss CollectorOutput PlantBalance; do
+          for mod in Multistage RecoveryLoss CollectorOutput PlantBalance SpaceCharge; do
             src="$dir/$mod.lean"
             if grep -nE '\b(sorry|admit|axiom|native_decide)\b' "$src"; then exit 1; fi
             lake build "$ns.$mod"
@@ -48,7 +48,7 @@ jobs:
           python3 - <<'PY'
           import re
           rows = re.findall(r"'([^']+)' depends on axioms:\s*\[([^\]]*)\]", open("/tmp/axioms.log").read())
-          assert len({name for name, _ in rows}) == 36, rows
+          assert len({name for name, _ in rows}) == 41, rows
           for name, axioms in rows:
               assert set(map(str.strip, axioms.split(','))) <= {'propext', 'Classical.choice', 'Quot.sound'}, name
           print('Audited',len(rows),'declarations.')
@@ -154,5 +154,22 @@ jobs:
               plantNet ⟨0, 6, 0, 3 / 4, 1 / 2⟩ U I 2 (strictPower U I s) = 0 := by
             rw [net_eq_iff _ _ _ _ hI, cap]
             norm_num [plantNet, U, I]
+          LEAN
+          lake env lean -DwarningAsError=true /tmp/Check.lean
+          cat >/tmp/Check.lean <<'LEAN'
+          import PhyslibAlpha.ClassicalMechanics.ChargedParticle.SpaceCharge
+          import Mathlib.Tactic.NormNum
+          open ClassicalMechanics.DirectConverter
+          noncomputable def demo : Plant := ⟨0, 1, 1, 1 / 8, 3 / 8⟩
+          example : planarLimit (1 / 2) 4 1 = 4 := by
+            have h : Real.sqrt 4 = 2 := by
+              rw [show (4 : ℝ) = 2 ^ 2 by norm_num]
+              exact Real.sqrt_sq (show (0 : ℝ) ≤ 2 by norm_num)
+            norm_num [planarLimit, h]
+          example : heaterCycle (fun _ : Unit => 4) (fun _ => 1) demo 1 {3} 4 0 =
+              heaterStep (1 / 2) (3 / 2) 4 2 := by
+            rw [heaterCycle_eq, strictPower_singleton _ _ (by norm_num)]
+            norm_num [demo, sourceGain, margin, power, saturationDrive, demand]
+          example : heaterStep (1 / 2) (3 / 2) 4 2 8 = 8 := by norm_num [heaterStep]
           LEAN
           lake env lean -DwarningAsError=true /tmp/Check.lean
