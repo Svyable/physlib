@@ -63,10 +63,11 @@ private lemma four_arcs (F : ℝ → Vec) (hf : Continuous F) (a : ℝ) (M : Vec
   have hi := intervalIntegral.integral_congr (μ := volume) (a := (0 : ℝ)) (b := a)
     (f := fun t => F t + F (t + a) + F (t + (a + a)) + F (t + (a + a + a)))
     (g := fun _ => (4 : ℝ) • M) (fun t _ => hm t)
-  rw [integral_add (((hf.add (hc a)).add (hc _)).intervalIntegrable _ _)
-      ((hc _).intervalIntegrable _ _),
-    integral_add ((hf.add (hc a)).intervalIntegrable _ _) ((hc _).intervalIntegrable _ _),
-    integral_add (hf.intervalIntegrable _ _) ((hc _).intervalIntegrable _ _),
+  have h2 : Continuous (fun t => F t + F (t + a)) := hf.add (hc a)
+  have h3 : Continuous (fun t => F t + F (t + a) + F (t + (a + a))) := h2.add (hc _)
+  rw [integral_add (h3.intervalIntegrable _ _) ((hc (a + a + a)).intervalIntegrable _ _),
+    integral_add (h2.intervalIntegrable _ _) ((hc (a + a)).intervalIntegrable _ _),
+    integral_add (hf.intervalIntegrable _ _) ((hc a).intervalIntegrable _ _),
     integral_comp_add_right, integral_comp_add_right, integral_comp_add_right,
     zero_add, zero_add, zero_add, ← add_assoc a a a, ← add_assoc a (a + a) a,
     ← add_assoc a a a, integral_const, sub_zero, smul_smul] at hi
