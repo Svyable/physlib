@@ -1,0 +1,71 @@
+name: Steering labels and angles
+on:
+  push:
+    branches: [audit/steering-labels-angles]
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+          ref: 77d1c41b39b0ce3834b1edac12194dbf2e911f7a
+      - name: Check research head and install the pinned toolchain
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "77d1c41b39b0ce3834b1edac12194dbf2e911f7a"
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          ./scripts/lint/required/lint-style.sh
+      - name: Build steering against Physlib
+        run: |
+          set -euo pipefail
+          lean --version
+          lake exe cache get
+          export LAKE_CACHE_DIR=.lake/cache
+          LAKE_CONFIG="$PWD/lake-cache.toml" lake cache get --scope="physlib-master/$(tr '/:' '--' < lean-toolchain | tr -d '[:space:]')/physlib" || echo "Building from source"
+          lake build QuantumInfo.Measurements.SteeringLabels
+      - name: Audit all new declarations and replay each module
+        run: |
+          set -euo pipefail
+          cat > /tmp/SteeringAudit.lean <<'LEAN'
+          import QuantumInfo.Measurements.SteeringLabels
+          #print axioms Steering.axes_zero
+          #print axioms Steering.triad_independent
+          #print axioms Steering.recover_axis
+          #print axioms Steering.activeStates
+          #print axioms Steering.response_mem_span
+          #print axioms Steering.active_states_ge_four
+          #print axioms Steering.four_labels_necessary
+          #print axioms Steering.least_hidden_labels
+
+          open Steering
+
+          example : ¬ HiddenTriple (Fin 3) (noisy zAxis (1/2)) (noisy xAxis (1/2)) (noisy yAxis (1/2)) := by
+            intro h
+            have hl := four_labels_necessary pauliTriad (a := 1/2) (b := 1/2) (c := 1/2)
+              (by norm_num) (by norm_num) (by norm_num) h
+            norm_num at hl
+
+          example : IsLeast {n : ℕ | ∃ (J : Type) (_ : Fintype J), Fintype.card J = n ∧
+              HiddenTriple J (noisy zAxis (2/3)) (noisy xAxis (2/3)) (noisy yAxis (1/3))} 4 :=
+            least_hidden_labels pauliTriad (a := 2/3) (b := 2/3) (c := 1/3)
+              (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+
+          LEAN
+          lake env lean -DwarningAsError=true /tmp/SteeringAudit.lean | tee audit.log
+          python3 - <<'PYEND'
+          import re
+          s=open("audit.log").read()
+          rows=re.findall(r"'([^']+)' (?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)",s)
+          assert len(rows)==8,rows
+          for n,a in rows:
+              assert set(filter(None,map(str.strip,a.split(",")))) <= {"propext","Classical.choice","Quot.sound"},(n,a)
+          PYEND
+          lake env leanchecker --verbose QuantumInfo.Measurements.SteeringLabels
+          if grep -nE '\b(sorry|admit|native_decide|axiom)\b' QuantumInfo/Measurements/SteeringLabels.lean; then exit 1; fi
+          lake env lean -DwarningAsError=true QuantumInfo/Measurements/SteeringLabels.lean
