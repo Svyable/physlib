@@ -758,6 +758,7 @@ public import Physlib.StatisticalMechanics.CanonicalEnsemble.Finite
 public import Physlib.StatisticalMechanics.CanonicalEnsemble.Lemmas
 public import Physlib.StatisticalMechanics.CanonicalEnsemble.SpecificCases.Paramagnet
 public import Physlib.StatisticalMechanics.CanonicalEnsemble.SpecificCases.TwoState
+public import Physlib.StatisticalMechanics.CanonicalEnsemble.Variational
 public import Physlib.StatisticalMechanics.MicroCanonicalEnsemble.Basic
 public import Physlib.StatisticalMechanics.MicroCanonicalEnsemble.IdealGas
 public import Physlib.StatisticalMechanics.MicroCanonicalEnsemble.ThermoQuantities
