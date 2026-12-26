@@ -1,0 +1,58 @@
+name: Stellarator kernel replay
+on:
+  push:
+    branches: ['verify/stellarator-transform']
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          ref: 4ccba3113ca742b111972f827787baae520080a2
+      - name: Verify source revision and install elan
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = 4ccba3113ca742b111972f827787baae520080a2
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Compile with warnings as errors
+        run: |
+          set -euo pipefail
+          lake exe cache get Mathlib.Topology.Instances.AddCircle.DenseSubgroup Mathlib.Algebra.Ring.Periodic Mathlib.Topology.DenseEmbedding Mathlib.Tactic.Abel Mathlib.Tactic.NormNum
+          src=PhyslibAlpha/Plasma/Stellarator.lean
+          if grep -nE '\b(sorry|admit|native_decide|axiom)\b' "$src"; then exit 1; fi
+          lake build PhyslibAlpha.Plasma.Stellarator
+          lake env lean -DwarningAsError=true "$src"
+      - name: Check axioms and rational return periods
+        run: |
+          set -euo pipefail
+          cat > /tmp/StellaratorTest.lean <<'EOF'
+          import PhyslibAlpha.Plasma.Stellarator
+          import Mathlib.Tactic.NormNum
+          open Plasma.Stellarator
+          #print axioms Plasma.Stellarator.circuit_eq
+          #print axioms Plasma.Stellarator.circuit_iterate
+          #print axioms Plasma.Stellarator.return_iff
+          #print axioms Plasma.Stellarator.dense_advance
+          #print axioms Plasma.Stellarator.invariant_eq_const
+          example (θ : AddCircle (1 : ℝ)) : (circuit (((1 / 12 : ℚ) : ℝ)))^[3] θ = θ := by
+            exact (return_iff (1/12) θ 3).mpr (by decide)
+          example (θ : AddCircle (1 : ℝ)) : (circuit (((1 / 12 : ℚ) : ℝ)))^[2] θ ≠ θ := by
+            exact mt (return_iff (1/12) θ 2).mp (by decide)
+          example (θ : AddCircle (1 : ℝ)) : (circuit (((-1 / 4 : ℚ) : ℝ)))^[1] θ = θ := by
+            exact (return_iff (-1/4) θ 1).mpr (by decide)
+          EOF
+          lake env lean -DwarningAsError=true /tmp/StellaratorTest.lean | tee /tmp/audit.log
+          python3 - <<'PY'
+          import re
+          rows = re.findall(r"'([^']+)' (?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)", open('/tmp/audit.log').read())
+          assert len(rows) == 5, rows
+          for name, ax in rows:
+              assert set(filter(None, map(str.strip, ax.split(',')))) <= {'propext','Quot.sound','Classical.choice'}, (name, ax)
+          PY
+      - name: Replay module independently
+        run: lake env leanchecker --verbose PhyslibAlpha.Plasma.Stellarator
