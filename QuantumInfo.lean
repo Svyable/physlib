@@ -97,6 +97,7 @@ public import QuantumInfo.Measurements.SpinRecombination
 public import QuantumInfo.Measurements.SpinSpectator
 public import QuantumInfo.Measurements.SpinTransition
 public import QuantumInfo.Measurements.StoppedHolevo
+public import QuantumInfo.Measurements.SurvivalEnvelope
 public import QuantumInfo.Measurements.TerminalReward
 public import QuantumInfo.Measurements.TraceDistance
 public import QuantumInfo.Measurements.UnboundedFeedback
