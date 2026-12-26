@@ -39,6 +39,9 @@ using electric differences and the magnetic value at one reference time.
 - G. From the curl laws to polarization
 - H. Grouping by direction
 - I. The sharp minimum
+- J. Directional increments of four waves
+- K. Five-wave contrasts
+- L. Pulse fronts
 
 ## iv. References
 
@@ -382,7 +385,9 @@ structure VacuumWave (F : FreeSpace) where
   /-- The vacuum field equations. -/
   laws : VacuumFields F (planeWave e F.c dir) (planeWave b F.c dir)
 
-private def encode (F : FreeSpace) (e b : V) : Z :=
+/-- A complex representation of a pair of real vector fields, with magnetic
+components scaled by the propagation speed. -/
+def complexFieldPair (F : FreeSpace) (e b : V) : Z :=
   fun i => (e i : ℂ) + Complex.I * (F.c.1 : ℂ) * (b i : ℂ)
 
 private lemma cross_component (a v : Z) (i : Fin 3) :
@@ -399,7 +404,7 @@ private lemma curl_profile {f : ℝ → V} (hf : Differentiable ℝ f) (F : Free
     zero_sub, fderiv_eq_smul_deriv, one_smul]
 
 private lemma wave_polar {F : FreeSpace} (w : VacuumWave F) (u : ℝ) :
-    Polar w.dir (encode F (deriv w.e u) (deriv w.b u)) := by
+    Polar w.dir (complexFieldPair F (deriv w.e u) (deriv w.b u)) := by
   let t : Time := ⟨-u / F.c.1⟩
   have ht : -(F.c.1 * t.val) = u := by
     change -(F.c.1 * (-u / F.c.1)) = u
@@ -421,7 +426,7 @@ private lemma wave_polar {F : FreeSpace} (w : VacuumWave F) (u : ℝ) :
     fderiv_eq_smul_deriv, one_smul] at a b
   simp only [ht] at a b
   rw [cross_component]
-  simp only [axis, encode, Pi.smul_apply, smul_eq_mul]
+  simp only [axis, complexFieldPair, Pi.smul_apply, smul_eq_mul]
   apply Complex.ext
   · simp
     linarith
@@ -433,31 +438,32 @@ private lemma wave_polar {F : FreeSpace} (w : VacuumWave F) (u : ℝ) :
 -/
 
 private lemma encode_zero (F : FreeSpace) (e b : V) :
-    encode F e b = 0 ↔ e = 0 ∧ b = 0 := by
+    complexFieldPair F e b = 0 ↔ e = 0 ∧ b = 0 := by
   constructor
   · intro h
     constructor
     · apply PiLp.ext
       intro i
       have hi := congrArg Complex.re (congrFun h i)
-      simpa [encode] using hi
+      simpa [complexFieldPair] using hi
     · apply PiLp.ext
       intro i
       have hi := congrArg Complex.im (congrFun h i)
-      simpa [encode, F.c.val_ne_zero] using hi
+      simpa [complexFieldPair, F.c.val_ne_zero] using hi
   · rintro ⟨rfl, rfl⟩
     funext i
-    simp [encode]
+    simp [complexFieldPair]
 
 private lemma encode_sum {ι : Type} (F : FreeSpace) (e b : ι → V) (S : Finset ι) :
-    (∑ i ∈ S, encode F (e i) (b i)) = encode F (∑ i ∈ S, e i) (∑ i ∈ S, b i) := by
+    (∑ i ∈ S, complexFieldPair F (e i) (b i)) =
+      complexFieldPair F (∑ i ∈ S, e i) (∑ i ∈ S, b i) := by
   classical
   induction S using Finset.induction_on with
   | empty => simp [(encode_zero F 0 0).mpr ⟨rfl, rfl⟩]
   | @insert i S hi ih =>
     rw [Finset.sum_insert hi, Finset.sum_insert hi, Finset.sum_insert hi, ih]
     funext j
-    simp [encode]
+    simp [complexFieldPair]
     ring
 
 section
@@ -479,7 +485,7 @@ private lemma group_zero (hn : Fintype.card ι ≤ 3) (s : ι → Direction) (v 
   exact hj (hs i hi j (direction_of_small_sum hn s v hp hz i j hvi hvj))
 
 omit [Fintype ι] in
-private lemma shifted_sum_deriv (p : ι → ℝ → V) (hp : ∀ i, Differentiable ℝ (p i))
+lemma shifted_sum_deriv (p : ι → ℝ → V) (hp : ∀ i, Differentiable ℝ (p i))
     (q : ι → ℝ) (S : Finset ι) (u : ℝ) :
     HasDerivAt (fun z => ∑ i ∈ S, p i (q i + z))
       (∑ i ∈ S, deriv (p i) (q i + u)) u := by
@@ -629,5 +635,249 @@ lemma least_invisible_count (F : FreeSpace) :
     by_contra! hlt
     exact hn (invisible_small w (by rw [Fintype.card_fin]; omega) x
       (fun u => (h u).1) (fun u => (h u).2) t y)
+
+
+/-!
+## J. Directional increments of four waves
+-/
+
+section
+
+variable {F : FreeSpace}
+
+/-- Phase delay measured relative to the first wave. -/
+def relativeDelay {n : ℕ} (w : Fin (n + 1) → VacuumWave F) (i : Fin (n + 1)) : Space →ₗ[ℝ] ℝ where
+  toFun x := ⟪x, (w i).dir.unit⟫_ℝ - ⟪x, (w 0).dir.unit⟫_ℝ
+  map_add' x y := by simp only [inner_add_left]; ring
+  map_smul' a x := by simp [real_inner_smul_left, mul_sub]
+
+private lemma polar_diff (w : VacuumWave F) (u v : ℝ) :
+    Polar w.dir (complexFieldPair F (deriv w.e u - deriv w.e v) (deriv w.b u - deriv w.b v)) := by
+  have h (a b c d : V) : complexFieldPair F (a - b) (c - d) =
+      complexFieldPair F a c - complexFieldPair F b d := by
+    funext i
+    simp [complexFieldPair]
+    ring
+  unfold Polar
+  rw [h, map_sub, wave_polar w u, wave_polar w v, smul_sub]
+
+private lemma derivative_balance {n : ℕ} (w : Fin n → VacuumWave F) (q : Fin n → ℝ)
+    (he : ∀ u, (∑ i, (w i).e (q i + u)) = 0)
+    (hb : ∀ u, (∑ i, (w i).b (q i + u)) = 0) (z : ℝ) :
+    (∑ i, deriv (w i).e (q i + z)) = 0 ∧ (∑ i, deriv (w i).b (q i + z)) = 0 := by
+  have e := (shifted_sum_deriv (fun i => (w i).e) (fun i => (w i).de) q
+    Finset.univ z).deriv.symm
+  have b := (shifted_sum_deriv (fun i => (w i).b) (fun i => (w i).db) q
+    Finset.univ z).deriv.symm
+  rw [funext he, deriv_const'] at e
+  rw [funext hb, deriv_const'] at b
+  exact ⟨e, b⟩
+
+/-- Subtract records at two detectors after aligning wave zero. For each
+remaining direction the sum of profile derivatives has the delay as a period. -/
+lemma four_wave_period (w : Fin 4 → VacuumWave F) (q r : Fin 4 → ℝ) (h : q 0 = r 0)
+    (he : ∀ u, (∑ i, (w i).e (q i + u)) = 0)
+    (hb : ∀ u, (∑ i, (w i).b (q i + u)) = 0)
+    (he' : ∀ u, (∑ i, (w i).e (r i + u)) = 0)
+    (hb' : ∀ u, (∑ i, (w i).b (r i + u)) = 0)
+    (S : Finset (Fin 3)) (hs : ∀ i ∈ S, ∀ j : Fin 3,
+      (w i.succ).dir.unit = (w j.succ).dir.unit → j ∈ S) (z : ℝ) :
+    (∑ i ∈ S, deriv (w i.succ).e (q i.succ + z)) =
+      (∑ i ∈ S, deriv (w i.succ).e (r i.succ + z)) ∧
+    (∑ i ∈ S, deriv (w i.succ).b (q i.succ + z)) =
+      (∑ i ∈ S, deriv (w i.succ).b (r i.succ + z)) := by
+  have a := derivative_balance w q he hb z
+  have b := derivative_balance w r he' hb' z
+  rw [Fin.sum_univ_succ (n := 3), Fin.sum_univ_succ (n := 3), h] at a
+  rw [Fin.sum_univ_succ (n := 3), Fin.sum_univ_succ (n := 3)] at b
+  have hz : (∑ i : Fin 3, complexFieldPair F
+      (deriv (w i.succ).e (q i.succ + z) - deriv (w i.succ).e (r i.succ + z))
+      (deriv (w i.succ).b (q i.succ + z) - deriv (w i.succ).b (r i.succ + z))) = 0 := by
+    rw [encode_sum, encode_zero, Finset.sum_sub_distrib, Finset.sum_sub_distrib,
+      sub_eq_zero, sub_eq_zero]
+    exact ⟨add_left_cancel (a.1.trans b.1.symm), add_left_cancel (a.2.trans b.2.symm)⟩
+  have eq := group_zero (ι := Fin 3) (by simp) (fun i => (w i.succ).dir) _
+    (fun i => polar_diff (w i.succ) (q i.succ + z) (r i.succ + z)) hz S hs
+  rw [encode_sum, encode_zero, Finset.sum_sub_distrib, Finset.sum_sub_distrib,
+    sub_eq_zero, sub_eq_zero] at eq
+  exact eq
+
+end
+
+/-!
+## K. Five-wave contrasts
+-/
+
+section
+
+variable {F : FreeSpace}
+
+/-- Complex electric and magnetic derivative change after the first wave
+is aligned. The index runs over the remaining four waves. -/
+def waveContrast (w : Fin 5 → VacuumWave F) (q r : Fin 5 → ℝ)
+    (z : ℝ) (i : Fin 4) : Fin 3 → ℂ :=
+  complexFieldPair F (deriv (w i.succ).e (r i.succ + z) - deriv (w i.succ).e (q i.succ + z))
+    (deriv (w i.succ).b (r i.succ + z) - deriv (w i.succ).b (q i.succ + z))
+
+lemma waveContrast_eq_zero (w : Fin 5 → VacuumWave F) (q r : Fin 5 → ℝ)
+    (z : ℝ) (i : Fin 4) (h : r i.succ = q i.succ) :
+    waveContrast w q r z i = 0 := by
+  unfold waveContrast
+  rw [h, sub_self, sub_self, encode_zero]
+  exact ⟨rfl, rfl⟩
+
+private lemma polar_groups_zero (w : Fin 5 → VacuumWave F) (v : Fin 4 → Z)
+    (hv : ∀ i, Polar (w i.succ).dir (v i)) (hs : ∑ i, v i = 0) (h0 : v 0 = 0)
+    (S : Finset (Fin 4)) (hc : ∀ i ∈ S, ∀ j : Fin 4,
+      (w i.succ).dir.unit = (w j.succ).dir.unit → j ∈ S) :
+    ∑ i ∈ S, v i = 0 := by
+  classical
+  rw [Fin.sum_univ_succ, h0, zero_add] at hs
+  let T := Finset.univ.filter (fun i : Fin 3 => i.succ ∈ S)
+  have ht (i : Fin 3) : i ∈ T ↔ i.succ ∈ S := by simp [T]
+  have a := group_zero (ι := Fin 3) (by simp) (fun i => (w i.succ.succ).dir)
+    (fun i => v i.succ) (fun i => hv i.succ) hs T
+    (fun i hi j hij => (ht j).mpr (hc _ ((ht i).mp hi) _ hij))
+  unfold T at a
+  rw [Finset.sum_filter] at a
+  have se : S = Finset.univ.filter (fun i => i ∈ S) := by ext; simp
+  conv_lhs => rw [se, Finset.sum_filter, Fin.sum_univ_succ]
+  simp only [h0, ite_self, zero_add]
+  exact a
+
+/-- If the second wave also has zero contrast, each direction group
+has zero contrast. This allows coincident directions. -/
+lemma contrast_group_zero (w : Fin 5 → VacuumWave F) (q r : Fin 5 → ℝ) (z : ℝ)
+    (hs : ∑ i, waveContrast w q r z i = 0) (h0 : waveContrast w q r z 0 = 0)
+    (S : Finset (Fin 4)) (hc : ∀ i ∈ S, ∀ j : Fin 4,
+      (w i.succ).dir.unit = (w j.succ).dir.unit → j ∈ S) :
+    (∑ i ∈ S, deriv (w i.succ).e (r i.succ + z)) =
+      (∑ i ∈ S, deriv (w i.succ).e (q i.succ + z)) ∧
+    (∑ i ∈ S, deriv (w i.succ).b (r i.succ + z)) =
+      (∑ i ∈ S, deriv (w i.succ).b (q i.succ + z)) := by
+  have eq := polar_groups_zero w (waveContrast w q r z)
+    (fun i => polar_diff (w i.succ) _ _) hs h0 S hc
+  unfold waveContrast at eq
+  rw [encode_sum, encode_zero, Finset.sum_sub_distrib, Finset.sum_sub_distrib,
+    sub_eq_zero, sub_eq_zero] at eq
+  exact eq
+
+/-- Cancellation of two histories gives a zero sum of aligned contrasts. -/
+lemma contrast_balance (w : Fin 5 → VacuumWave F) (q r : Fin 5 → ℝ) (h : q 0 = r 0)
+    (he : ∀ u, (∑ i, (w i).e (q i + u)) = 0)
+    (hb : ∀ u, (∑ i, (w i).b (q i + u)) = 0)
+    (he' : ∀ u, (∑ i, (w i).e (r i + u)) = 0)
+    (hb' : ∀ u, (∑ i, (w i).b (r i + u)) = 0) (z : ℝ) :
+    ∑ i, waveContrast w q r z i = 0 := by
+  have a := derivative_balance w q he hb z
+  have b := derivative_balance w r he' hb' z
+  simp only [Fin.sum_univ_succ (n := 4), h] at a b
+  unfold waveContrast
+  rw [encode_sum, encode_zero, Finset.sum_sub_distrib, Finset.sum_sub_distrib,
+    sub_eq_zero, sub_eq_zero]
+  exact ⟨add_left_cancel (b.1.trans a.1.symm), add_left_cancel (b.2.trans a.2.symm)⟩
+
+private lemma polar_multiple {s : Direction} {v u : Z} (hv : Polar s v) (hu : Polar s u)
+    (hn : v ≠ 0) : ∃ c : ℂ, c • v = u := by
+  have ha : Polar s (v + u) := by
+    unfold Polar
+    rw [map_add, hv, hu, smul_add]
+  have he := polar_null ha
+  rw [add_dotProduct, dotProduct_add, dotProduct_add, polar_null hv, polar_null hu,
+    dotProduct_comm u v, zero_add, add_zero, ← two_mul] at he
+  exact parallel_of_cross_zero hn
+    (null_parallel (polar_null hv) (polar_null hu) ((mul_eq_zero.mp he).resolve_left (by norm_num)))
+
+/-- After one wave has been aligned, all zero-sum contrasts are proportional
+when summed over direction groups. The same scalar works for every group. -/
+lemma contrast_proportional (w : Fin 5 → VacuumWave F) (q r t : Fin 5 → ℝ) (u v : ℝ)
+    (hr : ∑ i, waveContrast w q r u i = 0) (ht : ∑ i, waveContrast w q t v i = 0)
+    (hn : waveContrast w q r u 0 ≠ 0) :
+    ∃ c : ℂ, ∀ S : Finset (Fin 4), (∀ i ∈ S, ∀ j : Fin 4,
+        (w i.succ).dir.unit = (w j.succ).dir.unit → j ∈ S) →
+      (∑ i ∈ S, waveContrast w q t v i) = c • ∑ i ∈ S, waveContrast w q r u i := by
+  have a (i : Fin 4) : Polar (w i.succ).dir (waveContrast w q r u i) :=
+    polar_diff (w i.succ) _ _
+  have b (i : Fin 4) : Polar (w i.succ).dir (waveContrast w q t v i) :=
+    polar_diff (w i.succ) _ _
+  obtain ⟨c, hc⟩ := polar_multiple (a 0) (b 0) hn
+  refine ⟨c, fun S hs => ?_⟩
+  rw [← sub_eq_zero, Finset.smul_sum, ← Finset.sum_sub_distrib]
+  refine polar_groups_zero w _ ?_ ?_ (sub_eq_zero.mpr hc.symm) S hs
+  · intro i
+    unfold Polar
+    rw [map_sub, map_smul, a i, b i, smul_sub, smul_comm c]
+  · rw [Finset.sum_sub_distrib, ← Finset.smul_sum, hr, ht, smul_zero, sub_zero]
+
+end
+
+
+/-!
+## L. Pulse fronts
+-/
+
+/-- A finite onset in physical time. The plane phase decreases as time
+increases. A change occurs arbitrarily close to the front from below. -/
+def HasWaveFront {F : FreeSpace} (w : VacuumWave F) (a : ℝ) : Prop :=
+  (∀ z > a, deriv w.e z = 0 ∧ deriv w.b z = 0) ∧
+  ∀ b < a, ∃ z > b, z ≤ a ∧ ¬ (deriv w.e z = 0 ∧ deriv w.b z = 0)
+
+/-- In a silent quintet with distinct directions at most one front can
+arrive strictly after the earliest one. -/
+lemma four_fronts {F : FreeSpace} (w : Fin 5 → VacuumWave F) (a : Fin 5 → ℝ)
+    (hf : ∀ i, HasWaveFront (w i) (a i))
+    (hi : Function.Injective (fun i => (w i).dir.unit))
+    (x : Space) (hw : ∀ t, (∑ i, planeWave (w i).e F.c (w i).dir t x) = 0 ∧
+      (∑ i, planeWave (w i).b F.c (w i).dir t x) = 0) :
+    ∃ m : ℝ, ∀ i, m ≤ ⟪x, (w i).dir.unit⟫_ℝ - a i ∧
+      ∀ j, m < ⟪x, (w i).dir.unit⟫_ℝ - a i →
+        m < ⟪x, (w j).dir.unit⟫_ℝ - a j → i = j := by
+  classical
+  let q (i : Fin 5) := ⟪x, (w i).dir.unit⟫_ℝ
+  let d (i : Fin 5) := q i - a i
+  obtain ⟨k, _, hk⟩ := Finset.exists_min_image Finset.univ d Finset.univ_nonempty
+  refine ⟨d k, fun i => ⟨hk i (Finset.mem_univ _), ?_⟩⟩
+  intro j h₁ h₂
+  by_contra hne
+  have hd : d k < min (d i) (d j) := lt_min h₁ h₂
+  obtain ⟨z, hz, _, hnk⟩ := (hf k).2 (q k - min (d i) (d j))
+    (by change q k - a k < _ at hd; linarith)
+  let v (l : Fin 5) := complexFieldPair F (deriv (w l).e (q l + (z - q k)))
+    (deriv (w l).b (q l + (z - q k)))
+  have hv (l) (hl : min (d i) (d j) ≤ d l) : v l = 0 :=
+    (encode_zero F _ _).mpr ((hf l).1 _ (by change _ ≤ q l - a l at hl; linarith))
+  have hn : v k ≠ 0 := by
+    simpa only [ne_eq, v, show q k + (z - q k) = z by ring, encode_zero] using hnk
+  have ht (u : ℝ) : F.c.1 * (Time.mk (-u / F.c.1)).val = -u :=
+    mul_div_cancel₀ _ F.c.val_ne_zero
+  have bal (u : ℝ) : (∑ i, (w i).e (q i + u)) = 0 ∧ (∑ i, (w i).b (q i + u)) = 0 := by
+    simpa only [planeWave, ht, sub_neg_eq_add, q] using hw ⟨-u / F.c.1⟩
+  have hs : ∑ l, v l = 0 := by
+    unfold v
+    rw [encode_sum, encode_zero]
+    exact derivative_balance w q (fun u => (bal u).1) (fun u => (bal u).2) _
+  let S := (Finset.univ.erase i).erase j
+  have hc : Fintype.card S ≤ 3 := by
+    unfold S
+    rw [Fintype.card_coe, Finset.card_erase_of_mem
+      (show j ∈ Finset.univ.erase i by simp [Ne.symm hne]), Finset.card_erase_of_mem
+      (Finset.mem_univ i), Finset.card_univ, Fintype.card_fin]
+  have hkS : k ∈ S := by
+    have ki : k ≠ i := by rintro rfl; exact lt_irrefl _ h₁
+    have kj : k ≠ j := by rintro rfl; exact lt_irrefl _ h₂
+    simp [S, ki, kj]
+  have hsum : ∑ l : S, v l = 0 := by
+    rw [Finset.sum_coe_sort]
+    refine (Finset.sum_subset (Finset.subset_univ S) ?_).trans hs
+    intro l _ hl
+    by_cases hli : l = i
+    · exact hli ▸ hv i (min_le_left _ _)
+    by_cases hlj : l = j
+    · exact hlj ▸ hv j (min_le_right _ _)
+    exact False.elim (hl (by simp [S, hli, hlj]))
+  let t : S := ⟨k, hkS⟩
+  have hg := group_zero hc (fun l : S => (w l).dir) (fun l => v l)
+    (fun l => wave_polar (w l) _) hsum {t} (fun l hl r e => (Subtype.ext (hi e) : l = r) ▸ hl)
+  exact hn (by simpa [t] using hg)
 
 end Electromagnetism.ThreeDimension
