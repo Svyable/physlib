@@ -78,17 +78,55 @@ lemma cut_balance (θ : ι → ℝ) (A : Finset ι) :
 ## B. Capacity obstruction
 -/
 
-/-- In any locked configuration the mismatch on every cut fits its coupling capacity. -/
-lemma locked_cut_le (θ : ι → ℝ) (Ω : ℝ) (h : ∀ i, S.phaseVelocity θ i = Ω)
-    (A : Finset ι) :
-    |∑ i ∈ A, (Ω - S.frequency i)| ≤ ∑ i ∈ A, ∑ j ∈ Aᶜ, S.coupling i j := by
+/-- Capacity bounds the net velocity correction even away from equilibrium. -/
+lemma velocity_correction_le (θ : ι → ℝ) (A : Finset ι) :
+    |∑ i ∈ A, (S.phaseVelocity θ i - S.frequency i)| ≤
+      ∑ i ∈ A, ∑ j ∈ Aᶜ, S.coupling i j := by
   have hb := S.cut_balance θ A
-  simp only [h] at hb
   rw [hb]
   refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun i _ => ?_)
   refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun j _ => ?_)
   rw [abs_mul, abs_of_nonneg (S.coupling_nonneg i j)]
   exact mul_le_of_le_one_right (S.coupling_nonneg i j) (Real.abs_sin_le_one _)
+
+/-- A cut gives a lower bound on the error of any proposed rotation rate. -/
+lemma cut_error_le (θ : ι → ℝ) (Ω : ℝ) (A : Finset ι) :
+    |∑ i ∈ A, (Ω - S.frequency i)| ≤
+      (∑ i ∈ A, |Ω - S.phaseVelocity θ i|) + ∑ i ∈ A, ∑ j ∈ Aᶜ, S.coupling i j := by
+  have he : (∑ i ∈ A, (Ω - S.frequency i)) =
+      (∑ i ∈ A, (Ω - S.phaseVelocity θ i)) +
+      ∑ i ∈ A, (S.phaseVelocity θ i - S.frequency i) := by
+    rw [← Finset.sum_add_distrib]
+    exact Finset.sum_congr rfl fun i _ => (sub_add_sub_cancel _ _ _).symm
+  rw [he]
+  exact (abs_add_le _ _).trans
+    (add_le_add (Finset.abs_sum_le_sum_abs _ _) (S.velocity_correction_le θ A))
+
+/-- At the mean rate the two sides have opposite net errors. Every unit
+of cut overload therefore forces at least two units of total absolute error. -/
+lemma twice_cut_overload_le (θ : ι → ℝ) (Ω : ℝ)
+    (hΩ : (Fintype.card ι : ℝ) * Ω = ∑ i, S.frequency i) (A : Finset ι) :
+    2 * (|∑ i ∈ A, (Ω - S.frequency i)| - ∑ i ∈ A, ∑ j ∈ Aᶜ, S.coupling i j) ≤
+      ∑ i, |Ω - S.phaseVelocity θ i| := by
+  have hz : (∑ i ∈ A, (Ω - S.frequency i)) +
+      (∑ i ∈ Aᶜ, (Ω - S.frequency i)) = 0 := by
+    rw [Finset.sum_add_sum_compl A (fun i => Ω - S.frequency i),
+      Finset.sum_sub_distrib, Finset.sum_const, Finset.card_univ, nsmul_eq_mul, hΩ, sub_self]
+  have hcap : (∑ i ∈ Aᶜ, ∑ j ∈ A, S.coupling i j) =
+      ∑ i ∈ A, ∑ j ∈ Aᶜ, S.coupling i j := by
+    rw [Finset.sum_comm]
+    exact Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => S.coupling_symm j i
+  have hc := S.cut_error_le θ Ω Aᶜ
+  rw [compl_compl, hcap, show (∑ i ∈ Aᶜ, (Ω - S.frequency i)) =
+    -(∑ i ∈ A, (Ω - S.frequency i)) by linarith, abs_neg] at hc
+  rw [← Finset.sum_add_sum_compl A (fun i => |Ω - S.phaseVelocity θ i|)]
+  linarith only [hc, S.cut_error_le θ Ω A]
+
+/-- In any locked configuration the mismatch on every cut fits its coupling capacity. -/
+lemma locked_cut_le (θ : ι → ℝ) (Ω : ℝ) (h : ∀ i, S.phaseVelocity θ i = Ω)
+    (A : Finset ι) :
+    |∑ i ∈ A, (Ω - S.frequency i)| ≤ ∑ i ∈ A, ∑ j ∈ Aᶜ, S.coupling i j := by
+  simpa only [h] using S.velocity_correction_le θ A
 
 /-- A single overloaded cut rules out a common velocity at every phase configuration. -/
 lemma no_lock_of_overloaded_cut [Nonempty ι] (A : Finset ι)
