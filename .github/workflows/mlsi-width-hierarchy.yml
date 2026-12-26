@@ -73,12 +73,15 @@ jobs:
           #print axioms QuantumRelaxation.Grid.stabilizes
           #print axioms QuantumRelaxation.Grid.search_complete
           #print axioms QuantumRelaxation.Grid.never_rejects
+          #print axioms QuantumRelaxation.Grid.budget_iff
+          #print axioms QuantumRelaxation.Grid.search_threshold
+          #print axioms QuantumRelaxation.Grid.consecutive
           LEAN
           lake env lean /tmp/Audit.lean | tee audit.log
           python3 - <<'PY'
           import re
           rows = re.findall(r"depends on axioms:\s*\[([^\]]*)\]", open("audit.log").read())
-          assert len(rows) == 20, rows
+          assert len(rows) == 23, rows
           for row in rows:
               assert set(map(str.strip, row.split(","))) <= {"propext", "Classical.choice", "Quot.sound"}
           PY

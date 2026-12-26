@@ -78,7 +78,8 @@ lemma changed_eq [Nonempty ι] (c : Code ι) : changed (ratios c) = width c := b
   unfold changed width
   congr 1
   ext i
-  simp only [mem_filter,ratios,base,ne_eq,eq_div_iff hn]
+  rw [mem_filter,mem_filter]
+  simp only [ratios,base,ne_eq,eq_div_iff hn]
 
 variable [NormedAddCommGroup H] [InnerProductSpace ℂ H]
 

@@ -28,6 +28,7 @@ it. The sentinel one above the dimension means no failure has been seen.
 - A. Executable search
 - B. Stability
 - C. Completeness
+- D. Reset calibration
 
 ## iv. References
 
@@ -70,7 +71,7 @@ variable {q : ι → ℚ} {r : ι → ι → ℚ} {t : ℚ} {m n k : ℕ}
 lemma failure_iff {w : Matched ι} :
     w ∈ failures q r t n ↔
       (∃ j ≤ n, w.1 ∈ tests ι j) ∧ passes q r t w.1 = false := by
-  simp [failures,Nat.lt_succ_iff]
+  simp [failures]
 
 lemma best_le_iff (hk : k ≤ Fintype.card ι) :
     best q r t n ≤ k ↔ ∃ w ∈ failures q r t n, mismatch q w ≤ k := by
@@ -106,7 +107,7 @@ lemma best_antitone (q : ι → ℚ) (r : ι → ι → ℚ) (t : ℚ) :
     obtain ⟨⟨a,ha,hm⟩,hf⟩ := failure_iff.mp hw
     exact failure_iff.mpr ⟨⟨a,ha.trans hij,hm⟩,hf⟩
   have hw : widths q r t i ⊆ widths q r t j :=
-    insert_subset_insert (image_subset_image hs)
+    insert_subset_insert _ (image_subset_image hs)
   exact min'_le _ _ (hw (min'_mem _ _))
 
 /-- Stabilization is existential. A plateau alone is not a stopping rule. -/
@@ -158,6 +159,61 @@ lemma never_rejects (hq : ∀ i, 0 < q i) (hn : ∑ i, q i = 1)
   simp only [winners_iff]
   refine forall_congr' fun n => ?_
   have hh : best q r t n ≤ Fintype.card ι + 1 := min'_le _ _ (mem_insert_self _ _)
+  omega
+
+
+/-! ## D. Reset calibration -/
+
+open UniformReset
+
+include e in
+lemma budget_iff (hk : k ≤ Fintype.card ι) (t : ℚ) :
+    (∃ n, best (base ι) (fun _ => base ι) t n ≤ k) ↔ ¬ Profile ι k t := by
+  constructor
+  · rintro ⟨n,hn⟩ hp
+    obtain ⟨w,hw,hm⟩ := (best_le_iff hk).mp hn
+    have hf := (failure_iff.mp hw).2
+    exact Bool.false_ne_true (hf.symm.trans (hp w.1 hm))
+  intro hh
+  unfold Profile at hh
+  obtain ⟨c,hc⟩ := not_forall.mp hh
+  obtain ⟨hw,hf⟩ := not_imp.mp hc
+  let d : Code ι := ([],c.2)
+  have hd : passes (base ι) (fun _ => base ι) t d = false := by
+    rw [← Bool.not_eq_true,scalar_pass e]
+    rw [scalar_pass e] at hf
+    exact hf
+  obtain ⟨n,hn⟩ := (exhausts d (by simp [d])).exists
+  refine ⟨n,(best_le_iff hk).mpr ⟨(d,Equiv.refl ι),?_,hw⟩⟩
+  exact failure_iff.mpr ⟨⟨n,le_rfl,hn⟩,hd⟩
+
+variable {κ K : Type*} [Fintype κ] [Nontrivial κ]
+variable [NormedAddCommGroup K] [InnerProductSpace ℂ K]
+
+include e in
+/-- The exact rate at which a search can first succeed with this width budget. -/
+lemma search_threshold (f : OrthonormalBasis κ ℂ K)
+    (hk : Fintype.card κ ≤ Fintype.card ι) (t : ℚ) :
+    (∃ n, best (base ι) (fun _ => base ι) t n ≤ Fintype.card κ) ↔
+      UniformReset.constant f < (t : ℝ) := by
+  rw [budget_iff e hk,width_threshold e f hk,not_le]
+
+include e in
+/-- Every intermediate width occurs at a rational query. The eventual answer
+is exactly the larger of the two consecutive dimensions. -/
+lemma consecutive {J L : Type*} [Fintype J] [Nontrivial J]
+    [NormedAddCommGroup L] [InnerProductSpace ℂ L]
+    (f : OrthonormalBasis κ ℂ K) (g : OrthonormalBasis J ℂ L)
+    (hk : Fintype.card κ ≤ Fintype.card ι) (hj : Fintype.card J + 1 = Fintype.card κ) :
+    ∃ t : ℚ, ∀ᶠ n in atTop,
+      best (base ι) (fun _ => base ι) t n = Fintype.card κ := by
+  obtain ⟨a,ha,hb⟩ := exists_rat_btwn (strict_dimension f g (by omega))
+  obtain ⟨n,hn⟩ := (search_threshold e f hk a).mpr ha
+  refine ⟨a,?_⟩
+  filter_upwards [eventually_ge_atTop n] with j hjn
+  have hu := (best_antitone (base ι) (fun _ => base ι) a hjn).trans hn
+  have hl : ¬ best (base ι) (fun _ => base ι) a j ≤ Fintype.card J :=
+    fun h => hb.not_ge ((search_threshold e g (by omega) a).mp ⟨j,h⟩).le
   omega
 
 end QuantumRelaxation.Grid
