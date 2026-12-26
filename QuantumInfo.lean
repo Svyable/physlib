@@ -88,6 +88,7 @@ public import QuantumInfo.Measurements.RetainedGuessing
 public import QuantumInfo.Measurements.SensorEvidence
 public import QuantumInfo.Measurements.SequentialGuessing
 public import QuantumInfo.Measurements.SpinNetworkCapacity
+public import QuantumInfo.Measurements.SpinRecombination
 public import QuantumInfo.Measurements.SpinTransition
 public import QuantumInfo.Measurements.TraceDistance
 public import QuantumInfo.Operators.Unitary
