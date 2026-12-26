@@ -1,0 +1,63 @@
+name: Activated escape variance replay
+on:
+  push:
+    branches: ['research/activated-escape-variance']
+  pull_request:
+    paths:
+      - 'Physlib/StatisticalMechanics/ActivatedEscape/Variance.lean'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  kernel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Exact head and toolchain
+        run: |
+          set -euxo pipefail
+          test "$(git rev-parse HEAD)" = "${{ github.event.pull_request.head.sha || github.sha }}"
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Build actual Physlib module
+        run: |
+          set -euxo pipefail
+          lake exe cache get
+          lake build Physlib.StatisticalMechanics.ActivatedEscape.Variance
+          lake env lean -DwarningAsError=true Physlib/StatisticalMechanics/ActivatedEscape/Variance.lean
+          if grep -nE '\b(sorry|admit|native_decide)\b|^[[:space:]]*axiom ' Physlib/StatisticalMechanics/ActivatedEscape/Variance.lean; then exit 1; fi
+      - name: Audit and replay actual public module
+        run: |
+          set -euxo pipefail
+          cat > /tmp/VarianceAudit.lean <<'LEAN'
+          import Physlib.StatisticalMechanics.ActivatedEscape.Variance
+          #print axioms ActivatedEscape.hasDerivAt_escapeRate
+          #print axioms ActivatedEscape.hasDerivAt_escapeRateSlope
+          #print axioms ActivatedEscape.escapeRateCurvature_antitone
+          #print axioms ActivatedEscape.escapeRateCurvature_pos
+          #print axioms ActivatedEscape.adjustedRate_convex
+          #print axioms ActivatedEscape.adjustedRate_concave
+          #print axioms ActivatedEscape.inverseTemperatureVariance_eq_centered
+          #print axioms ActivatedEscape.inverseTemperatureVariance_nonneg
+          #print axioms ActivatedEscape.hazardGap_lower
+          #print axioms ActivatedEscape.hazardGap_upper
+          #print axioms ActivatedEscape.symmetricHazardGap_bounds
+          #print axioms ActivatedEscape.tendsto_symmetricHazardGap
+          #print axioms ActivatedEscape.scheduleSurvival_div_constant
+          #print axioms ActivatedEscape.survival_ratio_bounds
+          #print axioms ActivatedEscape.zero_barrier_gap_and_curvature
+          LEAN
+          lake env lean -DwarningAsError=true /tmp/VarianceAudit.lean | tee audit.log
+          python3 - <<'PY'
+          import re
+          s=open("audit.log").read()
+          rows=re.findall(r"'([^']+)' (?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)",s)
+          assert len(rows)==15,rows
+          for n,a in rows:
+              assert set(filter(None,map(str.strip,a.split(",")))) <= {"propext","Classical.choice","Quot.sound"},(n,a)
+          PY
+          lake env leanchecker --verbose Physlib.StatisticalMechanics.ActivatedEscape.Variance
