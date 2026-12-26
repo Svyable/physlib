@@ -44,14 +44,19 @@ jobs:
           #print axioms QuantumRelaxation.trace_log
           #print axioms QuantumRelaxation.spectral_test
           #print axioms QuantumRelaxation.energy_test
+          #print axioms QuantumRelaxation.generator_entropy
+          #print axioms QuantumRelaxation.lindblad_mlsi
+          #print axioms QuantumRelaxation.measurement_bound
+          #print axioms QuantumRelaxation.entropy_continuous
           #print axioms QuantumRelaxation.lindblad_flow
           #print axioms QuantumRelaxation.lindblad_contraction
+          #print axioms QuantumRelaxation.lindblad_contraction_of_gap
           LEAN
           lake env lean /tmp/Audit.lean | tee audit.log
           python3 - <<'PY'
           import re
           rows = re.findall(r"depends on axioms:\s*\[([^\]]*)\]", open("audit.log").read())
-          assert len(rows) == 17, rows
+          assert len(rows) == 22, rows
           for row in rows:
               assert set(map(str.strip, row.split(","))) <= {"propext", "Classical.choice", "Quot.sound"}
           PY

@@ -5,9 +5,9 @@ Authors: Sven Hardy Benson
 -/
 module
 
-public import Physlib.StatisticalMechanics.OverlapGap
-public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
+public import Mathlib.Analysis.InnerProductSpace.PiL2
+public import Physlib.StatisticalMechanics.OverlapGap
 
 /-!
 # Quantum entropy in two spectral bases
@@ -25,7 +25,7 @@ space pairs the two bases and assigns each pair its squared overlap.
 
 - `relative_lift` identifies the quantum entropy with the lifted functional.
 - `quantum_mlsi` gives the modified logarithmic Sobolev inequality.
-- `contraction` uses only fixed-projector derivatives and spectral continuity.
+- `contraction` uses only fixed-projector derivatives and entropy continuity.
 
 ## iii. Table of contents
 
@@ -263,10 +263,10 @@ lemma network_of_gap [Nontrivial ι] (hq : ∀ i, m ≤ q i) (hm : 0 < m)
 /-! ## C. Entropy contraction -/
 
 /-- A trajectory specified by the two families of frozen projector equations.
-Only the eigenvalues, and not the choice of eigenvectors, need be continuous. -/
+Only the entropy and populations need be continuous. -/
 structure Flow (q : ι → ℝ) (r : ι → ι → ℝ) (ρ : ℝ → Density ι H) : Prop where
-  /-- Continuous spectral labels on the physical half-line. -/
-  spectral : ∀ a, ContinuousOn (fun s => (ρ s).p a) (Set.Ici 0)
+  /-- Continuity of the negative von Neumann entropy. -/
+  entropy : ContinuousOn (fun s => ∑ a, (ρ s).p a * log ((ρ s).p a)) (Set.Ici 0)
   /-- Continuous energy populations. -/
   populations : ∀ i, ContinuousOn (fun s => read e (ρ s) i) (Set.Ici 0)
   /-- Energy projector test. -/
@@ -329,9 +329,8 @@ lemma frozen_derivative (h : Network q r m g) (hf : Flow e q r ρt) {s : ℝ} (h
 lemma contraction (h : Network q r m g) (hf : Flow e q r ρt) {t : ℝ} (ht : 0 ≤ t) :
     relative e (ρt t) q ≤ exp (-(m * g * t)) * relative e (ρt 0) q := by
   refine comparison (D := fun s => relative e (ρt s) q) ht ?_ ?_
-  · have he (a : ι) := continuous_mul_log.comp_continuousOn (hf.spectral a)
-    apply ContinuousOn.mono _ (Set.Icc_subset_Ici_self : Set.Icc 0 t ⊆ Set.Ici 0)
-    exact (continuousOn_finsetSum _ fun a _ => he a).sub
+  · apply ContinuousOn.mono _ (Set.Icc_subset_Ici_self : Set.Icc 0 t ⊆ Set.Ici 0)
+    exact hf.entropy.sub
       (continuousOn_finsetSum _ fun i _ => (hf.populations i).mul_const _)
   intro s hs
   refine ⟨fun u => frozen e (ρt s) q (ρt u), _, ?_, ?_,

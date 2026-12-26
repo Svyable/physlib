@@ -20,6 +20,8 @@ marginals of the reversible overlap flow.
 ## ii. Key results
 
 - `trace_log` identifies the entropy as the expectation of the logarithm difference.
+- `lindblad_mlsi` controls entropy by the expected log generator.
+- `entropy_continuous` removes all regularity assumptions on spectral labels.
 - `lindblad_contraction` gives exponential contraction from time zero.
 
 ## iii. Table of contents
@@ -158,6 +160,33 @@ lemma energy_test (h : Network q r m g) (hc : ∀ i, Commute (proj (e i)) (G ℏ
   simp only [map_sum, map_sub, ← Complex.coe_smul, map_smul, expect_proj, smul_eq_mul,
     Complex.ofReal_sum, Complex.ofReal_sub, Complex.ofReal_mul]
 
+/-- The overlap Dirichlet expression is exactly minus the expected generator
+on the log difference, including all off-diagonal contributions. -/
+lemma generator_entropy (h : Network q r m g) (hc : ∀ i, Commute (proj (e i)) (G ℏ Hm))
+    (hp : ∀ a, 0 < ρ.p a) :
+    expect ρ (lindbladGenerator ℏ Hm (transition e r)
+      (spectralLog ρ.basis ρ.p - spectralLog e q)) = ((-dissipation e ρ q r : ℝ) : ℂ) := by
+  have hd : -dissipation e ρ q r =
+      (∑ a, (∑ i, flux e ρ q r (i,a)) * Real.log (ρ.p a)) -
+      ∑ i, (∑ a, flux e ρ q r (i,a)) * Real.log (q i) := by
+    unfold dissipation conductance
+    rw [← ReversibleFlow.pairing _ (ReversibleFlow.Overlap.symmetry h.balance (weights e ρ)),
+      Fintype.sum_prod_type]
+    simp only [ratio, Real.log_div (hp _).ne' (h.positive _).ne', mul_sub,
+      sum_sub_distrib, sum_mul, flux, conductance]
+    rw [sum_comm]
+  simp only [hd, spectralLog, map_sub, map_sum, map_smul, spectral_test e ρ ℏ Hm h,
+    energy_test e ρ ℏ Hm h hc, Complex.ofReal_sub, Complex.ofReal_sum, Complex.ofReal_mul,
+    smul_eq_mul, mul_comm]
+
+/-- Modified logarithmic Sobolev inequality directly for the Heisenberg generator. -/
+lemma lindblad_mlsi (h : Network q r m g) (hc : ∀ i, Commute (proj (e i)) (G ℏ Hm))
+    (hp : ∀ a, 0 < ρ.p a) :
+    m * g * relative e ρ q ≤ -(expect ρ (lindbladGenerator ℏ Hm (transition e r)
+      (spectralLog ρ.basis ρ.p - spectralLog e q))).re := by
+  rw [generator_entropy e ρ ℏ Hm h hc hp, Complex.ofReal_re, neg_neg]
+  exact quantum_mlsi e ρ h hp
+
 /-! ## C. Evolution -/
 
 variable {ρt : ℝ → Density ι H}
@@ -182,13 +211,66 @@ private lemma test_derivative (L : ι × ι → (H →L[ℂ] H))
   filter_upwards [Ioi_mem_nhds hs] with t ht'
   rw [← path t (le_of_lt ht'), expect_proj, Complex.ofReal_re]
 
+omit [CompleteSpace H] [DecidableEq ι] in
+/-- Projective measurement can only increase von Neumann entropy. -/
+lemma measurement_bound :
+    ∑ i, read e ρ i * Real.log (read e ρ i) ≤ ∑ a, ρ.p a * Real.log (ρ.p a) := by
+  calc
+    _ ≤ ∑ i, ∑ a, weights e ρ i a * (ρ.p a * Real.log (ρ.p a)) := by
+      refine sum_le_sum fun i _ => ?_
+      exact Real.convexOn_mul_log.map_sum_le (p := ρ.p)
+        (fun a _ => weights_nonneg e ρ i a) (rows e ρ i) (fun a _ => ρ.pos a)
+    _ = _ := by rw [sum_comm]; simp only [← sum_mul, cols, one_mul]
+
+omit [DecidableEq ι] in
+/-- Entropy is continuous even with arbitrary time-dependent relabeling and
+degeneracies. Maximize negative measurement entropy over all bases. -/
+lemma entropy_continuous (L : ι × ι → (H →L[ℂ] H))
+    (path : ∀ t, 0 ≤ t → ∀ A, expect (ρt t) A = expect (ρt 0) (lindbladEvolution ℏ Hm L t A)) :
+    ContinuousOn (fun t => ∑ a, (ρt t).p a * Real.log ((ρt t).p a)) (Set.Ici 0) := by
+  have : FiniteDimensional ℂ H := Module.Finite.of_basis (ρt 0).basis.toBasis
+  have := FiniteDimensional.proper ℂ H
+  let S := Set.range (fun b : OrthonormalBasis ι ℂ H => (b : ι → H))
+  have hk : IsCompact (closure S) := by
+    apply (isCompact_univ_pi (fun _ : ι => isCompact_sphere (0 : H) 1)).closure_of_subset
+    rintro _ ⟨b,rfl⟩ i _
+    simp
+  let p := fun (t : ℝ) (v : ι → H) i =>
+    (expect (ρt 0) (lindbladEvolution ℏ Hm L t (proj (v i)))).re
+  let F := fun t v => ∑ i, p t v i * Real.log (p t v i)
+  have hT : Continuous (lindbladEvolution ℏ Hm L) :=
+    continuous_iff_continuousAt.mpr fun t => (hasDerivAt_lindbladEvolution ℏ Hm L t).continuousAt
+  have hf : Continuous (fun x : ℝ × (ι → H) => F x.1 x.2) := by
+    refine continuous_finsetSum _ fun i _ => Real.continuous_mul_log.comp ?_
+    have hv : Continuous (fun x : ℝ × (ι → H) => x.2 i) := (continuous_apply i).comp continuous_snd
+    have hr : Continuous (fun x : ℝ × (ι → H) => proj (x.2 i)) :=
+      (((rankOne ℂ (E := H) (F := H)).flip.cont.comp hv).clm_apply hv)
+    exact Complex.continuous_re.comp ((expect (ρt 0)).continuous.comp
+      ((hT.comp continuous_fst).clm_apply hr))
+  refine (hk.continuous_sSup (f := F) hf).continuousOn.congr ?_
+  intro t ht
+  have he (b : OrthonormalBasis ι ℂ H) :
+      F t b = ∑ i, read b (ρt t) i * Real.log (read b (ρt t) i) := by
+    simp only [F, p, ← path t ht, expect_proj, Complex.ofReal_re]
+  symm
+  apply IsGreatest.csSup_eq
+  constructor
+  · refine ⟨(ρt t).basis, subset_closure (Set.mem_range_self (ρt t).basis), ?_⟩
+    simp only [he, read_self]
+  rintro _ ⟨v,hv,rfl⟩
+  have hc : Continuous (F t) := hf.comp (continuous_const.prodMk continuous_id)
+  refine le_on_closure (f := F t) (g := fun _ => ∑ a, (ρt t).p a * Real.log ((ρt t).p a))
+    ?_ hc.continuousOn continuousOn_const hv
+  rintro _ ⟨b,rfl⟩
+  rw [he]
+  exact measurement_bound b _
+
 /-- The dual Lindblad orbit satisfies both projector equations. -/
 lemma lindblad_flow (h : Network q r m g) (hc : ∀ i, Commute (proj (e i)) (G ℏ Hm))
-    (spectral : ∀ a, ContinuousOn (fun s => (ρt s).p a) (Set.Ici 0))
     (path : ∀ t, 0 ≤ t → ∀ A, expect (ρt t) A =
       expect (ρt 0) (lindbladEvolution ℏ Hm (transition e r) t A)) :
     Flow e q r ρt := by
-  refine ⟨spectral, ?_, fun s hs i => test_derivative e ℏ Hm _ path i hs
+  refine ⟨entropy_continuous ℏ Hm _ path, ?_, fun s hs i => test_derivative e ℏ Hm _ path i hs
     (energy_test e _ ℏ Hm h hc i), fun s hs a => test_derivative (ρt s).basis ℏ Hm _ path a hs
     (spectral_test e _ ℏ Hm h a)⟩
   intro i
@@ -202,11 +284,24 @@ lemma lindblad_flow (h : Network q r m g) (hc : ∀ i, Commute (proj (e i)) (G �
 /-- Full relative entropy contracts for a spectrally resolved dual Lindblad orbit,
 including singular initial states. No regularity of the eigenvectors is required. -/
 lemma lindblad_contraction (h : Network q r m g) (hc : ∀ i, Commute (proj (e i)) (G ℏ Hm))
-    (spectral : ∀ a, ContinuousOn (fun s => (ρt s).p a) (Set.Ici 0))
     (path : ∀ t, 0 ≤ t → ∀ A, expect (ρt t) A =
       expect (ρt 0) (lindbladEvolution ℏ Hm (transition e r) t A))
     {t : ℝ} (ht : 0 ≤ t) :
     relative e (ρt t) q ≤ Real.exp (-(m * g * t)) * relative e (ρt 0) q :=
-  contraction e h (lindblad_flow e ℏ Hm h hc spectral path) ht
+  contraction e h (lindblad_flow e ℏ Hm h hc path) ht
+
+/-- A positive classical Poincaré bound alone gives a rate of m²g.
+There is no separate hypothesis on escape rates or on spectral regularity. -/
+lemma lindblad_contraction_of_gap [Nontrivial ι] (hq : ∀ i, m ≤ q i) (hm : 0 < m)
+    (hn : ∑ i, q i = 1) (hr : ∀ i j, 0 ≤ r i j)
+    (hb : ∀ i j, q i * r i j = q j * r j i)
+    (hg : ReversibleFlow.Gap (fun i j => q i * r i j) q g) (hg0 : 0 < g)
+    (hc : ∀ i, Commute (proj (e i)) (G ℏ Hm))
+    (path : ∀ t, 0 ≤ t → ∀ A, expect (ρt t) A =
+      expect (ρt 0) (lindbladEvolution ℏ Hm (transition e r) t A))
+    {t : ℝ} (ht : 0 ≤ t) :
+    relative e (ρt t) q ≤ Real.exp (-(m ^ 2 * g * t)) * relative e (ρt 0) q := by
+  rw [pow_two, mul_assoc m m g]
+  exact lindblad_contraction e ℏ Hm (network_of_gap hq hm hn hr hb hg hg0) hc path ht
 
 end QuantumRelaxation
