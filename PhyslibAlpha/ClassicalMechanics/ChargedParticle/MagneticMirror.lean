@@ -89,8 +89,8 @@ lemma firstMirrorPoint_iff {μ E a b : ℝ} {B φ : ℝ → ℝ}
   refine ⟨x, ⟨hax, hx.2⟩, hxe, ?_⟩
   intro y hy
   by_contra! h
-  obtain ⟨t, ht, hte⟩ := hit y ⟨hy.1, hy.2.le.trans hx.2⟩ h
-  exact (ht.2.trans_lt hy.2).not_ge (hmin ⟨⟨ht.1, ht.2.trans (hy.2.le.trans hx.2)⟩, hte⟩)
+  obtain ⟨t, ht, htEq⟩ := hit y ⟨hy.1, hy.2.le.trans hx.2⟩ h
+  exact (ht.2.trans_lt hy.2).not_ge (hmin ⟨⟨ht.1, ht.2.trans (hy.2.le.trans hx.2)⟩, htEq⟩)
 
 /-!
 
