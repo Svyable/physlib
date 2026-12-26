@@ -6,6 +6,7 @@ Authors: Sven Hardy Benson
 module
 
 public import PhyslibAlpha.Plasma.AdiabaticConfinement
+import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Linarith
@@ -66,15 +67,16 @@ variable {z u : ℝ → ℝ} {κ ω A : ℝ}
 /-- Differentiate the magnetic potential to obtain the oscillator coefficient. -/
 lemma mirror_force (μ B G y : ℝ) :
     -deriv (fun r => μ * (B + G * r ^ 2)) y = -(2 * μ * G) * y := by
-  have h := ((((hasDerivAt_id' y).pow 2).const_mul G).const_add B).const_mul μ
-  rw [h.deriv]
+  have h := ((((hasDerivAt_id' y).fun_pow 2).const_mul G).const_add B).const_mul μ
+  have hd : HasDerivAt (fun r => μ * (B + G * r ^ 2)) _ y := h
+  rw [hd.deriv]
   ring
 
 /-- Twice the energy above the bottom of the well is conserved. -/
 lemma Bounce.energy (h : Bounce κ z u) (t : ℝ) :
     u t ^ 2 + κ * z t ^ 2 = u 0 ^ 2 + κ * z 0 ^ 2 := by
   have hd (s : ℝ) : HasDerivAt (fun r => u r ^ 2 + κ * z r ^ 2) 0 s := by
-    refine (((h.velocity s).pow 2).add (((h.position s).pow 2).const_mul κ)).congr_deriv ?_
+    refine (((h.velocity s).fun_pow 2).add (((h.position s).fun_pow 2).const_mul κ)).congr_deriv ?_
     ring
   exact is_const_of_deriv_eq_zero (f := fun r => u r ^ 2 + κ * z r ^ 2)
     (fun s => (hd s).differentiableAt) (fun s => (hd s).deriv) t 0
