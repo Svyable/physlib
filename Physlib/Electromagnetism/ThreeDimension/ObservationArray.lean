@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.Dual
 public import Mathlib.LinearAlgebra.Vandermonde
+public import Mathlib.Topology.Instances.AddCircle.DenseSubgroup
+public import Mathlib.Topology.Instances.RealVectorSpace
 public import Physlib.Electromagnetism.ThreeDimension.Observation
 
 /-!
@@ -28,6 +30,7 @@ linear constraints. A Vandermonde argument excludes global cancellation.
 - `least_two_detectors` gives the exact minimum for every pair.
 - `least_three_detectors` extends the minimum to arbitrary triples.
 - `parallel_line_bound` bounds the count using a parallel line cover.
+- `four_not_invisible` excludes four waves on arrays with no spatial alias.
 - `least_tetrahedron` proves sharpness at any four affinely independent sites.
 
 ## iii. Table of contents
@@ -39,6 +42,7 @@ linear constraints. A Vandermonde argument excludes global cancellation.
 - E. Periodic waves on two parallel lines
 - F. Reciprocal lattice and polarizations
 - G. Lattice cancellation and midpoint detection
+- H. Excluding four waves by detector placement
 
 ## iv. References
 
@@ -699,5 +703,183 @@ lemma least_tetrahedron (F : FreeSpace) (p : Space) (q : Fin 3 → Space)
     split
     · exact ⟨1, by simp⟩
     · exact ⟨0, by simp⟩
+
+
+/-!
+## H. Excluding four waves by detector placement
+-/
+
+section
+
+variable {D : Set Space} {p : Space}
+
+/-- No nonzero linear measurement of the baselines takes only integer values.
+Equivalently, the array lies in no family of equally spaced parallel planes. -/
+def NoSpatialAlias (D : Set Space) (p : Space) : Prop :=
+  ∀ L : Space →ₗ[ℝ] ℝ, (∀ x ∈ D, ∃ k : ℤ, L (x - p) = k) → L = 0
+
+private lemma delay_closure (h : NoSpatialAlias D p) (L : Space →ₗ[ℝ] ℝ)
+    (G : AddSubgroup ℝ) (hg : ∀ x ∈ D, L (x - p) ∈ G) (y : Space) :
+    L y ∈ closure (G : Set ℝ) := by
+  rcases G.dense_or_isCyclic with hd | hc
+  · exact hd _
+  obtain ⟨a, ha⟩ := (AddSubgroup.isAddCyclic_iff_exists_zmultiples_eq G).mp hc
+  have step (x) (hx : x ∈ D) : ∃ k : ℤ, (k : ℝ) * a = L (x - p) := by
+    have t := hg x hx
+    rw [← ha, AddSubgroup.mem_zmultiples_iff] at t
+    simpa only [zsmul_eq_mul] using t
+  have hl : L = 0 := by
+    by_cases ha' : a = 0
+    · apply h
+      intro x hx
+      obtain ⟨k, hk⟩ := step x hx
+      exact ⟨0, by simp [← hk, ha']⟩
+    have e : a⁻¹ • L = 0 := by
+      apply h
+      intro x hx
+      obtain ⟨k, hk⟩ := step x hx
+      refine ⟨k, ?_⟩
+      rw [LinearMap.smul_apply, smul_eq_mul, ← hk, mul_comm _ a, inv_mul_cancel_left₀ ha']
+    exact (smul_eq_zero.mp e).resolve_left (inv_ne_zero ha')
+  rw [hl, LinearMap.zero_apply]
+  exact subset_closure G.zero_mem
+
+private lemma linear_record (h : NoSpatialAlias D p) (f : Space → V)
+    (hf : Continuous f) (ha : ∀ x y, f (x + y) = f x + f y)
+    (hz : ∀ x ∈ D, f (x - p) = 0) (y : Space) : f y = 0 := by
+  let g : Space →+ V := { toFun := f
+    map_zero' := by simpa using (ha 0 0).symm
+    map_add' := ha }
+  apply PiLp.ext
+  intro i
+  let L : Space →ₗ[ℝ] ℝ := (PiLp.proj 2 (fun _ : Fin 3 => ℝ) (𝕜 := ℝ) i).toLinearMap.comp
+    (g.toRealLinearMap hf).toLinearMap
+  have e : L = 0 := by
+    apply h
+    intro x hx
+    refine ⟨0, ?_⟩
+    change f (x - p) i = _
+    simp [hz x hx]
+  exact DFunLike.congr_fun e y
+
+private lemma constant_increment (h : NoSpatialAlias D p) (L : Space →ₗ[ℝ] ℝ)
+    (f d : ℝ → V) (hf : ∀ u, HasDerivAt f (d u) u)
+    (hd : ∀ x ∈ D, Function.Periodic d (L (x - p))) (y : Space) (u v : ℝ) :
+    f (u + L y) - f u = f (v + L y) - f v := by
+  let G : AddSubgroup ℝ :=
+    { carrier := {r | Function.Periodic d r}
+      zero_mem' := by change Function.Periodic d 0; intro z; simp
+      add_mem' := fun ha hb => Function.Periodic.add_period ha hb
+      neg_mem' := fun ha => Function.Periodic.neg ha }
+  have fc : Continuous f := continuous_iff_continuousAt.mpr fun z => (hf z).continuousAt
+  have hc : IsClosed {r : ℝ | f (u + r) - f u = f (v + r) - f v} :=
+    isClosed_eq (by fun_prop) (by fun_prop)
+  refine closure_minimal ?_ hc (delay_closure h L G hd y)
+  intro r hr
+  have per : Function.Periodic d r := hr
+  have hz (z : ℝ) : HasDerivAt (fun t => f (t + r) - f t) 0 z := by
+    have a := ((hf (z + r)).scomp z ((hasDerivAt_id' z).add_const r))
+    simpa [Function.comp_def, per z] using a.sub (hf z)
+  exact is_const_of_deriv_eq_zero (fun z => (hz z).differentiableAt)
+    (fun z => (hz z).deriv) u v
+
+variable {F : FreeSpace}
+
+private lemma record_zero (h : NoSpatialAlias D p) (hp : p ∈ D)
+    (w : Fin 4 → VacuumWave F) (q : Fin 4 → ℝ) (f : Fin 4 → ℝ → V)
+    (hf : ∀ i, Differentiable ℝ (f i))
+    (hz : ∀ x ∈ D, ∀ u, (∑ i, f i (q i + relativeDelay w i (x - p) + u)) = 0)
+    (hd : ∀ (S : Finset (Fin 3)) (L : Space →ₗ[ℝ] ℝ),
+      (∀ i : Fin 3, i ∈ S ↔ relativeDelay w i.succ = L) →
+      ∀ x ∈ D, Function.Periodic (fun z => ∑ i ∈ S, deriv (f i.succ) (q i.succ + z))
+        (L (x - p))) (y : Space) (u : ℝ) :
+    (∑ i, f i (q i + relativeDelay w i y + u)) = 0 := by
+  classical
+  let a (x : Space) (i : Fin 4) := f i (q i + relativeDelay w i x + u)
+  have hc : Continuous (fun x => ∑ i, a x i) := by
+    refine continuous_finsetSum _ fun i _ => (hf i).continuous.comp ?_
+    exact (continuous_const.add (relativeDelay w i).continuous_of_finiteDimensional).add
+      continuous_const
+  refine linear_record h _ hc ?_ (fun x hx => hz x hx u) y
+  intro x z
+  have h0 : (∑ i, a 0 i) = 0 := by simpa [a] using hz p hp u
+  suffices e : (∑ i, a (x + z) i) - (∑ i, a x i) = (∑ i, a z i) - (∑ i, a 0 i) by
+    rw [h0, sub_zero] at e
+    rw [sub_eq_iff_eq_add.mp e, add_comm]
+  rw [← Finset.sum_sub_distrib, ← Finset.sum_sub_distrib, Fin.sum_univ_succ,
+    Fin.sum_univ_succ]
+  have az (t : Space) : a t 0 = f 0 (q 0 + u) := by simp [a, relativeDelay]
+  simp only [az, sub_self, zero_add]
+  let l (i : Fin 3) := relativeDelay w i.succ
+  have hm : ∀ i ∈ Finset.univ, l i ∈ Finset.univ.image l :=
+    fun i hi => Finset.mem_image_of_mem l hi
+  rw [← Finset.sum_fiberwise_of_maps_to hm, ← Finset.sum_fiberwise_of_maps_to hm
+    (fun i : Fin 3 => a z i.succ - a 0 i.succ)]
+  refine Finset.sum_congr rfl fun L _ => ?_
+  let S := Finset.univ.filter (fun i => l i = L)
+  have hs (i : Fin 3) : i ∈ S ↔ relativeDelay w i.succ = L := by simp [S, l]
+  have eq (t : Space) : (∑ i ∈ S, a t i.succ) =
+      ∑ i ∈ S, f i.succ (q i.succ + (u + L t)) := by
+    refine Finset.sum_congr rfl fun i hi => ?_
+    simp only [a, (hs i).mp hi, add_assoc, add_comm u]
+  have e := constant_increment h L _ _
+    (shifted_sum_deriv (fun i : Fin 3 => f i.succ) (fun i => hf i.succ)
+      (fun i => q i.succ) S) (hd S L hs) z (u + L x) u
+  rw [Finset.sum_sub_distrib, Finset.sum_sub_distrib, eq, eq, eq, eq,
+    map_zero, add_zero, map_add, ← add_assoc u]
+  exact e
+
+/-- Full electric and magnetic histories on an array without a spatial alias
+detect every nonzero superposition of four differentiable vacuum waves. -/
+lemma four_not_invisible (F : FreeSpace) (hp : p ∈ D) (h : NoSpatialAlias D p) :
+    4 ∉ invisibleCounts F D := by
+  rintro ⟨w, hw, t, y, hy⟩
+  let q (i : Fin 4) := ⟪p, (w i).dir.unit⟫_ℝ
+  let r (x : Space) (i : Fin 4) := q i + relativeDelay w i (x - p)
+  have eq (x : Space) (u : ℝ) (i : Fin 4) :
+      r x i + u = ⟪x, (w i).dir.unit⟫_ℝ -
+        F.c.1 * (Time.mk ((⟪x - p, (w 0).dir.unit⟫_ℝ - u) / F.c.1)).val := by
+    simp only [r, q, relativeDelay, LinearMap.coe_mk, AddHom.coe_mk,
+      mul_div_cancel₀ _ F.c.val_ne_zero, inner_sub_left]
+    ring
+  have hz (x : Space) (hx : x ∈ D) (u : ℝ) :
+      (∑ i, (w i).e (r x i + u)) = 0 ∧ (∑ i, (w i).b (r x i + u)) = 0 := by
+    simp only [eq]
+    exact hw x hx ⟨(⟪x - p, (w 0).dir.unit⟫_ℝ - u) / F.c.1⟩
+  have hd (S : Finset (Fin 3)) (L : Space →ₗ[ℝ] ℝ)
+      (hs : ∀ i : Fin 3, i ∈ S ↔ relativeDelay w i.succ = L)
+      (x : Space) (hx : x ∈ D) (z : ℝ) :
+      (∑ i ∈ S, deriv (w i.succ).e (q i.succ + (z + L (x - p)))) =
+        (∑ i ∈ S, deriv (w i.succ).e (q i.succ + z)) ∧
+      (∑ i ∈ S, deriv (w i.succ).b (q i.succ + (z + L (x - p)))) =
+        (∑ i ∈ S, deriv (w i.succ).b (q i.succ + z)) := by
+    have a := four_wave_period w (r x) (r p) (by simp [r, relativeDelay])
+      (fun v => (hz x hx v).1) (fun v => (hz x hx v).2)
+      (fun v => (hz p hp v).1) (fun v => (hz p hp v).2) S
+      (fun i hi j hij => (hs j).mpr (Eq.trans (by
+        apply LinearMap.ext
+        intro v
+        simp [relativeDelay, ← hij]) ((hs i).mp hi))) z
+    have e (i : Fin 3) (hi : i ∈ S) : r x i.succ + z = q i.succ + (z + L (x - p)) := by
+      simp only [r, (hs i).mp hi, add_assoc, add_comm z]
+    have ep (i) : r p i = q i := by simp [r]
+    simp only [ep] at a
+    exact ⟨(Finset.sum_congr rfl fun i hi => congrArg (deriv (w i.succ).e)
+      (e i hi).symm).trans a.1, (Finset.sum_congr rfl fun i hi =>
+        congrArg (deriv (w i.succ).b) (e i hi).symm).trans a.2⟩
+  apply hy
+  let v := ⟪y - p, (w 0).dir.unit⟫_ℝ - F.c.1 * t.val
+  have e (i) : r y i + v = ⟪y, (w i).dir.unit⟫_ℝ - F.c.1 * t.val := by
+    simp [r, q, relativeDelay, v, inner_sub_left]
+    ring
+  have he := record_zero h hp w q (fun i => (w i).e) (fun i => (w i).de)
+    (fun x hx u => (hz x hx u).1) (fun S L hs x hx z => (hd S L hs x hx z).1) (y - p) v
+  have hb := record_zero h hp w q (fun i => (w i).b) (fun i => (w i).db)
+    (fun x hx u => (hz x hx u).2) (fun S L hs x hx z => (hd S L hs x hx z).2) (y - p) v
+  change (∑ i, (w i).e (r y i + v)) = 0 at he
+  change (∑ i, (w i).b (r y i + v)) = 0 at hb
+  simpa only [e, planeWave] using And.intro he hb
+
+end
 
 end Electromagnetism.ThreeDimension

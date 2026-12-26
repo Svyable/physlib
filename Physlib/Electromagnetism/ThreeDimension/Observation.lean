@@ -39,6 +39,7 @@ using electric differences and the magnetic value at one reference time.
 - G. From the curl laws to polarization
 - H. Grouping by direction
 - I. The sharp minimum
+- J. Directional increments of four waves
 
 ## iv. References
 
@@ -479,7 +480,7 @@ private lemma group_zero (hn : Fintype.card ι ≤ 3) (s : ι → Direction) (v 
   exact hj (hs i hi j (direction_of_small_sum hn s v hp hz i j hvi hvj))
 
 omit [Fintype ι] in
-private lemma shifted_sum_deriv (p : ι → ℝ → V) (hp : ∀ i, Differentiable ℝ (p i))
+lemma shifted_sum_deriv (p : ι → ℝ → V) (hp : ∀ i, Differentiable ℝ (p i))
     (q : ι → ℝ) (S : Finset ι) (u : ℝ) :
     HasDerivAt (fun z => ∑ i ∈ S, p i (q i + z))
       (∑ i ∈ S, deriv (p i) (q i + u)) u := by
@@ -629,5 +630,72 @@ lemma least_invisible_count (F : FreeSpace) :
     by_contra! hlt
     exact hn (invisible_small w (by rw [Fintype.card_fin]; omega) x
       (fun u => (h u).1) (fun u => (h u).2) t y)
+
+
+/-!
+## J. Directional increments of four waves
+-/
+
+section
+
+variable {F : FreeSpace}
+
+/-- Phase delay measured relative to the first wave. -/
+def relativeDelay (w : Fin 4 → VacuumWave F) (i : Fin 4) : Space →ₗ[ℝ] ℝ where
+  toFun x := ⟪x, (w i).dir.unit⟫_ℝ - ⟪x, (w 0).dir.unit⟫_ℝ
+  map_add' x y := by simp only [inner_add_left]; ring
+  map_smul' a x := by simp [real_inner_smul_left, mul_sub]
+
+private lemma polar_diff (w : VacuumWave F) (u v : ℝ) :
+    Polar w.dir (encode F (deriv w.e u - deriv w.e v) (deriv w.b u - deriv w.b v)) := by
+  have h (a b c d : V) : encode F (a - b) (c - d) = encode F a c - encode F b d := by
+    funext i
+    simp [encode]
+    ring
+  unfold Polar
+  rw [h, map_sub, wave_polar w u, wave_polar w v, smul_sub]
+
+private lemma derivative_balance (w : Fin 4 → VacuumWave F) (q : Fin 4 → ℝ)
+    (he : ∀ u, (∑ i, (w i).e (q i + u)) = 0)
+    (hb : ∀ u, (∑ i, (w i).b (q i + u)) = 0) (z : ℝ) :
+    (∑ i, deriv (w i).e (q i + z)) = 0 ∧ (∑ i, deriv (w i).b (q i + z)) = 0 := by
+  have e := (shifted_sum_deriv (fun i => (w i).e) (fun i => (w i).de) q
+    Finset.univ z).deriv.symm
+  have b := (shifted_sum_deriv (fun i => (w i).b) (fun i => (w i).db) q
+    Finset.univ z).deriv.symm
+  rw [funext he, deriv_const'] at e
+  rw [funext hb, deriv_const'] at b
+  exact ⟨e, b⟩
+
+/-- Subtract records at two detectors after aligning wave zero. For each
+remaining direction the sum of profile derivatives has the delay as a period. -/
+lemma four_wave_period (w : Fin 4 → VacuumWave F) (q r : Fin 4 → ℝ) (h : q 0 = r 0)
+    (he : ∀ u, (∑ i, (w i).e (q i + u)) = 0)
+    (hb : ∀ u, (∑ i, (w i).b (q i + u)) = 0)
+    (he' : ∀ u, (∑ i, (w i).e (r i + u)) = 0)
+    (hb' : ∀ u, (∑ i, (w i).b (r i + u)) = 0)
+    (S : Finset (Fin 3)) (hs : ∀ i ∈ S, ∀ j : Fin 3,
+      (w i.succ).dir.unit = (w j.succ).dir.unit → j ∈ S) (z : ℝ) :
+    (∑ i ∈ S, deriv (w i.succ).e (q i.succ + z)) =
+      (∑ i ∈ S, deriv (w i.succ).e (r i.succ + z)) ∧
+    (∑ i ∈ S, deriv (w i.succ).b (q i.succ + z)) =
+      (∑ i ∈ S, deriv (w i.succ).b (r i.succ + z)) := by
+  have a := derivative_balance w q he hb z
+  have b := derivative_balance w r he' hb' z
+  rw [Fin.sum_univ_succ, Fin.sum_univ_succ, h] at a
+  rw [Fin.sum_univ_succ, Fin.sum_univ_succ] at b
+  have hz : (∑ i : Fin 3, encode F
+      (deriv (w i.succ).e (q i.succ + z) - deriv (w i.succ).e (r i.succ + z))
+      (deriv (w i.succ).b (q i.succ + z) - deriv (w i.succ).b (r i.succ + z))) = 0 := by
+    rw [encode_sum, encode_zero, Finset.sum_sub_distrib, Finset.sum_sub_distrib,
+      sub_eq_zero, sub_eq_zero]
+    exact ⟨add_left_cancel (a.1.trans b.1.symm), add_left_cancel (a.2.trans b.2.symm)⟩
+  have eq := group_zero (ι := Fin 3) (by simp) (fun i => (w i.succ).dir) _
+    (fun i => polar_diff (w i.succ) (q i.succ + z) (r i.succ + z)) hz S hs
+  rw [encode_sum, encode_zero, Finset.sum_sub_distrib, Finset.sum_sub_distrib,
+    sub_eq_zero, sub_eq_zero] at eq
+  exact eq
+
+end
 
 end Electromagnetism.ThreeDimension
