@@ -1,0 +1,54 @@
+name: Kuramoto focused replay
+on:
+  push:
+    branches: ['research/kuramoto-network-basic']
+  pull_request:
+    paths:
+      - 'Physlib/ClassicalMechanics/Kuramoto/Basic.lean'
+      - '.github/workflows/kuramoto-focused-replay.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  kernel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Exact head and toolchain
+        run: |
+          set -euxo pipefail
+          test "$(git rev-parse HEAD)" = "${{ github.event.pull_request.head.sha || github.sha }}"
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Build actual Physlib module
+        run: |
+          set -euxo pipefail
+          lake exe cache get
+          lake build Physlib.ClassicalMechanics.Kuramoto.Basic
+          lake env lean -DwarningAsError=true Physlib/ClassicalMechanics/Kuramoto/Basic.lean
+          ! grep -nE '\b(sorry|admit|native_decide)\b|^[[:space:]]*axiom ' Physlib/ClassicalMechanics/Kuramoto/Basic.lean
+      - name: Audit and replay actual public module
+        run: |
+          set -euxo pipefail
+          cat > /tmp/KuramotoAudit.lean <<'LEAN'
+          import Physlib.ClassicalMechanics.Kuramoto.Basic
+          open ClassicalMechanics
+          #print axioms KuramotoNetwork.phaseVelocity_shift
+          #print axioms KuramotoNetwork.sum_phaseVelocity
+          #print axioms KuramotoNetwork.totalPhase_deriv
+          LEAN
+          lake env lean -DwarningAsError=true /tmp/KuramotoAudit.lean | tee audit.log
+          python3 - <<'PY'
+          import re
+          s=open("audit.log").read()
+          rows=re.findall(r"'([^']+)' (?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)",s)
+          assert len(rows)==3,rows
+          for n,a in rows:
+              assert set(filter(None,map(str.strip,a.split(",")))) <= {"propext","Classical.choice","Quot.sound"},(n,a)
+          PY
+          lake env leanchecker --verbose Physlib.ClassicalMechanics.Kuramoto.Basic
+          grep -F 'public import Physlib.ClassicalMechanics.Kuramoto.Basic' Physlib.lean
