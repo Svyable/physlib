@@ -1,0 +1,158 @@
+name: PositiveHolevo and kernel replay
+on:
+  push:
+    branches: ['research/positive-holevo']
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      LAKE_CACHE_DIR: .lake/cache
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Check exact head and install Lean
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Restore caches
+        run: |
+          lake exe cache get
+          LAKE_CONFIG="$PWD/lake-cache.toml" lake cache get --scope="physlib-master/$(tr '/:' '--' < lean-toolchain | tr -d '[:space:]')/physlib" || echo "Building locally"
+      - name: Compile and replay
+        run: |
+          set -euo pipefail
+          modules=(
+            EnsembleProcessing
+            FlaggedDensity
+            MeasuredHolevo
+            AccessibleStopped
+            ReceiverLimits
+            GoldenFeedback
+            PositiveHolevo
+          )
+          for module in "${modules[@]}"; do
+            if grep -nE '\b(sorry|admit|native_decide|axiom)\b' "QuantumInfo/Measurements/$module.lean"; then exit 1; fi
+          done
+          lake build QuantumInfo.Measurements.PositiveHolevo
+          lake env lean -DwarningAsError=true QuantumInfo/Measurements/PositiveHolevo.lean
+          for module in "${modules[@]}"; do
+            lake env leanchecker --verbose "QuantumInfo.Measurements.$module"
+          done
+          lake exe module_doc_lint
+          bash scripts/lint/required/lint-style.sh
+      - name: Audit axioms and regression tests
+        run: |
+          set -euo pipefail
+          cat > /tmp/CheckModel.lean <<'LEAN'
+          import QuantumInfo.Measurements.PositiveHolevo
+          noncomputable section
+          #print axioms GuessTrial.OpenSpin.Holevo.average
+          #print axioms GuessTrial.OpenSpin.Holevo.quantumGap
+          #print axioms GuessTrial.OpenSpin.Holevo.support_average
+          #print axioms GuessTrial.OpenSpin.Holevo.average_channel
+          #print axioms GuessTrial.OpenSpin.Holevo.relative_term
+          #print axioms GuessTrial.OpenSpin.Holevo.relative_sum
+          #print axioms GuessTrial.OpenSpin.Holevo.channel_le
+          #print axioms GuessTrial.OpenSpin.Holevo.recovered_gap
+          #print axioms GuessTrial.OpenSpin.Holevo.prior_le_bound
+          #print axioms GuessTrial.OpenSpin.Holevo.entropy_roots
+          #print axioms GuessTrial.OpenSpin.Holevo.attachLoss
+          #print axioms GuessTrial.OpenSpin.Holevo.attach_positive
+          #print axioms GuessTrial.OpenSpin.Holevo.attach_entropy
+          #print axioms GuessTrial.OpenSpin.Holevo.entropy_scale
+          #print axioms GuessTrial.OpenSpin.Holevo.flagged_scale
+          #print axioms GuessTrial.OpenSpin.Holevo.density
+          #print axioms GuessTrial.OpenSpin.Holevo.state_entropy
+          #print axioms GuessTrial.OpenSpin.Holevo.extension_entropy
+          #print axioms GuessTrial.OpenSpin.Holevo.average_density
+          #print axioms GuessTrial.OpenSpin.Holevo.chi_normalized
+          #print axioms GuessTrial.OpenSpin.Holevo.chi_scale
+          #print axioms GuessTrial.OpenSpin.Holevo.chi_prior
+          #print axioms GuessTrial.OpenSpin.Holevo.classical_entropy
+          #print axioms GuessTrial.OpenSpin.Holevo.gain
+          #print axioms GuessTrial.OpenSpin.Holevo.gain_eq
+          #print axioms GuessTrial.OpenSpin.Holevo.gain_le
+          #print axioms GuessTrial.OpenSpin.Holevo.gain_nonneg
+          #print axioms GuessTrial.OpenSpin.Holevo.basis
+          #print axioms GuessTrial.OpenSpin.Holevo.basis_prob
+          #print axioms GuessTrial.OpenSpin.Holevo.basis_fixed
+          #print axioms GuessTrial.OpenSpin.Holevo.density_diag
+          #print axioms GuessTrial.OpenSpin.Holevo.measured
+          #print axioms GuessTrial.OpenSpin.Holevo.measured_bounds
+          #print axioms GuessTrial.OpenSpin.Holevo.measured_diag
+          #print axioms GuessTrial.OpenSpin.Holevo.paid_prior
+          #print axioms GuessTrial.OpenSpin.Holevo.joint_prior
+          #print axioms GuessTrial.OpenSpin.Holevo.readout
+          #print axioms GuessTrial.OpenSpin.Holevo.readout_le
+          #print axioms GuessTrial.OpenSpin.Holevo.attainable
+          #print axioms GuessTrial.OpenSpin.Holevo.accessible
+          #print axioms GuessTrial.OpenSpin.Holevo.upper
+          #print axioms GuessTrial.OpenSpin.Holevo.accessible_le
+          #print axioms GuessTrial.OpenSpin.Holevo.readout_le_accessible
+          #print axioms GuessTrial.OpenSpin.Holevo.accessible_diag
+          #print axioms GuessTrial.OpenSpin.Holevo.accessible_envelope
+          #print axioms GuessTrial.OpenSpin.Holevo.accessible_loss
+          #print axioms GuessTrial.OpenSpin.Holevo.alphabet_diag
+          #print axioms GuessTrial.OpenSpin.Holevo.accessible_sharp
+          #print axioms GuessTrial.OpenSpin.Holevo.ReceiverBound
+          #print axioms GuessTrial.OpenSpin.Holevo.receiver_rate
+          #print axioms GuessTrial.OpenSpin.Holevo.receiver_offset
+          #print axioms GuessTrial.OpenSpin.Holevo.receiver_iff
+          #print axioms GuessTrial.OpenSpin.Holevo.prefixRead
+          #print axioms GuessTrial.OpenSpin.Holevo.read_limit
+          #print axioms GuessTrial.OpenSpin.Holevo.read_error
+          #print axioms GuessTrial.OpenSpin.Holevo.deadline
+          #print axioms GuessTrial.OpenSpin.Holevo.deadline_error
+          #print axioms GuessTrial.OpenSpin.Holevo.deadline_limit
+          #print axioms GuessTrial.OpenSpin.Holevo.deadline_tail
+          #print axioms GuessTrial.OpenSpin.Holevo.ratio
+          #print axioms GuessTrial.OpenSpin.Holevo.ratio_law
+          #print axioms GuessTrial.OpenSpin.Holevo.ratio_range
+          #print axioms GuessTrial.OpenSpin.Holevo.rising
+          #print axioms GuessTrial.OpenSpin.Holevo.falling
+          #print axioms GuessTrial.OpenSpin.Holevo.endpoints_ne
+          #print axioms GuessTrial.OpenSpin.Holevo.rotating_capacity
+          #print axioms GuessTrial.OpenSpin.Holevo.phase
+          #print axioms GuessTrial.OpenSpin.Holevo.phase_nonneg
+          #print axioms GuessTrial.OpenSpin.Holevo.phase_sum
+          #print axioms GuessTrial.OpenSpin.Holevo.phase_update
+          #print axioms GuessTrial.OpenSpin.Holevo.rotate
+          #print axioms GuessTrial.OpenSpin.Holevo.rotate_calibrated
+          #print axioms GuessTrial.OpenSpin.Holevo.rotating
+          #print axioms GuessTrial.OpenSpin.Holevo.rotating_nonneg
+          #print axioms GuessTrial.OpenSpin.Holevo.rotating_sum
+          #print axioms GuessTrial.OpenSpin.Holevo.rotate_hit
+          #print axioms GuessTrial.OpenSpin.Holevo.rotate_miss
+          #print axioms GuessTrial.OpenSpin.Holevo.rotate_step
+          #print axioms GuessTrial.OpenSpin.Holevo.rotate_stop
+          #print axioms GuessTrial.OpenSpin.Holevo.rotate_cut
+          #print axioms GuessTrial.OpenSpin.Holevo.rotate_limits
+          #print axioms GuessTrial.OpenSpin.Holevo.marginal_live
+          #print axioms GuessTrial.OpenSpin.Holevo.marginal_chi
+          #print axioms GuessTrial.OpenSpin.Holevo.rotate_paid
+          #print axioms GuessTrial.OpenSpin.Holevo.rotate_value
+          #print axioms GuessTrial.OpenSpin.Holevo.deadline_diag
+          #print axioms GuessTrial.OpenSpin.Holevo.rotating_reward
+          #print axioms GuessTrial.OpenSpin.Holevo.positive_cut
+          #print axioms GuessTrial.OpenSpin.Holevo.positive_sharp
+          open GuessTrial.OpenSpin.Holevo GuessTrial.BinaryChannel Real
+          example (q : Prob) :
+              deadline (rotate (Option Bool)) (fun _ i ↦ alphabet i.1) (some 0)
+                (rotating (allocation q) 0 1) 0 = 0 := by
+            simpa using positive_cut (D := Bool) q 0
+          LEAN
+          lake env lean -DwarningAsError=true /tmp/CheckModel.lean | tee audit.log
+          python3 - <<'PY'
+          import re
+          results = re.findall(r"'([^']+)' (?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)", open("audit.log").read())
+          assert len(results) == 89, results
+          for name, axioms in results:
+              assert set(filter(None, map(str.strip, axioms.split(",")))) <= {"propext", "Classical.choice", "Quot.sound"}, name
+          PY
