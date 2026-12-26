@@ -1,0 +1,73 @@
+name: Noisy steering replay
+on:
+  push:
+    branches: [audit/noisy-quantum-steering]
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+          ref: fccdbda4b18262e3538eb8590a95571f8bc39cd3
+      - name: Check research head and install the pinned toolchain
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "fccdbda4b18262e3538eb8590a95571f8bc39cd3"
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          ./scripts/lint/required/lint-style.sh
+      - name: Build steering against Physlib
+        run: |
+          set -euo pipefail
+          lean --version
+          lake exe cache get
+          export LAKE_CACHE_DIR=.lake/cache
+          LAKE_CONFIG="$PWD/lake-cache.toml" lake cache get --scope="physlib-master/$(tr '/:' '--' < lean-toolchain | tr -d '[:space:]')/physlib" || echo "Building from source"
+          lake build QuantumInfo.Measurements.SteeringDisk
+      - name: Audit all new declarations and replay each module
+        run: |
+          set -euo pipefail
+          cat > /tmp/SteeringAudit.lean <<'LEAN'
+          import QuantumInfo.Measurements.SteeringDisk
+          #print axioms Steering.zAxis
+          #print axioms Steering.xAxis
+          #print axioms Steering.pauliAxes
+          #print axioms Steering.plane
+          #print axioms Steering.plane_trace
+          #print axioms Steering.plane_sq
+          #print axioms Steering.disk_nonneg
+          #print axioms Steering.direction_bound
+          #print axioms Steering.probe
+          #print axioms Steering.corr
+          #print axioms Steering.bias
+          #print axioms Steering.bias_sq
+          #print axioms Steering.corr_response
+          #print axioms Steering.randomized_bound
+          #print axioms Steering.hidden_direction
+          #print axioms Steering.hidden_disk
+
+          open Steering
+
+          example {I : Type} [Fintype I] {B C : Bool → HermitianMat Qubit ℂ}
+              (h : HiddenPair I B C) : corr zAxis B ^ 2 + corr xAxis C ^ 2 ≤ 1 :=
+            hidden_disk pauliAxes h
+
+
+          LEAN
+          lake env lean -DwarningAsError=true /tmp/SteeringAudit.lean | tee audit.log
+          python3 - <<'PYEND'
+          import re
+          s=open("audit.log").read()
+          rows=re.findall(r"'([^']+)' (?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)",s)
+          assert len(rows)==16,rows
+          for n,a in rows:
+              assert set(filter(None,map(str.strip,a.split(",")))) <= {"propext","Classical.choice","Quot.sound"},(n,a)
+          PYEND
+          lake env leanchecker --verbose QuantumInfo.Measurements.SteeringDisk
+          if grep -nE '\b(sorry|admit|native_decide|axiom)\b' QuantumInfo/Measurements/SteeringDisk.lean; then exit 1; fi
+          lake env lean -DwarningAsError=true QuantumInfo/Measurements/SteeringDisk.lean
