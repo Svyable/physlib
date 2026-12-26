@@ -206,7 +206,8 @@ noncomputable def Qubit.plusVector : Qubit :=
 lemma Qubit.norm_plusVector : ‖Qubit.plusVector‖ = 1 := by
   have h0 : ‖Qubit.basis 0‖ = 1 := Qubit.basis.orthonormal.norm_eq_one 0
   have h1 : ‖Qubit.basis 1‖ = 1 := Qubit.basis.orthonormal.norm_eq_one 1
-  have h01 : ⟪Qubit.basis 0, Qubit.basis 1⟫_ℂ = 0 := Qubit.basis.orthonormal.inner_eq_zero (by decide)
+  have h01 : ⟪Qubit.basis 0, Qubit.basis 1⟫_ℂ = 0 :=
+    Qubit.basis.orthonormal.inner_eq_zero (by decide)
   have hsq : ‖Qubit.basis 0 + Qubit.basis 1‖ ^ 2 = 2 := by
     rw [pow_two, norm_add_sq_eq_norm_sq_add_norm_sq_of_inner_eq_zero _ _ h01, h0, h1]
     norm_num
