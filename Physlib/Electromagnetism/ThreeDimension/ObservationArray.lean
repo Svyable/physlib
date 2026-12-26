@@ -1127,7 +1127,7 @@ private lemma gap_count (g : Fin 5 → Fin 5 → ℝ)
   rw [Finset.sum_comm]
   have h (x : Fin 5) : (Finset.univ.filter fun i => 0 < g i x).card ≤ 1 := by
     rw [Finset.card_le_one_iff]
-    intro i hi j hj
+    intro i j hi hj
     exact hd x i j (Finset.mem_filter.mp hi).2 (Finset.mem_filter.mp hj).2
   simpa using Finset.sum_le_sum (s := Finset.univ) fun x _ => h x
 
