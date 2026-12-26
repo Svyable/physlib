@@ -118,15 +118,15 @@ private def ray (r : Frame n) (i : ℕ) : Direction where
     have hs := real_inner_self_eq_norm_sq (first i • r.u + second i • r.v)
     rw [inner_add_left, inner_add_right, inner_add_right] at hs
     have vu : ⟪r.v, r.u⟫_ℝ = 0 := by rw [real_inner_comm, r.uv]
-    simp only [real_inner_smul_left, real_inner_smul_right, r.uv, vu,
-      real_inner_self_eq_norm_sq, r.hu, r.hv] at hs
+    simp only [real_inner_smul_left, real_inner_smul_right, r.uv, vu] at hs
+    simp only [real_inner_self_eq_norm_sq, r.hu, r.hv] at hs
     nlinarith [circle i]
 
 private lemma ray_normal (r : Frame n) (i : ℕ) : ⟪n, (ray r i).unit⟫_ℝ = 0 := by
   simp [ray, inner_add_right, real_inner_smul_right, r.nu, r.nv]
 
 private lemma ray_first (r : Frame n) (i : ℕ) : ⟪r.u, (ray r i).unit⟫_ℝ = first i := by
-  simp [ray, inner_add_right, real_inner_smul_right, r.uv, real_inner_self_eq_norm_sq, r.hu]
+  simp [ray, inner_add_right, real_inner_smul_right, r.uv, r.hu]
 
 /-!
 ## B. Polarization
@@ -236,7 +236,7 @@ private lemma survives {m : ℕ} (F : FreeSpace) (hn : n ≠ 0)
     rw [real_inner_smul_left, ray_first, Time.zero_val, mul_zero, sub_zero]
   change (∑ i, (a i * Real.exp (⟪(j.val : ℝ) • r.u, (ray r i.val).unit⟫_ℝ -
     F.c.1 * (0 : Time).val)) • electricAxis F n) = 0 at hz
-  simp_rw [hphase, Real.exp_nat_mul] at hz
+  simp_rw [hphase, Real.exp_natCast_mul] at hz
   rw [← Finset.sum_smul] at hz
   exact (smul_eq_zero.mp hz).resolve_right he
 
@@ -411,8 +411,8 @@ private lemma four_periodic (F : FreeSpace) (p : Space) (hn : n ≠ 0) (r : Fram
     have hi := congrArg (fun v : V => v i) hE
     simp only [Fin.sum_univ_succ, w, Matrix.cons_val_zero, Matrix.cons_val_succ,
       planeWave, paired, phase] at hi
-    simp [inner_neg_right, hu, hv,
-      h0, hh, hm, electricAxis] at hi
+    simp only [inner_neg_right, hu, hv] at hi
+    simp [h0, hh, hm, electricAxis] at hi
     change n i = 0
     exact (mul_eq_zero.mp (show F.c.1 * n i = 0 by linarith)).resolve_left F.c.val_ne_zero
 
