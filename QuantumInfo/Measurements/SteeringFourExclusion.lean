@@ -184,39 +184,40 @@ lemma force357 (h : HitsLists v F) (hv : 930/1000 ≤ v) : 3 ∈ F ∨ 5 ∈ F �
 
 /-! ## B. Boolean check -/
 
-lemma five_patterns : ∀ a b c d e f g h : Bool,
-    ((a || b) &&
-      (b || d) &&
-      (b || f) &&
-      (b || g) &&
-      (c || d) &&
-      (c || g) &&
-      (e || f) &&
-      (e || g) &&
-      (g || h) &&
-      (a || c || e) &&
-      (a || c || f) &&
-      (a || d || e) &&
-      (b || c || e) &&
-      (c || f || h) &&
-      (d || e || h) &&
-      (d || f || g) &&
-      (d || f || h)) = true →
-    5 ≤ a.toNat + b.toNat + c.toNat + d.toNat + e.toNat + f.toNat + g.toNat + h.toNat := by
+lemma five_patterns : ∀ a b c d e f g h : Fin 2,
+    ((decide (a = 1) || decide (b = 1)) &&
+      (decide (b = 1) || decide (d = 1)) &&
+      (decide (b = 1) || decide (f = 1)) &&
+      (decide (b = 1) || decide (g = 1)) &&
+      (decide (c = 1) || decide (d = 1)) &&
+      (decide (c = 1) || decide (g = 1)) &&
+      (decide (e = 1) || decide (f = 1)) &&
+      (decide (e = 1) || decide (g = 1)) &&
+      (decide (g = 1) || decide (h = 1)) &&
+      (decide (a = 1) || decide (c = 1) || decide (e = 1)) &&
+      (decide (a = 1) || decide (c = 1) || decide (f = 1)) &&
+      (decide (a = 1) || decide (d = 1) || decide (e = 1)) &&
+      (decide (b = 1) || decide (c = 1) || decide (e = 1)) &&
+      (decide (c = 1) || decide (f = 1) || decide (h = 1)) &&
+      (decide (d = 1) || decide (e = 1) || decide (h = 1)) &&
+      (decide (d = 1) || decide (f = 1) || decide (g = 1)) &&
+      (decide (d = 1) || decide (f = 1) || decide (h = 1))) = true →
+    5 ≤ a.val + b.val + c.val + d.val + e.val + f.val + g.val + h.val := by
   decide +kernel
 
 /-! ## C. Hitting-set bound -/
 
 lemma four_excluded (h : HitsLists v F) (hv : 930/1000 ≤ v) : 5 ≤ F.card := by
-  let b (i : ℕ) := decide (i ∈ F)
-  have hs : (∑ i ∈ Finset.range 8, (b i).toNat) ≤ F.card := by
-    have he (i : ℕ) : (b i).toNat = if i ∈ F then 1 else 0 := by
+  let b (i : ℕ) : Fin 2 := if i ∈ F then 1 else 0
+  have hs : (∑ i ∈ Finset.range 8, (b i).val) ≤ F.card := by
+    have he (i : ℕ) : (b i).val = if i ∈ F then 1 else 0 := by
       by_cases hi : i ∈ F <;> simp [b, hi]
     simp only [he, Finset.sum_boole, Nat.cast_id]
     exact Finset.card_le_card fun i hi => (Finset.mem_filter.mp hi).2
   simp only [Finset.sum_range_succ, Finset.sum_range_zero, zero_add] at hs
   apply le_trans _ hs
   apply five_patterns
+  have he (i : ℕ) : b i = 1 ↔ i ∈ F := by simp [b]
   have h01 := force01 h hv
   have h13 := force13 h hv
   have h15 := force15 h hv
@@ -234,7 +235,7 @@ lemma four_excluded (h : HitsLists v F) (hv : 930/1000 ≤ v) : 5 ≤ F.card := 
   have h347 := force347 h hv
   have h356 := force356 h hv
   have h357 := force357 h hv
-  simp only [Bool.and_eq_true, Bool.or_eq_true, b, decide_eq_true_eq, or_assoc]
+  simp only [Bool.and_eq_true, Bool.or_eq_true, decide_eq_true_eq, he, or_assoc]
   repeat' apply And.intro
   all_goals assumption
 

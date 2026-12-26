@@ -100,9 +100,9 @@ def nodeSafe (D : Separator) (i j k : Fin 3) : Prop :=
 /-- Each unsafe node forces all patterns compatible with its nonzero entries. -/
 def Separates (D : Separator) (L : List ℕ) : Prop :=
   ∀ i j k : Fin 3, nodeSafe D i j k ∨
-    ∀ a b c : Bool, (tip i ≠ 0 → (a = true ↔ 0 < tip i)) →
-      (tip j ≠ 0 → (b = true ↔ 0 < tip j)) → (tip k ≠ 0 → (c = true ↔ 0 < tip k)) →
-      ((if a then 4 else 0) + (if b then 2 else 0) + (if c then 1 else 0) : ℕ) ∈ L
+    ∀ a b c : Fin 2, (tip i ≠ 0 → (a = 1 ↔ 0 < tip i)) →
+      (tip j ≠ 0 → (b = 1 ↔ 0 < tip j)) → (tip k ≠ 0 → (c = 1 ↔ 0 < tip k)) →
+      ((if a = 1 then 4 else 0) + (if b = 1 then 2 else 0) + (if c = 1 then 1 else 0) : ℕ) ∈ L
 
 lemma ball_score {x y z a b c w : ℝ} (h : x^2 + y^2 + z^2 ≤ 1) (hw : 0 ≤ w)
     (he : a^2 + b^2 + c^2 ≤ w^2) : a*x + b*y + c*z ≤ w := by
@@ -138,9 +138,11 @@ lemma separator_sound {D : Separator} {L : List ℕ} (hs : Separates D L)
   obtain ⟨k, hk, ek⟩ := endpoint_gain ht (rowGain D.t x y z)
   rcases hs i j k with h | h
   · exact (hg.not_ge ((add_le_add (add_le_add hi hj) hk).trans (node_score h hb))).elim
-  · have hh := h (decide (0 < r)) (decide (0 < s)) (decide (0 < t))
-      (fun hi => by simpa using ei hi) (fun hj => by simpa using ej hj)
-      (fun hk => by simpa using ek hk)
-    simpa [patternId] using hh
+  · let bit (a : ℝ) : Fin 2 := if 0 < a then 1 else 0
+    have he (a : ℝ) : bit a = 1 ↔ 0 < a := by simp [bit]
+    have hh := h (bit r) (bit s) (bit t)
+      (fun hi => (he r).trans (ei hi)) (fun hj => (he s).trans (ej hj))
+      (fun hk => (he t).trans (ek hk))
+    simpa only [patternId, he] using hh
 
 end Steering

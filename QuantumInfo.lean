@@ -121,6 +121,7 @@ public import QuantumInfo.Measurements.SteeringRobustSigns
 public import QuantumInfo.Measurements.SteeringSeparator
 public import QuantumInfo.Measurements.SteeringSeven
 public import QuantumInfo.Measurements.SteeringSix
+public import QuantumInfo.Measurements.SteeringStaircase
 public import QuantumInfo.Measurements.SteeringSupport
 public import QuantumInfo.Measurements.SteeringTetrahedron
 public import QuantumInfo.Measurements.SteeringThreshold
