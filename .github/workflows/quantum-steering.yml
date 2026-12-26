@@ -96,10 +96,15 @@ jobs:
             rw [MState.preparation_weight]
             norm_num
 
-          example (σ : MState (Fin 5)) :
+          private def Prepared {D : Type} [Fintype D] [DecidableEq D] [Nonempty D]
+              (σ : MState D) : Prop :=
               ∃ h : 0 < σ.preparationPOVM.steeredPair.outcomeWeight true,
-                σ.preparationPOVM.steeredPair.conditionalRight true h = σ :=
-            σ.heralded_preparation
+                σ.preparationPOVM.steeredPair.conditionalRight true h = σ
+
+          private lemma checkPrepared {D : Type} [Fintype D] [DecidableEq D] [Nonempty D]
+              (σ : MState D) : Prepared σ := σ.heralded_preparation
+
+          example (σ : MState (Fin 5)) : Prepared σ := checkPrepared σ
 
           example (settings : Fin 5 → POVM Bool (Fin 2)) (E : POVM (Fin 3) (Fin 2)) :
               (E.remoteChannel (MState.pure (Ket.MES (Fin 2))) (fun i => (settings i).steeringMap)
