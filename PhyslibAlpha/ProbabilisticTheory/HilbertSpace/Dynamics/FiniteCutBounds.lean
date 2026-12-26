@@ -191,7 +191,7 @@ lemma cut_factor {m : ℚ} (hm : 0 < m) (hf : ∀ i, m ≤ q i)
   have hl : ((Fintype.card ι : ℚ)-1) * lowerCut q r = M^2 * (2 * Cut.flux q r s) := by
     rw [he]
     unfold lowerCut M
-    field_simp <;> ring
+    field_simp
   rw [hl]
   apply le_trans (mul_le_mul_of_nonneg_left hu (pow_nonneg hm.le 3))
   rw [← mul_div_assoc,div_le_iff₀ (mul_pos (hm.trans_le hp) (hm.trans_le ht))]
