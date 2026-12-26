@@ -79,10 +79,13 @@ lemma basisQuery_inner [FiniteDimensional ℂ H] (B : OrthonormalBasis ι ℂ H)
   have hCi (i : S) : (C i : H) = B i := OrthonormalBasis.span_apply B.orthonormal S i
   rw [C.starProjection_eq_sum_rankOne]
   simp only [_root_.sum_apply, InnerProductSpace.rankOne_apply, inner_sum, inner_smul_right, hCi]
-  rw [Finset.sum_coe_sort]
-  apply Finset.sum_congr rfl
-  intro i hi
-  ring
+  calc
+    _ = ∑ i ∈ S, ⟪B i, a⟫_ℂ * ⟪b, B i⟫_ℂ :=
+      Finset.sum_coe_sort S (fun i => ⟪B i, a⟫_ℂ * ⟪b, B i⟫_ℂ)
+    _ = _ := by
+      apply Finset.sum_congr rfl
+      intro i hi
+      ring
 
 /-- Actual projective ABL query on a basis subset: both conditional law and the total
 retained probability, kept as distinct quantities. -/
@@ -167,9 +170,8 @@ lemma singletonTariff_le_sum_abs (k : ι → ℝ) (hk0 : ∀ i, 0 ≤ k i)
   · linarith only [hx, hsum, neg_le_abs (x none)]
 
 /-- The lower quotas and the remaining mass on the spare coordinate attain the price;
-the upper confidence inequalities hold throughout 0 ≤ k ≤ 1. -/
-lemma exists_singletonTariff_real_sharp (k : ι → ℝ) (hk0 : ∀ i, 0 ≤ k i)
-    (hk1 : ∀ i, k i ≤ 1) :
+the upper confidence inequalities hold for every nonnegative k. -/
+lemma exists_singletonTariff_real_sharp (k : ι → ℝ) (hk0 : ∀ i, 0 ≤ k i) :
     ∃ x : Option ι → ℝ, (∑ i, x i = 1) ∧
       (∑ i, |x i| = singletonTariff k) ∧
       (∀ i, x (some i) = singletonQuota k i) ∧
@@ -253,7 +255,7 @@ lemma exists_singletonTariff_sharp (B : OrthonormalBasis (Option ι) ℂ H)
       (∀ i, weakCoordinate B a b (some i) = (singletonQuota k i : ℂ)) ∧
       (∀ i, 1 / (1 + (k i) ^ 2) ≤ weakBinaryWeight (weakCoordinate B a b (some i))) ∧
       ‖⟪b, a⟫_ℂ‖ ^ 2 = 1 / (singletonTariff k) ^ 2 := by
-  obtain ⟨x, hsum, hcost, hquota, hconf⟩ := exists_singletonTariff_real_sharp k hk0 hk1
+  obtain ⟨x, hsum, hcost, hquota, hconf⟩ := exists_singletonTariff_real_sharp k hk0
   let w : Option ι → ℂ := fun i => (x i : ℂ)
   have hw : ∑ i, w i = 1 := by
     change ∑ i, (x i : ℂ) = 1
