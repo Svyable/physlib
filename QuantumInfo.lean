@@ -100,9 +100,11 @@ public import QuantumInfo.Measurements.SteeringLengths
 public import QuantumInfo.Measurements.SteeringLift
 public import QuantumInfo.Measurements.SteeringMedian
 public import QuantumInfo.Measurements.SteeringMinimum
+public import QuantumInfo.Measurements.SteeringResponses
 public import QuantumInfo.Measurements.SteeringRigidity
 public import QuantumInfo.Measurements.SteeringSeven
 public import QuantumInfo.Measurements.SteeringSupport
+public import QuantumInfo.Measurements.SteeringTetrahedron
 public import QuantumInfo.Measurements.SteeringThreshold
 public import QuantumInfo.Measurements.SteeringZonotope
 public import QuantumInfo.Measurements.ThreeAxisSteering
