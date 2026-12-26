@@ -87,8 +87,9 @@ private lemma pulse_tide (h : 0 < ε) (t : ℝ) : |(pulse ε).tide 0 0 t| ≤ 1 
   have hd : HasDerivAt (speed ε) (-2 * (t / Real.sqrt (t ^ 2 + ε ^ 2))) t := by
     have ht := (((hasDerivAt_id' t).pow 2).add_const (ε ^ 2)).sqrt hn.ne'
     convert (ht.const_sub (Real.sqrt (1 + ε ^ 2))).const_mul 2 using 1
-    norm_num
-    ring
+    · rfl
+    · norm_num [Pi.pow_apply]
+      ring
   have he := (pulse ε).strain_second 0 0 (pulse_smooth h) t
   rw [pulse_rate h, hd.deriv] at he
   have ht : (pulse ε).tide 0 0 t = -(t / Real.sqrt (t ^ 2 + ε ^ 2)) := by linarith
@@ -162,7 +163,7 @@ lemma strain_change_sharp {C : ℝ} (h : C < 1 / 2) :
     norm_num [speed]
   · rw [pulse_rate he]
     norm_num [speed]
-  · apply lt_of_lt_of_le _ (le_abs_self _)
-    exact lt_of_lt_of_le (by unfold ε; linarith) (pulse_displacement he)
+  · have hl : C * (2 : ℝ) ^ 2 < 2 - 4 * ε := by unfold ε; linarith
+    exact (hl.trans_le (pulse_displacement he)).trans_le (le_abs_self _)
 
 end GeneralRelativity.Metrics.Linearized.PlaneWave
