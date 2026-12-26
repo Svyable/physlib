@@ -7,6 +7,7 @@ module
 
 public import Physlib.Optics.FringeContrast
 public import Mathlib.Basic.ENNReal.Basic
+public import Mathlib.Data.Finset.Lattice.Fold
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
 
@@ -30,11 +31,13 @@ Minimizing risk subject to the chord tests gives the exact constrained optimum.
 - `Optics.BinaryResolution.detect_iff` eliminates the unknown noisy readings.
 - `Optics.BinaryResolution.optimal_iff` replaces all resolution constraints by chord tests.
 - `Optics.BinaryResolution.select` gives an optimal feasible design.
+- `Optics.BinaryResolution.frontier` identifies the sharp noise limit at fixed risk.
 
 ## iii. Table of contents
 
 - A. Noisy squared visibility
 - B. Constrained array design
+- C. Resolution at fixed calibration budget
 
 ## iv. References
 
@@ -153,6 +156,46 @@ lemma select (menu : Finset D) (h : ∃ d ∈ menu, Passes A d) : ∃ d, Optimal
   obtain ⟨hd, ht⟩ := Finset.mem_filter.mp hd
   exact ⟨d, (optimal_iff A menu d).mpr ⟨hd, ht, fun f hf hq =>
     hm f (Finset.mem_filter.mpr ⟨hf, hq⟩)⟩⟩
+
+/-!
+
+## C. Resolution at fixed calibration budget
+
+-/
+
+variable [Fintype P] [Nonempty P] [Fintype K] [Nonempty K]
+
+/-- The weakest target's best baseline determines the signed extra noise margin. -/
+def margin (d : D) : ℝ :=
+  Finset.univ.inf' Finset.univ_nonempty fun p =>
+    Finset.univ.sup' Finset.univ_nonempty fun k =>
+      A.a p * A.b p * ‖phasor (A.s d p k) - phasor (A.t d p k)‖ ^ 2 / 2 - A.noise d k
+
+/-- All targets remain distinguishable after adding the same tolerance on every baseline. -/
+def Robust (d : D) (δ : ℝ) : Prop :=
+  ∀ p, ¬ Ambiguous (A.a p) (A.b p) (A.s d p) (A.t d p) (fun k => A.noise d k + δ)
+
+/-- The boundary itself admits an ambiguous observation for at least one target. -/
+lemma robust_iff (d : D) (δ : ℝ) : Robust A d δ ↔ δ < margin A d := by
+  simp only [Robust, margin, Finset.lt_inf'_iff, Finset.lt_sup'_iff, Finset.mem_univ,
+    true_implies, true_and]
+  refine forall_congr' fun p => ?_
+  rw [detect_iff (A.flux p).1 (A.flux p).2]
+  exact exists_congr fun k => by constructor <;> intro h <;> linarith
+
+/-- One budget-feasible design works for every attainable extra noise level.
+A nonpositive optimal margin rules out resolution even at the original noise level. -/
+lemma frontier (menu : Finset D) (B : ℝ≥0∞) (h : ∃ d ∈ menu, A.risk d ≤ B) :
+    ∃ d ∈ menu, A.risk d ≤ B ∧ ∀ δ : ℝ,
+      ((∃ f ∈ menu, A.risk f ≤ B ∧ Robust A f δ) ↔ δ < margin A d) := by
+  classical
+  obtain ⟨e, he, hb⟩ := h
+  obtain ⟨d, hd, hm⟩ := (menu.filter (fun f => A.risk f ≤ B)).exists_max_image
+    (margin A) ⟨e, Finset.mem_filter.mpr ⟨he, hb⟩⟩
+  obtain ⟨hd, hd'⟩ := Finset.mem_filter.mp hd
+  refine ⟨d, hd, hd', fun δ => ⟨?_, fun hl => ⟨d, hd, hd', (robust_iff A d δ).mpr hl⟩⟩⟩
+  rintro ⟨f, hf, hf', hr⟩
+  exact lt_of_lt_of_le ((robust_iff A f δ).mp hr) (hm f (Finset.mem_filter.mpr ⟨hf, hf'⟩))
 
 end Optics.BinaryResolution
 

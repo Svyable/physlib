@@ -126,7 +126,7 @@ lemma lattice_iff (u v d : Point) (h : area u v ≠ 0) :
     refine ⟨m, n, ?_⟩
     unfold reciprocal
     rw [← hm, ← hn]
-    apply Prod.ext <;> simp only [eq_div_iff h, area, cycles] <;> ring
+    apply Prod.ext <;> apply (eq_div_iff h).mpr <;> unfold area cycles <;> ring
   · rintro ⟨m, n, rfl⟩
     refine ⟨⟨m, ?_⟩, ⟨n, ?_⟩⟩ <;> simp only [cycles, reciprocal] <;>
       field_simp <;> unfold area <;> ring

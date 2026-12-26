@@ -61,6 +61,7 @@ def coherence (θ : X → ℝ) : ℂ := ∫ x, phasor (θ x) ∂μ
 
 private lemma unit (t : ℝ) : ‖phasor t‖ = 1 := Complex.norm_exp_ofReal_mul_I t
 
+omit [MeasurableSpace X] in
 private lemma deviation (θ : X → ℝ) (z : ℂ) :
     (fun x => ‖phasor (θ x) - z‖ ^ 2) =
       fun x => (1 + ‖z‖ ^ 2) - 2 * RCLike.re (phasor (θ x) * conj z) := by

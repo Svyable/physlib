@@ -116,10 +116,10 @@ private lemma centered {S : Finset ℂ} {s : ℕ} (w : ℂ → ℝ)
     ∑ z ∈ S, ((w z : ℂ) * conj z ^ s) * z ^ k = 0 := by
   by_cases h : s ≤ k
   · rw [← hm (k - s) (by omega)]
-    exact sum_congr rfl fun z hz => by rw [mul_assoc, shift (hu z hz), if_pos h]
+    exact sum_congr rfl fun z hz => by rw [mul_assoc, shift (hu z hz), ite_eq_left h]
   · have he := congrArg (starRingEnd ℂ) (hm (s - k) (by omega))
     simp only [moment, map_sum, map_mul, Complex.conj_ofReal, map_pow, map_zero] at he
-    exact Eq.trans (sum_congr rfl fun z hz => by rw [mul_assoc, shift (hu z hz), if_neg h]) he
+    exact Eq.trans (sum_congr rfl fun z hz => by rw [mul_assoc, shift (hu z hz), ite_eq_right h]) he
 
 /-- Coinciding moments at orders zero through s force equal flux everywhere, provided
 the union contains at most twice s unit nodes. -/
@@ -234,7 +234,7 @@ lemma sharp {s : ℕ} (hs : 0 < s) :
     exact card_image_le.trans (card_range s).le
   have unit (a : ℂ) (ha : ‖a‖ = 1) (z : ℂ) (hz : z ∈ polygon s r a) : ‖z‖ = 1 := by
     obtain ⟨i, _, rfl⟩ := mem_image.mp hz
-    simp [norm_mul, norm_pow, ha, hr]
+    simp [norm_pow, ha, hr]
   refine ⟨polygon s r 1, polygon s r u, size _, size _, fun z hz =>
     (mem_union.mp hz).elim (unit 1 norm_one z) (unit u hu z), ?_, ?_⟩
   · intro k hk
@@ -248,7 +248,10 @@ lemma sharp {s : ℕ} (hs : 0 < s) :
   · rw [polygon_sample hr norm_one hp, polygon_sample hr hu hp, hr₁, hu₁]
     simp
     norm_num
-    exact hs.ne'
+    intro he
+    have hh := congrArg Complex.re he
+    simp only [Complex.neg_re, Complex.natCast_re] at hh
+    linarith [show (0 : ℝ) < s by exact_mod_cast hs]
 
 end Optics.SparseHarmonics
 
