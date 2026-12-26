@@ -171,6 +171,7 @@ public import PhyslibAlpha.ClassicalMechanics.ChargedParticle.GlobalLawson
 public import PhyslibAlpha.ClassicalMechanics.ChargedParticle.IgnitionThreshold
 public import PhyslibAlpha.ClassicalMechanics.ChargedParticle.KineticEnergy
 public import PhyslibAlpha.ClassicalMechanics.ChargedParticle.Lawson
+public import PhyslibAlpha.ClassicalMechanics.ChargedParticle.LawsonBenchmark
 public import PhyslibAlpha.ClassicalMechanics.ChargedParticle.LawsonDesign
 public import PhyslibAlpha.ClassicalMechanics.ChargedParticle.LorentzForce
 public import PhyslibAlpha.ClassicalMechanics.ChargedParticle.MagneticMirror

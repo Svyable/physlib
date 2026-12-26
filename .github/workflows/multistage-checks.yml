@@ -1,7 +1,7 @@
 name: Multistage direct conversion
 on:
   pull_request:
-    branches: ['research/mirror-collector', 'research/multistage-voltage', 'research/multistage-loss', 'research/multistage-output', 'research/multistage-plant', 'research/space-charge-feedback', 'research/plasma-ignition', 'research/plasma-stability', 'research/sustained-conversion', 'research/plasma-response', 'research/coupled-stability', 'research/plasma-burn-window', 'research/net-export-ceiling', 'research/generalized-lawson', 'research/lawson-current', 'research/stable-lawson', 'research/collector-count']
+    branches: ['research/mirror-collector', 'research/multistage-voltage', 'research/multistage-loss', 'research/multistage-output', 'research/multistage-plant', 'research/space-charge-feedback', 'research/plasma-ignition', 'research/plasma-stability', 'research/sustained-conversion', 'research/plasma-response', 'research/coupled-stability', 'research/plasma-burn-window', 'research/net-export-ceiling', 'research/generalized-lawson', 'research/lawson-current', 'research/stable-lawson', 'research/collector-count', 'research/global-lawson']
 permissions:
   contents: read
 jobs:
@@ -35,7 +35,7 @@ jobs:
           python3 scripts/lint/required/alpha/noAlphaImports.py
           scripts/lint/required/alpha/alphaPythonLinters.sh
           git diff --exit-code
-          for mod in Multistage RecoveryLoss CollectorOutput PlantBalance SpaceCharge IgnitionThreshold OperatingStability SustainedConversion PlasmaResponse CoupledStability BurnWindow ExportCeiling Lawson LawsonDesign StableLawson CollectorCount GlobalLawson; do
+          for mod in Multistage RecoveryLoss CollectorOutput PlantBalance SpaceCharge IgnitionThreshold OperatingStability SustainedConversion PlasmaResponse CoupledStability BurnWindow ExportCeiling Lawson LawsonDesign StableLawson CollectorCount GlobalLawson LawsonBenchmark; do
             src="$dir/$mod.lean"
             if grep -nE '\b(sorry|admit|axiom|native_decide)\b' "$src"; then exit 1; fi
             lake build "$ns.$mod"
@@ -48,7 +48,7 @@ jobs:
           python3 - <<'PY'
           import re
           rows = re.findall(r"'([^']+)' depends on axioms:\s*\[([^\]]*)\]", open("/tmp/axioms.log").read())
-          assert len({name for name, _ in rows}) == 127, rows
+          assert len({name for name, _ in rows}) == 139, rows
           for name, axioms in rows:
               assert set(map(str.strip, axioms.split(','))) <= {'propext', 'Classical.choice', 'Quot.sound'}, name
           print('Audited',len(rows),'declarations.')
@@ -568,5 +568,24 @@ jobs:
             global_no_least 2 0 inputs z
           example (z : ℝ) (hz : z ∈ globalProducts u i plant 2 sample 0 1 (1 / 8)) :
               globalThreshold u i plant 2 sample 0 1 < z := global_strict 2 0 inputs hz
+          LEAN
+          lake env lean -DwarningAsError=true /tmp/Check.lean
+          cat >/tmp/Check.lean <<'LEAN'
+          import PhyslibAlpha.ClassicalMechanics.ChargedParticle.LawsonBenchmark
+          import Mathlib.Tactic.NormNum
+          open ClassicalMechanics.DirectConverter
+          example : (2 / 25 : ℝ) ∉ benchmarkProducts (1 / 8) := by
+            intro h
+            exact (lt_irrefl _) (benchmark_strict (by norm_num) h)
+          example : benchmarkAllowance 1 1 = 25 / 2 := by
+            simpa using (benchmark_equality_iff 1 (T := 1) zero_le_one).mpr ⟨rfl, rfl⟩
+          example : ∃ E P, 0 < E ∧ Funded benchmarkVoltage benchmarkCurrent benchmarkPlant 1 2 1
+              {benchmarkBurn with confinement := 1 / 12} (1 / 8) {7 / 2} E P := by
+            rw [benchmark_voltage_iff (by norm_num) (by norm_num) (by norm_num)]
+            norm_num
+          example : ¬ ∃ E P, 0 < E ∧ Funded benchmarkVoltage benchmarkCurrent benchmarkPlant 1 2 1
+              {benchmarkBurn with confinement := 1 / 12} (1 / 8) {3} E P := by
+            rw [benchmark_voltage_iff (by norm_num) (by norm_num) (by norm_num)]
+            norm_num
           LEAN
           lake env lean -DwarningAsError=true /tmp/Check.lean
