@@ -847,7 +847,7 @@ lemma four_fronts {F : FreeSpace} (w : Fin 5 → VacuumWave F) (a : Fin 5 → �
   have hv (l) (hl : min (d i) (d j) ≤ d l) : v l = 0 :=
     (encode_zero F _ _).mpr ((hf l).1 _ (by change _ ≤ q l - a l at hl; linarith))
   have hn : v k ≠ 0 := by
-    simpa only [v, show q k + (z - q k) = z by ring, encode_zero] using hnk
+    simpa only [ne_eq, v, show q k + (z - q k) = z by ring, encode_zero] using hnk
   have ht (u : ℝ) : F.c.1 * (Time.mk (-u / F.c.1)).val = -u :=
     mul_div_cancel₀ _ F.c.val_ne_zero
   have bal (u : ℝ) : (∑ i, (w i).e (q i + u)) = 0 ∧ (∑ i, (w i).b (q i + u)) = 0 := by
@@ -860,9 +860,8 @@ lemma four_fronts {F : FreeSpace} (w : Fin 5 → VacuumWave F) (a : Fin 5 → �
   have hc : Fintype.card S ≤ 3 := by
     unfold S
     rw [Fintype.card_coe, Finset.card_erase_of_mem
-      (show j ∈ Finset.univ.erase i by simp [hne.symm]), Finset.card_erase_of_mem
+      (show j ∈ Finset.univ.erase i by simp [Ne.symm hne]), Finset.card_erase_of_mem
       (Finset.mem_univ i), Finset.card_univ, Fintype.card_fin]
-    decide
   have hkS : k ∈ S := by
     have ki : k ≠ i := by rintro rfl; exact lt_irrefl _ h₁
     have kj : k ≠ j := by rintro rfl; exact lt_irrefl _ h₂

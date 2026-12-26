@@ -1160,7 +1160,8 @@ private lemma every_front_late {p : Fin 5 → Space}
     · left
       linarith [hg i x, hg j x, hz x, hn j x]
   have count : (∑ _j ∈ Finset.univ.erase i, (2 : ℕ)) ≤ 5 :=
-    (Finset.sum_le_sum fun j hj => hn' j (Finset.mem_erase.mp hj).1).trans
+    (Finset.sum_le_sum (s := Finset.univ.erase i) (f := fun _ => (2 : ℕ))
+      fun j hj => hn' j (Finset.mem_erase.mp hj).1).trans
       ((Finset.sum_le_sum_of_subset (Finset.erase_subset _ _)).trans (gap_count g hd))
   simp [Finset.card_erase_of_mem] at count
 
