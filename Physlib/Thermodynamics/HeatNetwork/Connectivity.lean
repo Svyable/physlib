@@ -200,7 +200,7 @@ lemma connected_of_pos_hasGap [Nonempty ι] {g : ℝ} (hg : 0 < g) (hgap : N.Has
   have ha := N.eq_zero_of_deviation_zero he a
   have hb := N.eq_zero_of_deviation_zero he b
   have hr : Relation.ReflTransGen (fun i j ↦ 0 < N.conductance i j) a a := .refl
-  simp only [T, U, hr, hab, if_true, if_false] at ha hb
+  simp only [T, U, hr, hab, ite_true, ite_false] at ha hb
   linarith
 
 /-- A positive Rayleigh gap exists precisely for a nonempty connected network. -/
