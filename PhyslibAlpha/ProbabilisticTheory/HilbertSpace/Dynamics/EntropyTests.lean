@@ -67,7 +67,7 @@ def tests (ι : Type*) [Fintype ι] [DecidableEq ι] (n : ℕ) : Finset (Code ι
 /-- Replace nonpositive inputs by a unit mass. -/
 def positive (x : ℚ) := if 0 < x then x else 1
 
-private lemma alphabet_exhausts (x : ℚ) : ∀ᶠ n in atTop, x ∈ alphabet n := by
+lemma alphabet_exhausts (x : ℚ) : ∀ᶠ n in atTop, x ∈ alphabet n := by
   let a := x.num.toNat
   let b := (-x.num).toNat
   let d := x.den - 1

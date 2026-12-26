@@ -22,11 +22,13 @@ into a log of a positive rational. This avoids numerical evaluation of logarithm
 
 - `passes_iff` certifies the executable decision for one word.
 - `all_levels_iff` characterizes admissibility by an explicit sequence of finite tests.
+- `upper_converges` proves convergence of an executable sequence of strict upper bounds.
 
 ## iii. Table of contents
 
 - A. Rational log comparisons
 - B. Quantum tests
+- C. Rational upper bounds
 
 ## iv. References
 
@@ -34,7 +36,7 @@ The production pairing is the one in ReversibleFlow.
 -/
 
 @[expose] public section
-open Finset Real ReversibleFlow ReversibleFlow.Overlap
+open Filter Finset Real ReversibleFlow ReversibleFlow.Overlap
 namespace QuantumRelaxation.Grid
 
 /-! ## A. Rational log comparisons -/
@@ -139,5 +141,74 @@ lemma all_levels_iff (q : ι → ℚ) (r : ι → ι → ℚ) (a : ℚ)
       Admissible e (fun i => q i) (fun i j => r i j) a := by
   rw [complete_tests e (fun i => by exact_mod_cast hq i)]
   simp only [level,decide_eq_true_eq,passes_iff e q r a _ hq hb]
+
+/-! ## C. Rational upper bounds -/
+
+/-- Rational coefficients refuted by at least one test up through level n. -/
+def rejected (q : ι → ℚ) (r : ι → ι → ℚ) (n : ℕ) :=
+  (alphabet n).filter fun a => ((List.range (n+1)).any fun k => !level q r a k) = true
+
+omit [Nonempty ι] in
+private lemma mem_rejected {q : ι → ℚ} {r : ι → ι → ℚ} {n : ℕ} {a : ℚ} :
+    a ∈ rejected q r n ↔ a ∈ alphabet n ∧ ∃ k < n+1, level q r a k = false := by
+  simp [rejected,List.any_eq_true]
+
+/-- A certified strict upper bound, or none until the first refutation. -/
+def upper (q : ι → ℚ) (r : ι → ι → ℚ) (n : ℕ) : Option ℚ :=
+  if h : (rejected q r n).Nonempty then some ((rejected q r n).min' h) else none
+
+omit [Nonempty ι] in
+lemma refutation_iff [Nontrivial ι] (q : ι → ℚ) (r : ι → ι → ℚ)
+    (hq : ∀ i, 0 < q i) (hn : ∑ i, q i = 1)
+    (hr : ∀ i j, 0 ≤ r i j) (hb : ∀ i j, q i * r i j = q j * r j i) (a : ℚ) :
+    (∃ n, level q r a n = false) ↔
+      optimum e (fun i => q i) (fun i j => r i j) < a := by
+  have hp (i) : 0 < (q i : ℝ) := by exact_mod_cast hq i
+  have hs : ∑ i, (q i : ℝ) = 1 := by exact_mod_cast hn
+  have ht (i j) : 0 ≤ (r i j : ℝ) := by exact_mod_cast hr i j
+  have h := sharp_constant e hp hs ht
+  rw [← not_le,← not_iff_not]
+  simp only [not_exists,Bool.not_eq_false,not_not,all_levels_iff e q r a hq hb]
+  refine ⟨fun ha => h.2 ha,fun ha τ hτ => ?_⟩
+  have hd : 0 ≤ relative e τ (fun i => q i) :=
+    sub_nonneg.mpr (tangent τ ⟨e,_,fun i => (hp i).le,hs⟩ hp)
+  exact (mul_le_mul_of_nonneg_right ha hd).trans (h.1 τ hτ)
+
+omit [Nonempty ι] in
+/-- Whenever a stage returns a number, that number strictly exceeds the optimum. -/
+lemma upper_sound [Nontrivial ι] (q : ι → ℚ) (r : ι → ι → ℚ)
+    (hq : ∀ i, 0 < q i) (hn : ∑ i, q i = 1)
+    (hr : ∀ i j, 0 ≤ r i j) (hb : ∀ i j, q i * r i j = q j * r j i)
+    {n : ℕ} {a : ℚ} (hs : upper q r n = some a) :
+    optimum e (fun i => q i) (fun i j => r i j) < a := by
+  unfold upper at hs
+  split at hs
+  · rename_i h
+    obtain ⟨k,_,hk⟩ := (mem_rejected.mp (min'_mem (rejected q r n) h)).2
+    rw [← Option.some.inj hs]
+    exact (refutation_iff e q r hq hn hr hb _).mp ⟨k,hk⟩
+  contradiction
+
+omit [Nonempty ι] in
+/-- At every sufficiently high stage the computer returns an upper bound strictly
+within ε of the optimal constant. This is one-sided convergence. -/
+lemma upper_converges [Nontrivial ι] (q : ι → ℚ) (r : ι → ι → ℚ)
+    (hq : ∀ i, 0 < q i) (hn : ∑ i, q i = 1)
+    (hr : ∀ i j, 0 ≤ r i j) (hb : ∀ i j, q i * r i j = q j * r j i) {ε : ℝ} (hε : 0 < ε) :
+    ∀ᶠ n in Filter.atTop, ∃ a : ℚ, upper q r n = some a ∧
+      optimum e (fun i => q i) (fun i j => r i j) < a ∧
+      (a : ℝ) < optimum e (fun i => q i) (fun i j => r i j) + ε := by
+  let A := optimum e (fun i => q i) (fun i j => r i j)
+  obtain ⟨b,hl,hu⟩ := exists_rat_btwn (lt_add_of_pos_right A hε)
+  obtain ⟨k,hk⟩ := (refutation_iff e q r hq hn hr hb b).mpr hl
+  filter_upwards [alphabet_exhausts b,Filter.eventually_ge_atTop k] with n hbn hkn
+  have hm : b ∈ rejected q r n :=
+    mem_rejected.mpr ⟨hbn,k,Nat.lt_succ_of_le hkn,hk⟩
+  have he : (rejected q r n).Nonempty := ⟨b,hm⟩
+  let a := (rejected q r n).min' he
+  refine ⟨a,by simp [upper,he,a],?_,?_⟩
+  · exact upper_sound e q r hq hn hr hb (n := n) (by simp [upper,he,a])
+  · have hab : a ≤ b := min'_le _ _ hm
+    exact lt_of_le_of_lt (by exact_mod_cast hab : (a : ℝ) ≤ b) hu
 
 end QuantumRelaxation.Grid

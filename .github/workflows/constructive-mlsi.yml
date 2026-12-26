@@ -72,6 +72,7 @@ jobs:
           #print axioms QuantumRelaxation.Grid.rotate_apply
           #print axioms QuantumRelaxation.Grid.rationals
           #print axioms QuantumRelaxation.Grid.approximate_frame
+          #print axioms QuantumRelaxation.Grid.alphabet_exhausts
           #print axioms QuantumRelaxation.Grid.exhausts
           #print axioms QuantumRelaxation.Grid.positive_cast
           #print axioms QuantumRelaxation.Grid.state_pos
@@ -99,12 +100,15 @@ jobs:
           #print axioms QuantumRelaxation.Grid.certificate_iff
           #print axioms QuantumRelaxation.Grid.passes_iff
           #print axioms QuantumRelaxation.Grid.all_levels_iff
+          #print axioms QuantumRelaxation.Grid.refutation_iff
+          #print axioms QuantumRelaxation.Grid.upper_sound
+          #print axioms QuantumRelaxation.Grid.upper_converges
           LEAN
           lake env lean /tmp/Audit.lean | tee audit.log
           python3 - <<'PY'
           import re
           rows = re.findall(r"depends on axioms:\s*\[([^\]]*)\]", open("audit.log").read())
-          assert len(rows) == 37, rows
+          assert len(rows) == 41, rows
           for row in rows:
               assert set(map(str.strip, row.split(","))) <= {"propext", "Classical.choice", "Quot.sound"}
           PY
