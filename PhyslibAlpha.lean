@@ -590,6 +590,7 @@ public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.AdditiveSto
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.AllCutStopping
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.Automorphism
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.CalibratedStopping
+public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.CellSearch
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.CutPoincare
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.CutStopping
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.DirectedTest

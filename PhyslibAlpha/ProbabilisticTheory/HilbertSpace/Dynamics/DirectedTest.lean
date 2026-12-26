@@ -126,8 +126,7 @@ lemma below_iff (q : ι → ℚ) (hq : ∀ i, 0 < q i) (δ : ℚ) (hd' : 0 < δ)
       exact (hp.trans_lt hi).not_ge (mul_nonpos_of_nonneg_of_nonpos
         (by positivity) hh)
     refine ⟨⟨ρ,state_pos e c,hd⟩,rfl,fun k => ?_⟩
-    rw [hu]
-    exact (div_lt_iff₀ hd).mpr ((he k).mp (h k))
+    exact (hu ⟨ρ,state_pos e c,hd⟩ k).trans_lt ((div_lt_iff₀ hd).mpr ((he k).mp (h k)))
   rintro ⟨x,hx,h⟩ k
   have hl := h k
   rw [hu] at hl
