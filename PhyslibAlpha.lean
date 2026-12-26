@@ -891,6 +891,7 @@ public import PhyslibAlpha.Relativity.Fermions.Weyl.MetricPairing
 public import PhyslibAlpha.Relativity.Fermions.Weyl.Tensorial
 public import PhyslibAlpha.Relativity.Fermions.Weyl.Unit
 public import PhyslibAlpha.Relativity.General.Bondi.AngularMemory
+public import PhyslibAlpha.Relativity.General.Bondi.FiniteNews
 public import PhyslibAlpha.Relativity.General.Bondi.Memory
 public import PhyslibAlpha.Relativity.General.Bondi.PolynomialNews
 public import PhyslibAlpha.Relativity.General.CoordinateMetric.Basic
