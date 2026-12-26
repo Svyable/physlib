@@ -1,7 +1,7 @@
 name: Multistage direct conversion
 on:
   pull_request:
-    branches: ['research/mirror-collector', 'research/multistage-voltage', 'research/multistage-loss', 'research/multistage-output', 'research/multistage-plant', 'research/space-charge-feedback', 'research/plasma-ignition', 'research/plasma-stability', 'research/sustained-conversion', 'research/plasma-response', 'research/coupled-stability', 'research/plasma-burn-window', 'research/net-export-ceiling', 'research/generalized-lawson', 'research/lawson-current']
+    branches: ['research/mirror-collector', 'research/multistage-voltage', 'research/multistage-loss', 'research/multistage-output', 'research/multistage-plant', 'research/space-charge-feedback', 'research/plasma-ignition', 'research/plasma-stability', 'research/sustained-conversion', 'research/plasma-response', 'research/coupled-stability', 'research/plasma-burn-window', 'research/net-export-ceiling', 'research/generalized-lawson', 'research/lawson-current', 'research/stable-lawson']
 permissions:
   contents: read
 jobs:
@@ -35,7 +35,7 @@ jobs:
           python3 scripts/lint/required/alpha/noAlphaImports.py
           scripts/lint/required/alpha/alphaPythonLinters.sh
           git diff --exit-code
-          for mod in Multistage RecoveryLoss CollectorOutput PlantBalance SpaceCharge IgnitionThreshold OperatingStability SustainedConversion PlasmaResponse CoupledStability BurnWindow ExportCeiling Lawson LawsonDesign StableLawson; do
+          for mod in Multistage RecoveryLoss CollectorOutput PlantBalance SpaceCharge IgnitionThreshold OperatingStability SustainedConversion PlasmaResponse CoupledStability BurnWindow ExportCeiling Lawson LawsonDesign StableLawson CollectorCount; do
             src="$dir/$mod.lean"
             if grep -nE '\b(sorry|admit|axiom|native_decide)\b' "$src"; then exit 1; fi
             lake build "$ns.$mod"
@@ -48,7 +48,7 @@ jobs:
           python3 - <<'PY'
           import re
           rows = re.findall(r"'([^']+)' depends on axioms:\s*\[([^\]]*)\]", open("/tmp/axioms.log").read())
-          assert len({name for name, _ in rows}) == 110, rows
+          assert len({name for name, _ in rows}) == 117, rows
           for name, axioms in rows:
               assert set(map(str.strip, axioms.split(','))) <= {'propext', 'Classical.choice', 'Quot.sound'}, name
           print('Audited',len(rows),'declarations.')
@@ -518,5 +518,37 @@ jobs:
               2 4 (1 / 8) 0 := (stableInterval _ (by norm_num)).mpr (by norm_num)
           example : ¬ StableExportsAbove u i plant 1 (densityBurn {sample with confinement := 2 / 3} 1)
               2 4 (1 / 8) 0 := by rw [stableInterval _ (by norm_num)]; norm_num
+          LEAN
+          lake env lean -DwarningAsError=true /tmp/Check.lean
+          cat >/tmp/Check.lean <<'LEAN'
+          import PhyslibAlpha.ClassicalMechanics.ChargedParticle.CollectorCount
+          import Mathlib.Tactic.NormNum
+          import Mathlib.Tactic.Linarith
+          open ClassicalMechanics.DirectConverter
+          noncomputable def sample : Burn := ⟨1, 1, 1, 1, fun t => 15 * min t 1 + t, 1⟩
+          noncomputable def plant : Plant := ⟨0, 1 / 2, 1 / 2, 1 / 8, 3 / 8⟩
+          noncomputable def u (_ : Unit) : ℝ := 4
+          noncomputable def i (_ : Unit) : ℝ := 1
+          lemma demoCap : capacity u i 1 = 4 := by
+            have h := (zero_loss_iff u i 1 (by intro j; norm_num [u])
+              (by intro j; norm_num [i])).mpr (by norm_num [activeLevels, i, u])
+            simpa [u, i] using (sub_eq_zero.mp h).symm
+          example : generationEnvelope u i plant 2 1 = 3 / 2 := by
+            obtain ⟨k, hk, he⟩ := envelope_count u i plant 2 1
+            have h := generation_le_envelope u i plant 2 (by intro j; norm_num [u])
+              (by intro j; norm_num [i]) (by norm_num [plant]) 1 1
+            rw [he] at h ⊢
+            norm_num [activeLevels, u, i] at hk
+            rcases (show k = 0 ∨ k = 1 by omega) with rfl | rfl
+            · norm_num [generationLimit, capacity_zero, demoCap, bypass, demand, sourceGain,
+                recoveryWeight, margin, saturationDrive, plant, u, i] at h
+            · norm_num [generationLimit, demoCap, bypass, demand, sourceGain,
+                recoveryWeight, margin, saturationDrive, plant, u, i]
+          example : generationLimit u i plant 1 2 1 - generationLimit u i plant 82 2 1 = 81 / 2 := by
+            have h := excess_stage_loss u i plant 2 (by intro j; norm_num [u])
+              (by intro j; norm_num [i]) (k := 82) (by norm_num [activeLevels, u, i]) 1
+            norm_num [activeLevels, u, i] at h
+            norm_num [activeLevels, u, i, plant] at h ⊢
+            linarith
           LEAN
           lake env lean -DwarningAsError=true /tmp/Check.lean
