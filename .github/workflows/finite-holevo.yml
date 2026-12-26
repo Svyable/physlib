@@ -49,7 +49,7 @@ jobs:
           #print axioms Holevo.channel_le
           #print axioms Holevo.recovered_gap
           #print axioms Holevo.chi_le_entropy
-          #print axioms Holevo.classical_entropy
+          #print axioms Sᵥₙ_ofClassical
           #print axioms Holevo.measure_average
           #print axioms Holevo.information
           #print axioms Holevo.information_eq_chi

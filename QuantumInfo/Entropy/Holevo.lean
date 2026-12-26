@@ -7,6 +7,7 @@ module
 
 public import QuantumInfo.Entropy.DPI
 public import QuantumInfo.Measurements.POVM
+import QuantumInfo.States.Entanglement
 
 /-!
 # The finite Holevo bound
@@ -149,22 +150,6 @@ lemma chi_le_entropy (μ : ProbDistribution M) (x : M → MState D) :
   simpa only [Real.negMulLog_def, mul_neg, neg_mul] using mul_le_mul_of_nonneg_left h hp
 /-! ## D. Information from a measurement -/
 
-open Matrix Real
-
-/-- Classical encoding preserves the Shannon entropy of the distribution. -/
-lemma classical_entropy (p : ProbDistribution D) : Sᵥₙ (MState.ofClassical p) = Hₛ p := by
-  let v := fun i ↦ (p i : ℝ)
-  have h : (diagonal (fun i ↦ (v i : ℂ))).PosSemidef := (MState.ofClassical p).psd
-  have he : (diagonal (fun i ↦ (v i : ℂ))).charpoly.roots =
-      Finset.univ.val.map (fun i ↦ (v i : ℂ)) := by
-    rw [charpoly_diagonal, Polynomial.roots_prod]
-    · simp
-    · simp [Finset.prod_ne_zero_iff, Polynomial.X_sub_C_ne_zero]
-  rw [h.1.roots_charpoly_eq_eigenvalues] at he
-  have hm := congrArg (fun s : Multiset ℂ ↦ (s.map (fun z ↦ negMulLog z.re)).sum) he
-  simp only [Multiset.map_map] at hm
-  exact hm
-
 omit [DecidableEq Y] in
 /-- The unconditional output law is the mixture of the conditional laws. -/
 lemma measure_average (Λ : POVM Y D) (μ : ProbDistribution M) (x : M → MState D) (y : Y) :
@@ -180,7 +165,7 @@ def information (Λ : POVM Y D) (μ : ProbDistribution M) (x : M → MState D) :
 lemma information_eq_chi (Λ : POVM Y D) (μ : ProbDistribution M) (x : M → MState D) :
     information Λ μ x = chi μ (fun i ↦ Λ.measureDiscard (x i)) := by
   rw [chi, ← average_channel]
-  simp only [POVM.measureDiscard_apply, classical_entropy, information]
+  simp only [POVM.measureDiscard_apply, Sᵥₙ_ofClassical, information]
 
 /-- The Holevo bound for a finite ensemble and an arbitrary finite POVM. -/
 lemma measurement_le (Λ : POVM Y D) (μ : ProbDistribution M) (x : M → MState D) :
