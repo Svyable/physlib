@@ -135,19 +135,43 @@ noncomputable def criticalDetour (c : criticalNetwork.negativePairs criticalPhas
   (show criticalChordOf (criticalChordEquiv.symm c) = c from
     criticalChordEquiv.apply_symm_apply c) ▸ criticalIndexedWalk (criticalChordEquiv.symm c)
 
-private lemma walkIncidence_transport {c d : criticalNetwork.negativePairs criticalPhases}
-    (h : c = d) (p : criticalTree.Walk c.val.1 c.val.2) (e : Fin 6 × Fin 6) :
-    walkIncidence (h ▸ p : criticalTree.Walk d.val.1 d.val.2) e = walkIncidence p e := by
-  subst d
-  rfl
+/-- Cut potentials realizing a unit increasing drop on each actual positive edge. -/
+noncomputable def criticalEdgePotential (e : Fin 6 × Fin 6) (i : Fin 6) : ℝ :=
+  if (e = (0,1) ∧ i = 1) ∨ (e = (0,2) ∧ (i = 2 ∨ i = 3)) ∨
+      (e = (2,3) ∧ i = 3) ∨ (e = (0,4) ∧ (i = 4 ∨ i = 5)) ∨
+      (e = (4,5) ∧ i = 5) then 0 else 1
 
-private lemma criticalDetour_indexed (i : Fin 3) (e : Fin 6 × Fin 6) :
-    walkIncidence (criticalDetour (criticalChordOf i)) e =
-      walkIncidence (criticalIndexedWalk i) e := by
-  rw [criticalDetour,walkIncidence_transport]
-  change walkIncidence (criticalIndexedWalk (criticalChordEquiv.symm (criticalChordEquiv i))) e = _
-  exact congrArg (fun k : Fin 3 ↦ walkIncidence (criticalIndexedWalk k) e)
-    (criticalChordEquiv.symm_apply_apply i)
+private lemma criticalEdgePotential_drop (e f : Fin 6 × Fin 6)
+    (he : e ∈ criticalNetwork.positivePairs criticalPhases)
+    (hf : f ∈ criticalNetwork.positivePairs criticalPhases) :
+    criticalEdgePotential e f.1 - criticalEdgePotential e f.2 = if f = e then 1 else 0 := by
+  rw [criticalPositivePairs_eq] at he hf
+  simp only [criticalLongEdges,Finset.mem_insert,Finset.mem_singleton] at he hf
+  rcases he with rfl|rfl|rfl|rfl|rfl <;> rcases hf with rfl|rfl|rfl|rfl|rfl <;>
+    norm_num [criticalEdgePotential]
+
+/-- Incidence is the endpoint difference of the corresponding unit-drop cut potential.
+This avoids evaluating the dependent walk representation itself. -/
+lemma criticalIncidence_eq_drop (c : criticalNetwork.negativePairs criticalPhases)
+    (e : criticalNetwork.positivePairs criticalPhases) :
+    walkIncidence (criticalDetour c) e.val =
+      criticalEdgePotential e.val c.val.1 - criticalEdgePotential e.val c.val.2 := by
+  classical
+  have htel := sum_walkIncidence (criticalDetour c)
+    (criticalNetwork.positivePairs criticalPhases) (criticalEdgePotential e.val)
+    (fun i j ha ↦ (criticalNetwork_positive_support i j).mp ha)
+  have hs : (∑ f : criticalNetwork.positivePairs criticalPhases,
+      walkIncidence (criticalDetour c) f.val *
+        (criticalEdgePotential e.val f.val.1 - criticalEdgePotential e.val f.val.2)) =
+      walkIncidence (criticalDetour c) e.val := by
+    rw [Finset.sum_eq_single e]
+    · rw [criticalEdgePotential_drop e.val e.val e.property e.property,ite_eq_left rfl,mul_one]
+    · intro f _ hne
+      have hv : f.val ≠ e.val := fun h ↦ hne (Subtype.ext h)
+      rw [criticalEdgePotential_drop e.val f.val e.property f.property,ite_eq_right hv,mul_zero]
+    · simp
+  rw [hs] at htel
+  exact htel
 
 /-!
 ## B. Exact Gram and tariff transport
@@ -169,9 +193,12 @@ lemma criticalGram_signedProjection (i j : Fin 3) :
   rw [criticalNetwork.jointGram_apply,criticalChord_stiffness i,criticalChord_stiffness j]
   simp only [neg_neg]
   rw [← pow_two,Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 1/3)]
+  simp_rw [criticalIncidence_eq_drop]
   let f (e : Fin 6 × Fin 6) : ℝ :=
-    walkIncidence (criticalDetour (criticalChordOf i)) e *
-      walkIncidence (criticalDetour (criticalChordOf j)) e /
+    (criticalEdgePotential e (criticalChordOf i).val.1 -
+      criticalEdgePotential e (criticalChordOf i).val.2) *
+    (criticalEdgePotential e (criticalChordOf j).val.1 -
+      criticalEdgePotential e (criticalChordOf j).val.2) /
         criticalNetwork.stiffness criticalPhases e.1 e.2
   have hf : (∑ e : criticalNetwork.positivePairs criticalPhases, f e.val) =
       ∑ e ∈ criticalNetwork.positivePairs criticalPhases, f e :=
@@ -179,14 +206,10 @@ lemma criticalGram_signedProjection (i j : Fin 3) :
   change criticalOrientation i * ((1/3 : ℝ) *
     ∑ e : criticalNetwork.positivePairs criticalPhases, f e.val) * criticalOrientation j = _
   rw [hf,criticalPositivePairs_eq]
-  simp only [f,criticalDetour_indexed]
   fin_cases i <;> fin_cases j <;>
-    norm_num [criticalOrientation,signedProjectionControl,
-      criticalIndexedWalk,criticalWalk13,criticalWalk15,criticalWalk35,criticalLongEdges,
-      Finset.sum_insert,criticalNetwork_stiffness,criticalChords] <;>
-    simp only [walkIncidence,SimpleGraph.Walk.darts_cons,SimpleGraph.Walk.darts_nil,
-      List.map_cons,List.map_nil,List.sum_cons,List.sum_nil] <;>
-    norm_num [dartSign,edgeRep]
+    norm_num [f,criticalOrientation,signedProjectionControl,criticalEdgePotential,
+      criticalChordOf,criticalLongEdges,Finset.sum_insert,criticalNetwork_stiffness,
+      criticalChords]
 
 private lemma criticalGram_diag (i : Fin 3) :
     criticalNetwork.jointGram criticalPhases criticalDetour

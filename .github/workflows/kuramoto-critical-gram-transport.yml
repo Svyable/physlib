@@ -41,6 +41,7 @@ jobs:
           #print axioms KuramotoNetwork.criticalPositivePairs_eq
           #print axioms KuramotoNetwork.criticalNegativePairs_eq
           #print axioms KuramotoNetwork.criticalChordEquiv
+          #print axioms KuramotoNetwork.criticalIncidence_eq_drop
           #print axioms KuramotoNetwork.criticalGram_signedProjection
           #print axioms KuramotoNetwork.criticalGram_weightedRow
           #print axioms KuramotoNetwork.criticalGram_eigenvalues_le_one
@@ -52,7 +53,7 @@ jobs:
           import re
           s=open("audit.log").read()
           rows=re.findall(r"'([^']+)' (?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)",s)
-          assert len(rows)==8,rows
+          assert len(rows)==9,rows
           for n,a in rows:
               assert set(filter(None,map(str.strip,a.split(",")))) <= {"propext","Classical.choice","Quot.sound"},(n,a)
           PY
