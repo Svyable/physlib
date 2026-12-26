@@ -13,11 +13,11 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
-          ref: 46e440e0e0eb7c43aa87ed4017d1674079504338
+          ref: 8b068923aad3d870e4f86c8d1ba2d50b36bbafc1
       - name: Check research head and install the pinned toolchain
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "46e440e0e0eb7c43aa87ed4017d1674079504338"
+          test "$(git rev-parse HEAD)" = "8b068923aad3d870e4f86c8d1ba2d50b36bbafc1"
           curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
           ./scripts/lint/required/lint-style.sh
@@ -28,7 +28,7 @@ jobs:
           lake exe cache get
           export LAKE_CACHE_DIR=.lake/cache
           LAKE_CONFIG="$PWD/lake-cache.toml" lake cache get --scope="physlib-master/$(tr '/:' '--' < lean-toolchain | tr -d '[:space:]')/physlib" || echo "Building from source"
-          lake build QuantumInfo.Measurements.SteeringLabels QuantumInfo.Measurements.JointSteering QuantumInfo.Measurements.SteeringLengths QuantumInfo.Measurements.SteeringAngles QuantumInfo.Measurements.SteeringCube
+          lake build QuantumInfo.Measurements.SteeringLabels QuantumInfo.Measurements.JointSteering QuantumInfo.Measurements.SteeringLengths QuantumInfo.Measurements.SteeringAngles QuantumInfo.Measurements.SteeringCube QuantumInfo.Measurements.SteeringCenter
       - name: Audit all new declarations and replay each module
         run: |
           set -euo pipefail
@@ -38,11 +38,13 @@ jobs:
           import QuantumInfo.Measurements.SteeringLengths
           import QuantumInfo.Measurements.SteeringAngles
           import QuantumInfo.Measurements.SteeringCube
+          import QuantumInfo.Measurements.SteeringCenter
           #print axioms Steering.axes_zero
           #print axioms Steering.triad_independent
           #print axioms Steering.recover_axis
           #print axioms Steering.activeStates
           #print axioms Steering.response_mem_span
+          #print axioms Steering.active_states_ge_four_of_independent
           #print axioms Steering.active_states_ge_four
           #print axioms Steering.four_labels_necessary
           #print axioms Steering.least_hidden_labels
@@ -77,6 +79,17 @@ jobs:
           #print axioms Steering.JointCube
           #print axioms Steering.cube_of_hidden
           #print axioms Steering.hidden_of_cube
+          #print axioms Steering.InRadius
+          #print axioms Steering.FitsCenter
+          #print axioms Steering.contrast
+          #print axioms Steering.contrast_noisy
+          #print axioms Steering.opposite_radius
+          #print axioms Steering.center_of_cube
+          #print axioms Steering.centerTable
+          #print axioms Steering.cube_of_center
+          #print axioms Steering.triple_center_iff
+          #print axioms Steering.scaled_noisy
+          #print axioms Steering.triple_angles_iff
 
           open Steering
 
@@ -131,13 +144,31 @@ jobs:
               (by constructor <;> norm_num : (3/4 : ℝ) ∈ Set.Icc 0 1)]
             norm_num [Real.cos_pi_div_three]
 
+          example (a b c : ℝ) : FitsCenter (a • pauliTriad.z) (b • pauliTriad.x) (c • pauliTriad.y) ↔
+              a ^ 2 + b ^ 2 + c ^ 2 ≤ 1 :=
+            (triple_angles_iff pauliTriad.tz pauliTriad.tx pauliTriad.ty a b c).symm.trans
+              (visibility_ball_iff pauliTriad a b c)
+
+          example (θ : ℝ) (t : ℝ) (ht : t ∈ Set.Icc (0 : ℝ) 1) :
+              FitsCenter (t • pauliAxes.z) (t • tilted pauliAxes θ) (t • pauliAxes.z) ↔
+                t ≤ 1 / Real.sqrt (1 + |Real.sin θ|) := by
+            have hx : (tilted pauliAxes θ).trace = 0 := by
+              simp [tilted, HermitianMat.trace_add, HermitianMat.trace_smul, pauliAxes.tx, pauliAxes.tz]
+            rw [← triple_angles_iff pauliAxes.tz hx pauliAxes.tz t t t,
+              ← angle_threshold (tilted_angle pauliAxes θ) ht]
+            constructor
+            · rintro ⟨I, inst, e, r, s, u, hr, hs, _⟩
+              exact ⟨I, inst, e, r, s, hr, hs⟩
+            · rintro ⟨I, inst, e, r, s, hr, hs⟩
+              exact ⟨I, inst, e, r, s, r, hr, hs, hr⟩
+
           LEAN
           lake env lean -DwarningAsError=true /tmp/SteeringAudit.lean | tee audit.log
           python3 - <<'PYEND'
           import re
           s=open("audit.log").read()
           rows=re.findall(r"'([^']+)' (?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)",s)
-          assert len(rows)==39,rows
+          assert len(rows)==51,rows
           for n,a in rows:
               assert set(filter(None,map(str.strip,a.split(",")))) <= {"propext","Classical.choice","Quot.sound"},(n,a)
           PYEND
@@ -146,9 +177,11 @@ jobs:
           lake env leanchecker --verbose QuantumInfo.Measurements.SteeringLengths
           lake env leanchecker --verbose QuantumInfo.Measurements.SteeringAngles
           lake env leanchecker --verbose QuantumInfo.Measurements.SteeringCube
-          if grep -nE '\b(sorry|admit|native_decide|axiom)\b' QuantumInfo/Measurements/SteeringLabels.lean QuantumInfo/Measurements/JointSteering.lean QuantumInfo/Measurements/SteeringLengths.lean QuantumInfo/Measurements/SteeringAngles.lean QuantumInfo/Measurements/SteeringCube.lean; then exit 1; fi
+          lake env leanchecker --verbose QuantumInfo.Measurements.SteeringCenter
+          if grep -nE '\b(sorry|admit|native_decide|axiom)\b' QuantumInfo/Measurements/SteeringLabels.lean QuantumInfo/Measurements/JointSteering.lean QuantumInfo/Measurements/SteeringLengths.lean QuantumInfo/Measurements/SteeringAngles.lean QuantumInfo/Measurements/SteeringCube.lean QuantumInfo/Measurements/SteeringCenter.lean; then exit 1; fi
           lake env lean -DwarningAsError=true QuantumInfo/Measurements/SteeringLabels.lean
           lake env lean -DwarningAsError=true QuantumInfo/Measurements/JointSteering.lean
           lake env lean -DwarningAsError=true QuantumInfo/Measurements/SteeringLengths.lean
           lake env lean -DwarningAsError=true QuantumInfo/Measurements/SteeringAngles.lean
           lake env lean -DwarningAsError=true QuantumInfo/Measurements/SteeringCube.lean
+          lake env lean -DwarningAsError=true QuantumInfo/Measurements/SteeringCenter.lean
