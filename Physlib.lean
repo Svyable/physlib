@@ -302,6 +302,7 @@ public import Physlib.Meta.TransverseTactics
 public import Physlib.Optics.Basic
 public import Physlib.Optics.Frequency
 public import Physlib.Optics.Interface.Fresnel
+public import Physlib.Optics.Interferometry
 public import Physlib.Optics.Polarization.Basic
 public import Physlib.Optics.Polarization.CoherencyDeterminant
 public import Physlib.Optics.Polarization.CoherencyMatrix
