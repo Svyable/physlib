@@ -249,7 +249,6 @@ lemma physicalMode_expansion (T : ι → ℝ) (i : ι) :
   rw [N.physicalMode_pair_repr]
   dsimp [b, X, physicalMode]
   field_simp [(N.capacityRoot_pos i).ne']
-  ring
 
 /-! ## C. Exact modal products -/
 
@@ -393,6 +392,7 @@ lemma finite_time_consensus_iff [Nonempty ι] (hconn : N.Connected)
     have hmean : N.mean (T n) = r := by
       unfold mean r
       rw [N.variable_euler_heat h T ht n]
+      rfl
     have hheat : N.heat (U n) = 0 := by
       unfold U
       rw [← hmean]
