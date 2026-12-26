@@ -13,11 +13,11 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
-          ref: e45c68846f6afa2315b7516c52f3014501887599
+          ref: e429a94dae9793fa15b5b5bdbf4376ade0755974
       - name: Check research head and install the pinned toolchain
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "e45c68846f6afa2315b7516c52f3014501887599"
+          test "$(git rev-parse HEAD)" = "e429a94dae9793fa15b5b5bdbf4376ade0755974"
           curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
           ./scripts/lint/required/lint-style.sh
@@ -28,7 +28,7 @@ jobs:
           lake exe cache get
           export LAKE_CACHE_DIR=.lake/cache
           LAKE_CONFIG="$PWD/lake-cache.toml" lake cache get --scope="physlib-master/$(tr '/:' '--' < lean-toolchain | tr -d '[:space:]')/physlib" || echo "Building from source"
-          lake build QuantumInfo.Measurements.SteeringLabels QuantumInfo.Measurements.JointSteering QuantumInfo.Measurements.SteeringLengths
+          lake build QuantumInfo.Measurements.SteeringLabels QuantumInfo.Measurements.JointSteering QuantumInfo.Measurements.SteeringLengths QuantumInfo.Measurements.SteeringAngles
       - name: Audit all new declarations and replay each module
         run: |
           set -euo pipefail
@@ -36,6 +36,7 @@ jobs:
           import QuantumInfo.Measurements.SteeringLabels
           import QuantumInfo.Measurements.JointSteering
           import QuantumInfo.Measurements.SteeringLengths
+          import QuantumInfo.Measurements.SteeringAngles
           #print axioms Steering.axes_zero
           #print axioms Steering.triad_independent
           #print axioms Steering.recover_axis
@@ -59,6 +60,19 @@ jobs:
           #print axioms Steering.jointCell
           #print axioms Steering.joint_of_lengths
           #print axioms Steering.lengths_iff
+          #print axioms Steering.AtAngle
+          #print axioms Steering.tilted
+          #print axioms Steering.tilted_angle
+          #print axioms Steering.arm
+          #print axioms Steering.arm_sq
+          #print axioms Steering.AtAngle.sum_length
+          #print axioms Steering.AtAngle.diff_length
+          #print axioms Steering.lengths_scalar
+          #print axioms Steering.angle_iff
+          #print axioms Steering.equal_angle
+          #print axioms Steering.angle_threshold
+          #print axioms Steering.involution_positive
+          #print axioms Steering.angle_experiment
 
           open Steering
 
@@ -73,20 +87,62 @@ jobs:
             least_hidden_labels pauliTriad (a := 2/3) (b := 2/3) (c := 1/3)
               (by norm_num) (by norm_num) (by norm_num) (by norm_num)
 
+          example (θ t : ℝ) (ht : t ∈ Set.Icc (0 : ℝ) 1) :
+              (∃ (I : Type) (_ : Fintype I), HiddenPair I (noisy zAxis t)
+                (noisy (tilted pauliAxes θ) t)) ↔ t ≤ 1 / Real.sqrt (1 + |Real.sin θ|) :=
+            angle_threshold (tilted_angle pauliAxes θ) ht
+
+          example :  (∃ (I : Type) (_ : Fintype I), HiddenPair I (noisy zAxis (1))
+              (noisy (tilted pauliAxes (0)) (1))) := by
+            rw [angle_iff (tilted_angle pauliAxes (0))
+              (by constructor <;> norm_num : (1 : ℝ) ∈ Set.Icc 0 1)
+              (by constructor <;> norm_num : (1 : ℝ) ∈ Set.Icc 0 1)]
+            norm_num [Real.cos_zero]
+
+          example :  (∃ (I : Type) (_ : Fintype I), HiddenPair I (noisy zAxis (1))
+              (noisy (tilted pauliAxes (Real.pi)) (1))) := by
+            rw [angle_iff (tilted_angle pauliAxes (Real.pi))
+              (by constructor <;> norm_num : (1 : ℝ) ∈ Set.Icc 0 1)
+              (by constructor <;> norm_num : (1 : ℝ) ∈ Set.Icc 0 1)]
+            norm_num [Real.cos_pi]
+
+          example :  (∃ (I : Type) (_ : Fintype I), HiddenPair I (noisy zAxis (3/5))
+              (noisy (tilted pauliAxes (Real.pi/2)) (4/5))) := by
+            rw [angle_iff (tilted_angle pauliAxes (Real.pi/2))
+              (by constructor <;> norm_num : (3/5 : ℝ) ∈ Set.Icc 0 1)
+              (by constructor <;> norm_num : (4/5 : ℝ) ∈ Set.Icc 0 1)]
+            norm_num [Real.cos_pi_div_two]
+
+          example :  (∃ (I : Type) (_ : Fintype I), HiddenPair I (noisy zAxis (7/10))
+              (noisy (tilted pauliAxes (Real.pi/3)) (7/10))) := by
+            rw [angle_iff (tilted_angle pauliAxes (Real.pi/3))
+              (by constructor <;> norm_num : (7/10 : ℝ) ∈ Set.Icc 0 1)
+              (by constructor <;> norm_num : (7/10 : ℝ) ∈ Set.Icc 0 1)]
+            norm_num [Real.cos_pi_div_three]
+
+          example : ¬  (∃ (I : Type) (_ : Fintype I), HiddenPair I (noisy zAxis (3/4))
+              (noisy (tilted pauliAxes (Real.pi/3)) (3/4))) := by
+            rw [angle_iff (tilted_angle pauliAxes (Real.pi/3))
+              (by constructor <;> norm_num : (3/4 : ℝ) ∈ Set.Icc 0 1)
+              (by constructor <;> norm_num : (3/4 : ℝ) ∈ Set.Icc 0 1)]
+            norm_num [Real.cos_pi_div_three]
+
           LEAN
           lake env lean -DwarningAsError=true /tmp/SteeringAudit.lean | tee audit.log
           python3 - <<'PYEND'
           import re
           s=open("audit.log").read()
           rows=re.findall(r"'([^']+)' (?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)",s)
-          assert len(rows)==23,rows
+          assert len(rows)==36,rows
           for n,a in rows:
               assert set(filter(None,map(str.strip,a.split(",")))) <= {"propext","Classical.choice","Quot.sound"},(n,a)
           PYEND
           lake env leanchecker --verbose QuantumInfo.Measurements.SteeringLabels
           lake env leanchecker --verbose QuantumInfo.Measurements.JointSteering
           lake env leanchecker --verbose QuantumInfo.Measurements.SteeringLengths
-          if grep -nE '\b(sorry|admit|native_decide|axiom)\b' QuantumInfo/Measurements/SteeringLabels.lean QuantumInfo/Measurements/JointSteering.lean QuantumInfo/Measurements/SteeringLengths.lean; then exit 1; fi
+          lake env leanchecker --verbose QuantumInfo.Measurements.SteeringAngles
+          if grep -nE '\b(sorry|admit|native_decide|axiom)\b' QuantumInfo/Measurements/SteeringLabels.lean QuantumInfo/Measurements/JointSteering.lean QuantumInfo/Measurements/SteeringLengths.lean QuantumInfo/Measurements/SteeringAngles.lean; then exit 1; fi
           lake env lean -DwarningAsError=true QuantumInfo/Measurements/SteeringLabels.lean
           lake env lean -DwarningAsError=true QuantumInfo/Measurements/JointSteering.lean
           lake env lean -DwarningAsError=true QuantumInfo/Measurements/SteeringLengths.lean
+          lake env lean -DwarningAsError=true QuantumInfo/Measurements/SteeringAngles.lean
