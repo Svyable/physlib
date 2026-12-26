@@ -21,8 +21,8 @@ two bits cancels both unwanted components. A second implementation uses only fou
 labels because each pair of bits can be independent even when the third is determined
 by the first two.
 
-The resulting sharp threshold separates the region where all pairs admit models
-from the region where the three settings share one model. The final construction
+We distinguish visibilities where each pair has its own model
+from those where all three settings share one model. The final construction
 realizes the noisy blocks with local channels on a maximally entangled pair.
 
 ## ii. Key results
