@@ -11,8 +11,24 @@ public import Mathlib.Data.Fintype.BigOperators
 /-!
 # Two-body and disconnected heat networks
 
+## i. Overview
+
 The examples check the exact factor in the quadratic dissipation and the need for connected
 support to force equality of all temperatures.
+
+## ii. Key results
+
+- `coupled_derivative`: the exact rate for two conducting bodies.
+- `isolated_control`: zero dissipation with different temperatures is possible.
+
+## iii. Table of contents
+
+- A. Two coupled bodies
+- B. Two isolated bodies
+
+## iv. References
+
+The finite heat-balance identity in `Physlib.Thermodynamics.HeatNetwork`.
 -/
 
 @[expose] public section
@@ -20,6 +36,8 @@ support to force equality of all temperatures.
 namespace Thermodynamics.HeatNetwork.Examples
 
 noncomputable section
+
+/-! ## A. Two coupled bodies -/
 
 /-- Two bodies of unit heat capacity coupled by unit conductance. -/
 def coupled : HeatNetwork Bool where
@@ -47,7 +65,8 @@ lemma heatBalance : coupled.IsHeatBalanceAt trajectory rate 0 := by
   constructor
   · intro i
     change HasDerivAt (fun s ↦ initial i + rate i * s) (rate i) 0
-    simpa only [mul_one, id_eq] using ((hasDerivAt_id (0 : ℝ)).const_mul (rate i)).const_add (initial i)
+    simpa only [mul_one, id_eq] using
+      ((hasDerivAt_id (0 : ℝ)).const_mul (rate i)).const_add (initial i)
   · intro i
     cases i <;> norm_num [coupled, inflow, trajectory, initial, rate, Fintype.sum_bool]
 
@@ -61,6 +80,8 @@ lemma coupled_derivative :
 lemma coupled_heat_derivative :
     HasDerivAt (fun t ↦ coupled.heat (trajectory t)) 0 0 :=
   coupled.hasDerivAt_heat heatBalance
+
+/-! ## B. Two isolated bodies -/
 
 /-- Two thermally isolated bodies. -/
 def isolated : HeatNetwork Bool where

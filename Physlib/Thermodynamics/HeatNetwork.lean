@@ -14,6 +14,8 @@ public import Mathlib.Tactic.Ring
 /-!
 # Heat conduction on a finite network
 
+## i. Overview
+
 Consider bodies with constant positive heat capacities and symmetric nonnegative thermal
 conductances. The bodies are insulated from the environment. All quantities here are real
 coordinates in a fixed consistent system of units, as in the ideal gas model.
@@ -22,6 +24,25 @@ The heat balance conserves total heat and dissipates the capacity-weighted squar
 deviation from any constant reference. The deviation is a Lyapunov functional, not physical
 thermal energy. Dissipation vanishes precisely when temperature is constant across every edge
 with positive conductance.
+
+## ii. Key results
+
+- `HeatNetwork.hasDerivAt_heat`: total heat conservation.
+- `HeatNetwork.hasDerivAt_deviation`: the exact derivative of the quadratic deviation.
+- `HeatNetwork.dissipation_eq_zero_iff`: equality on conducting edges.
+- `HeatNetwork.eq_of_dissipation_eq_zero`: equality along conducting paths.
+
+## iii. Table of contents
+
+- A. Finite network model
+- B. Conservation and dissipation identities
+- C. Trajectories and derivative laws
+- D. Zero dissipation
+
+## iv. References
+
+See `Physlib.Thermodynamics.Temperature.Basic` for the temperature-coordinate convention.
+The finite heat balance and its assumptions are stated explicitly in this module.
 -/
 
 @[expose] public section
@@ -29,6 +50,8 @@ with positive conductance.
 open scoped BigOperators
 
 namespace Thermodynamics
+
+/-! ## A. Finite network model -/
 
 /-- Heat capacities and conductances for an insulated finite network of bodies. -/
 structure HeatNetwork (ι : Type*) where
@@ -59,6 +82,8 @@ def deviation (r : ℝ) (T : ι → ℝ) : ℝ := ∑ i, (N.capacity i / 2) * (T
 /-- The nonnegative dissipation, counting each unordered pair once. -/
 def dissipation (T : ι → ℝ) : ℝ :=
   (1 / 2) * ∑ i, ∑ j, N.conductance i j * (T i - T j) ^ 2
+
+/-! ## B. Conservation and dissipation identities -/
 
 /-- Symmetric conduction has zero total heat inflow. -/
 lemma sum_inflow_eq_zero (T : ι → ℝ) : ∑ i, N.inflow T i = 0 := by
@@ -98,6 +123,8 @@ lemma sum_deviation_mul_inflow (r : ℝ) (T : ι → ℝ) :
   rw [h₁, dissipation]
   linarith
 
+/-! ## C. Trajectories and derivative laws -/
+
 /-- The temperature trajectory satisfies the insulated network heat balance at time `t`. -/
 def IsHeatBalanceAt (T : ℝ → ι → ℝ) (v : ι → ℝ) (t : ℝ) : Prop :=
   (∀ i, HasDerivAt (fun s ↦ T s i) (v i) t) ∧
@@ -128,6 +155,8 @@ lemma hasDerivAt_deviation (r : ℝ) {T : ℝ → ι → ℝ} {v : ι → ℝ} {
   convert hs using 1
   funext s
   simp only [deviation, Finset.sum_apply]
+
+/-! ## D. Zero dissipation -/
 
 /-- Dissipation is nonnegative. -/
 lemma dissipation_nonneg (T : ι → ℝ) : 0 ≤ N.dissipation T := by
