@@ -1,0 +1,46 @@
+name: Upstream no-signalling exact source replay
+on:
+  push:
+    branches: ['ci/upstream-no-signalling']
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          ref: f1a2c5c6c06cf972063c08dd8f70ee79c195b421
+      - name: Exact source head and Lean
+        run: |
+          set -euxo pipefail
+          test "$(git rev-parse HEAD)" = "f1a2c5c6c06cf972063c08dd8f70ee79c195b421"
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Warning-fatal native source and kernel replay
+        run: |
+          set -euxo pipefail
+          lake exe cache get
+          lake build QuantumInfo.Measurements.NoSignalling
+          lake env lean -DwarningAsError=true QuantumInfo/Measurements/NoSignalling.lean
+          if grep -nE '\b(sorry|admit|native_decide)\b|^[[:space:]]*axiom ' QuantumInfo/Measurements/NoSignalling.lean; then exit 1; fi
+          cat > /tmp/NoSignallingAudit.lean <<'LEAN'
+          import QuantumInfo.Measurements.NoSignalling
+          #print axioms Matrix.traceLeft_kronecker
+          #print axioms MatrixMap.IsTracePreserving.traceLeft_kron
+          #print axioms CPTPMap.traceLeft_prod_apply
+          #print axioms POVM.measure_traceLeft_prod
+          #print axioms POVM.guess_success_le
+          #print axioms POVM.uniform_guess_success
+          LEAN
+          lake env lean -DwarningAsError=true /tmp/NoSignallingAudit.lean | tee audit.log
+          python3 - <<'PY'
+          import re
+          rows=re.findall(r"'([^']+)' (?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)",open("audit.log").read())
+          assert len(rows)==6,rows
+          for n,a in rows:
+              assert set(filter(None,map(str.strip,a.split(",")))) <= {"propext","Classical.choice","Quot.sound"},(n,a)
+          PY
+          lake env leanchecker --verbose QuantumInfo.Measurements.NoSignalling
