@@ -1,0 +1,42 @@
+name: Lindblad transport replay
+on:
+  push:
+    branches: ['research/lindblad-transport']
+permissions:
+  contents: read
+jobs:
+  kernel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install Lean
+        run: |
+          test "$(git rev-parse HEAD)" = "${{ github.sha }}"
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Build and replay
+        run: |
+          set -euo pipefail
+          lake exe cache get
+          if grep -nE '\b(sorry|admit|native_decide)\b|^[[:space:]]*axiom ' PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/LindbladTransport.lean; then exit 1; fi
+          lake build PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.LindbladTransport
+          lake env lean -DwarningAsError=true PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/LindbladTransport.lean
+          cat > /tmp/Audit.lean <<'LEAN'
+          import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.LindbladTransport
+          #print axioms PhyslibAlpha.ProbabilisticTheory.LindbladTransport.generator_sector
+          #print axioms PhyslibAlpha.ProbabilisticTheory.LindbladTransport.population_master
+          #print axioms PhyslibAlpha.ProbabilisticTheory.LindbladTransport.population_reversible
+          #print axioms PhyslibAlpha.ProbabilisticTheory.LindbladTransport.population_entropy
+          LEAN
+          lake env lean /tmp/Audit.lean | tee audit.log
+          python3 - <<'PY'
+          import re
+          rows = re.findall(r"depends on axioms:\s*\[([^\]]*)\]", open("audit.log").read())
+          assert len(rows) == 4, rows
+          for row in rows:
+              assert set(map(str.strip, row.split(","))) <= {"propext", "Classical.choice", "Quot.sound"}
+          PY
+          lake env leanchecker --verbose PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.LindbladTransport
