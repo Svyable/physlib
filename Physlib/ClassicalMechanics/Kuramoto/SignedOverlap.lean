@@ -107,8 +107,8 @@ private lemma dartList_incidence_sq {G : SimpleGraph ι} (l : List G.Dart) (e : 
       split_ifs <;> norm_num
     · simp only [List.map_cons,List.sum_cons,List.mem_cons]
       have hz : dartSign d.fst d.snd e = 0 := by rw [dartSign,ite_eq_right hd]
-      rw [hz,zero_add,or_iff_right hd]
-      exact ih hl.2
+      rw [hz,zero_add]
+      simpa only [hd,false_or] using ih hl.2
 
 omit [Fintype ι] in
 /-- For a detour without repeated unoriented edges, incidence squared is its edge indicator. -/
