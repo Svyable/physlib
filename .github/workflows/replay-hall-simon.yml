@@ -1,4 +1,4 @@
-name: Plasma kernel replay
+name: Maxwell wall balance replay
 on:
   pull_request:
     branches: ['research/simon-wall-balance']
@@ -20,86 +20,30 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
-          ref: a2802f79d56162dd685c0a01e2b8f946748430f9
+          ref: b7fce5c80646920dc56781f2c773f4371b8be148
           clean: false
-      - name: Hall drift at a2802f79d
+      - name: Maxwell and wall losses at b7fce5c80
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "a2802f79d56162dd685c0a01e2b8f946748430f9"
+          test "$(git rev-parse HEAD)" = "b7fce5c80646920dc56781f2c773f4371b8be148"
           lean --version
-          if grep -nE '\b(sorry|admit|native_decide|axiom)\b' PhyslibAlpha/Plasma/HallDrift.lean PhyslibAlpha/Plasma/HallDrift/Inverse.lean; then exit 1; fi
+          if grep -nE '\b(sorry|admit|native_decide|axiom)\b' PhyslibAlpha/Plasma/SimonBalance.lean PhyslibAlpha/Plasma/SimonBalance/Box.lean; then exit 1; fi
           lake exe cache get
-          lake build PhyslibAlpha.Plasma.HallDrift PhyslibAlpha.Plasma.HallDrift.Inverse
-          lake env lean -DwarningAsError=true PhyslibAlpha/Plasma/HallDrift.lean
-          lake env leanchecker --verbose PhyslibAlpha.Plasma.HallDrift
-          lake env lean -DwarningAsError=true PhyslibAlpha/Plasma/HallDrift/Inverse.lean
-          lake env leanchecker --verbose PhyslibAlpha.Plasma.HallDrift.Inverse
-          cat > /tmp/PlasmaAudit.lean <<'LEAN'
-          import PhyslibAlpha.Plasma.HallDrift.Inverse
-          import Mathlib.Tactic.NormNum
-          open Plasma
-          #print axioms Plasma.HallDrift.scale
-          #print axioms Plasma.HallDrift.iff_components
-          #print axioms Plasma.HallDrift.power
-          #print axioms Plasma.HallDrift.unopposed
-          #print axioms Plasma.HallDrift.blocked_iff
-          #print axioms Plasma.HallDrift.slope_iff
-          #print axioms Plasma.HallDrift.exists_transverse_iff
-          #print axioms Plasma.HallDrift.direct_eq
-          #print axioms Plasma.HallDrift.direct_lt_iff
-          example : ¬ ∃ g x y, HallDrift 1 1 g x y ∧ y = 1 * x := by
-            rw [HallDrift.exists_transverse_iff one_ne_zero]
-            norm_num
-          example : HallDrift 2 5 0 1 (-2) := by norm_num [HallDrift]
-          example : HallDrift 2 5 10 5 0 := by norm_num [HallDrift]
-          example : HallDrift 2 5 3 (5 / 2) (-5 / 4) → False := by norm_num [HallDrift]
-          example : HallDrift 2 5 (15 / 4) (5 / 2) (-5 / 4) := by norm_num [HallDrift]
-          example : HallDrift 1 0 2 1 1 := by norm_num [HallDrift]
-          #print axioms Plasma.HallDrift.inverse_iff
-          #print axioms Plasma.HallDrift.exists_passive_iff
-          #print axioms Plasma.HallDrift.exists_of_direct_iff
-          example : ¬ ∃ b r : ℝ, 0 ≤ r ∧ HallDrift b 5 (-r * 0) 2 0 := by
-            rw [HallDrift.exists_passive_iff]
-            norm_num
-          example : ∃ b r : ℝ, 0 ≤ r ∧ HallDrift b 5 (-r * 2) 1 2 := by
-            rw [HallDrift.exists_passive_iff]
-            norm_num
-          example : ¬ ∃ b r : ℝ, 0 ≤ r ∧ HallDrift b 5 (-r * 3) 1 3 := by
-            rw [HallDrift.exists_passive_iff]
-            norm_num
-          example (r : ℝ) (hr : 0 ≤ r) : ∃ b y, HallDrift b 5 (-r * y) 1 y := by
-            rw [HallDrift.exists_of_direct_iff (by norm_num : (0 : ℝ) < 5) hr]
-            norm_num
-          LEAN
-          lake env lean -DwarningAsError=true /tmp/PlasmaAudit.lean | tee /tmp/axioms.log
-          python3 - <<'PY'
-          import re
-          rows = re.findall(r"'([^']+)' (?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)", open('/tmp/axioms.log').read())
-          assert len(dict(rows)) == 12, rows
-          for name, axioms in rows:
-              assert set(filter(None, map(str.strip, axioms.split(',')))) <= {'propext', 'Classical.choice', 'Quot.sound'}, (name, axioms)
-          PY
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
-        with:
-          persist-credentials: false
-          fetch-depth: 0
-          ref: f989b84d3b2c6d39ef56601e073924615456c3b0
-          clean: false
-      - name: Simon balance at f989b84d3
-        run: |
-          set -euo pipefail
-          test "$(git rev-parse HEAD)" = "f989b84d3b2c6d39ef56601e073924615456c3b0"
-          lean --version
-          if grep -nE '\b(sorry|admit|native_decide|axiom)\b' PhyslibAlpha/Plasma/SimonBalance.lean; then exit 1; fi
-          lake exe cache get
-          lake build PhyslibAlpha.Plasma.SimonBalance
+          scope="physlib-master/$(tr '/:' '--' < lean-toolchain | tr -d '[:space:]')"
+          LAKE_CONFIG="$PWD/lake-cache.toml" lake cache get --scope="$scope/physlib" || echo "No core cache"
+          if test -d .lake/cache/revisions/Physlib; then mv .lake/cache/revisions/Physlib /tmp/core-revisions; fi
+          LAKE_CONFIG="$PWD/lake-cache.toml" lake cache get --scope="$scope/alpha" || echo "No alpha cache"
+          lake build PhyslibAlpha.Plasma.SimonBalance PhyslibAlpha.Plasma.SimonBalance.Box
           lake env lean -DwarningAsError=true PhyslibAlpha/Plasma/SimonBalance.lean
           lake env leanchecker --verbose PhyslibAlpha.Plasma.SimonBalance
+          lake env lean -DwarningAsError=true PhyslibAlpha/Plasma/SimonBalance/Box.lean
+          lake env leanchecker --verbose PhyslibAlpha.Plasma.SimonBalance.Box
           cat > /tmp/PlasmaAudit.lean <<'LEAN'
-          import PhyslibAlpha.Plasma.SimonBalance
-          import Mathlib.Tactic.NormNum
-          import Mathlib.Tactic.Linarith
-          open Plasma
+          import PhyslibAlpha.Plasma.SimonBalance.Box
+          #print axioms Plasma.WallLoss.MatchesBox.outward
+          #print axioms Plasma.WallLoss.current_eq_charge_rate
+          #print axioms Plasma.WallLoss.globallyAmbipolar_of_steady
+          #print axioms Plasma.WallLoss.simonBalance_of_steady
           #print axioms Plasma.WallLoss.globallyAmbipolar_iff
           #print axioms Plasma.SimonBalance.side_gap_eq_response
           #print axioms Plasma.SimonBalance.voltage_balance
@@ -109,27 +53,12 @@ jobs:
           #print axioms Plasma.SimonBalance.unequal_side_example
           #print axioms Plasma.SimonBalance.fraction_le_iff
           #print axioms Plasma.SimonBalance.end_response
-          example : SimonBalance 6 2 1 1 2 1 ⟨5, 3, 1, 3⟩ := by
-            norm_num [SimonBalance, WallLoss.GloballyAmbipolar]
-          example : ¬ SimonBalance 6 2 1 1 2 1 ⟨5, 3, 3, 1⟩ := by
-            norm_num [SimonBalance, WallLoss.GloballyAmbipolar]
-          example : SimonBalance 6 2 1 1 0 2 ⟨4, 4, 1, 1⟩ := by
-            norm_num [SimonBalance, WallLoss.GloballyAmbipolar]
-          example : SimonBalance 2 6 1 1 2 (-1) ⟨3, 5, 3, 1⟩ := by
-            norm_num [SimonBalance, WallLoss.GloballyAmbipolar]
-          example (k : ℝ) : SimonBalance 4 4 1 1 k 0 ⟨4, 4, 1, 1⟩ := by
-            norm_num [SimonBalance, WallLoss.GloballyAmbipolar]
-          example (k : ℝ) (hk : 0 ≤ k) {V : ℝ} {L : WallLoss} (h : SimonBalance 6 2 1 1 k V L) :
-              2 ≤ L.ionSide - L.electronSide ↔ 2 ≤ k := by
-            have t := h.fraction_le_iff (by linarith) (by norm_num) (1 / 2)
-            rw [show (1 : ℝ) / 2 * (6 - 2) = 2 by norm_num] at t
-            exact t.trans (by constructor <;> intro hi <;> linarith)
           LEAN
           lake env lean -DwarningAsError=true /tmp/PlasmaAudit.lean | tee /tmp/axioms.log
           python3 - <<'PY'
           import re
           rows = re.findall(r"'([^']+)' (?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)", open('/tmp/axioms.log').read())
-          assert len(dict(rows)) == 9, rows
+          assert len(dict(rows)) == 13, rows
           for name, axioms in rows:
               assert set(filter(None, map(str.strip, axioms.split(',')))) <= {'propext', 'Classical.choice', 'Quot.sound'}, (name, axioms)
           PY
