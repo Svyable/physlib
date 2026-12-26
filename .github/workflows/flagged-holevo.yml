@@ -1,0 +1,78 @@
+name: FlaggedHolevo and kernel replay
+on:
+  push:
+    branches: ['research/flagged-holevo']
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      LAKE_CACHE_DIR: .lake/cache
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Check exact head and install Lean
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Restore caches
+        run: |
+          lake exe cache get
+          LAKE_CONFIG="$PWD/lake-cache.toml" lake cache get --scope="physlib-master/$(tr '/:' '--' < lean-toolchain | tr -d '[:space:]')/physlib" || echo "Building locally"
+      - name: Compile and replay
+        run: |
+          set -euo pipefail
+          if grep -nE '\b(sorry|admit|native_decide|axiom)\b' QuantumInfo/Measurements/FlaggedHolevo.lean; then exit 1; fi
+          lake build QuantumInfo.Measurements.FlaggedHolevo
+          lake env lean -DwarningAsError=true QuantumInfo/Measurements/FlaggedHolevo.lean
+          lake env leanchecker --verbose QuantumInfo.Measurements.FlaggedHolevo
+          lake exe module_doc_lint
+          bash scripts/lint/required/lint-style.sh
+      - name: Audit axioms and regression tests
+        run: |
+          set -euo pipefail
+          cat > /tmp/CheckModel.lean <<'LEAN'
+          import QuantumInfo.Measurements.FlaggedHolevo
+          noncomputable section
+          #print axioms GuessTrial.OpenSpin.Holevo.entropy
+          #print axioms GuessTrial.OpenSpin.Holevo.eigen_sum
+          #print axioms GuessTrial.OpenSpin.Holevo.entropy_floor
+          #print axioms GuessTrial.OpenSpin.Holevo.flat_entropy
+          #print axioms GuessTrial.OpenSpin.Holevo.entropy_ceiling
+          #print axioms GuessTrial.OpenSpin.Holevo.alive
+          #print axioms GuessTrial.OpenSpin.Holevo.pool
+          #print axioms GuessTrial.OpenSpin.Holevo.pool_positive
+          #print axioms GuessTrial.OpenSpin.Holevo.liveMass
+          #print axioms GuessTrial.OpenSpin.Holevo.pool_trace
+          #print axioms GuessTrial.OpenSpin.Holevo.flag
+          #print axioms GuessTrial.OpenSpin.Holevo.flagged
+          #print axioms GuessTrial.OpenSpin.Holevo.chi
+          #print axioms GuessTrial.OpenSpin.Holevo.split_chi
+          #print axioms GuessTrial.OpenSpin.Holevo.chi_le
+          #print axioms GuessTrial.OpenSpin.Holevo.live_le
+          #print axioms GuessTrial.OpenSpin.Holevo.flag_le
+          #print axioms GuessTrial.OpenSpin.Holevo.uniform_loss
+          open GuessTrial GuessTrial.OpenSpin GuessTrial.OpenSpin.Holevo Matrix Real
+          open scoped ComplexOrder
+          example (x : Bool → Memory (Fin 2)) (h : ∀ i, alive (x i) = 0) :
+              chi x (fun _ ↦ 1 / 2) ≤ 0 := by
+            simpa using uniform_loss x (fun _ ↦ 1 / 2) (fun _ ↦ by norm_num) 0 h
+
+          example (w : Bool → ℝ) (hw : ∀ i, 0 ≤ w i) (x : Bool → Memory Unit) :
+              chi x w ≤ flag x w := by
+            simpa using chi_le x w hw
+          LEAN
+          lake env lean -DwarningAsError=true /tmp/CheckModel.lean | tee audit.log
+          python3 - <<'PY'
+          import re
+          results = re.findall(r"'([^']+)' (?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)", open("audit.log").read())
+          assert len(results) == 18, results
+          for name, axioms in results:
+              assert set(filter(None, map(str.strip, axioms.split(",")))) <= {"propext", "Classical.choice", "Quot.sound"}, name
+          PY

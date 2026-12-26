@@ -77,6 +77,7 @@ public import QuantumInfo.Measurements.AnisotropicSpinNetwork
 public import QuantumInfo.Measurements.BinarySensorCapacity
 public import QuantumInfo.Measurements.FeedbackCapacity
 public import QuantumInfo.Measurements.FeedbackInformation
+public import QuantumInfo.Measurements.FlaggedHolevo
 public import QuantumInfo.Measurements.Inference
 public import QuantumInfo.Measurements.POVM
 public import QuantumInfo.Measurements.PositiveSpinFlow
