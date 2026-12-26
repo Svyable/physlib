@@ -1,0 +1,49 @@
+name: Postselection port source audit
+on:
+  pull_request:
+    paths:
+      - 'QuantumInfo/ClassicalInfo/Postselection.lean'
+      - '.github/workflows/postselection-port.yml'
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha }}
+      - name: Exact head and pinned Lean
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "${{ github.event.pull_request.head.sha }}"
+          curl --retry 4 --retry-all-errors -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Build warning-fatal source
+        run: |
+          set -euo pipefail
+          if grep -nE '\b(sorry|admit|native_decide)\b|^[[:space:]]*axiom ' QuantumInfo/ClassicalInfo/Postselection.lean; then exit 1; fi
+          lake exe cache get
+          lake build QuantumInfo.ClassicalInfo.Postselection
+          lake env lean -DwarningAsError=true QuantumInfo/ClassicalInfo/Postselection.lean
+      - name: Audit and replay
+        run: |
+          set -euo pipefail
+          cat > /tmp/Audit.lean <<'LEAN'
+          module
+          import QuantumInfo.ClassicalInfo.Postselection
+          #print axioms ProbDistribution.retained_sub_scaled_hits
+          #print axioms ProbDistribution.retained_hit_fraction_le
+          #print axioms ProbDistribution.retained_hit_fraction_eq
+          LEAN
+          lake env lean /tmp/Audit.lean | tee audit.log
+          python3 - <<'PYTHON'
+          import re
+          rows = re.findall(r"'([^']+)' (?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)", open('audit.log').read())
+          assert {n for n, _ in rows} == {"ProbDistribution.retained_sub_scaled_hits", "ProbDistribution.retained_hit_fraction_le", "ProbDistribution.retained_hit_fraction_eq"}, rows
+          for n, deps in rows:
+              assert set(filter(None, map(str.strip, deps.split(',')))) <= {'propext','Classical.choice','Quot.sound'}, (n,deps)
+          print(f"{len(rows)} standard-only audits verified")
+          PYTHON
+          lake env leanchecker --verbose QuantumInfo.ClassicalInfo.Postselection
