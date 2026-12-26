@@ -28,6 +28,7 @@ This is a discrete theorem, with no continuous-time approximation claim.
 - `spectralMatrix_hermitian`: symmetric capacity conjugation.
 - `mode_product`: exact progression of a physical eigenmode.
 - `mode_product_limit_zero_iff`: finite-total-time elimination criterion.
+- `finite_time_consensus_iff`: exact connected-network initial spectrum classification.
 
 ## iii. Table of contents
 
@@ -157,7 +158,7 @@ lemma spectralMatrix_hermitian : N.spectralMatrix.IsHermitian := by
   by_cases he : j = i
   · subst j
     simp [spectralMatrix]
-  · simp only [spectralMatrix, he, Ne.symm he, if_false, star_trivial]
+  · simp only [spectralMatrix, he, Ne.symm he, ite_false, star_trivial]
     rw [N.conductance_symm j i, mul_comm (N.capacityRoot j)]
 
 /-- The symmetric matrix applied to capacity-scaled temperatures is exactly
@@ -171,10 +172,9 @@ lemma spectralMatrix_mulVec (T : ι → ℝ) (i : ι) :
     by_cases h : j = i
     · subst j
       simp [spectralMatrix, eulerRate]
-    · simp only [spectralMatrix, eulerRate, h, if_false, zero_sub]
+    · simp only [spectralMatrix, eulerRate, h, ite_false, zero_sub]
       rw [← N.capacityRoot_sq i]
       field_simp [(N.capacityRoot_pos i).ne', (N.capacityRoot_pos j).ne']
-      ring
   simp only [Matrix.mulVec, dotProduct, he, sum_sub_distrib, sum_ite_eq', mem_univ,
     ite_true, ← mul_sum]
   have hi := N.eulerKernel_mulVec 1 T i
@@ -182,7 +182,12 @@ lemma spectralMatrix_mulVec (T : ι → ℝ) (i : ι) :
     ite_mul, zero_mul, sum_ite_eq', mem_univ, ite_true, mul_assoc, ← mul_sum] at hi
   simp only [one_mul] at hi
   unfold generator
-  nlinarith only [congrArg (fun x : ℝ => N.capacityRoot i * x) hi]
+  have hg : N.exitRate i * T i - (∑ j, N.eulerRate i j * T j) =
+      -N.inflow T i / N.capacity i := by linarith only [hi]
+  calc
+    _ = N.capacityRoot i * (N.exitRate i * T i -
+        ∑ j, N.eulerRate i j * T j) := by ring
+    _ = _ := by rw [hg]
 
 /-- The physical eigenvectors are obtained by undoing capacity scaling. -/
 def physicalMode (k : ι) (i : ι) : ℝ :=
@@ -203,9 +208,46 @@ lemma physicalMode_eigen (k i : ι) :
   rw [N.spectralMatrix_hermitian.mulVec_eigenvectorBasis] at hm
   change N.physicalEigenvalue k *
     N.spectralMatrix_hermitian.eigenvectorBasis k i = _ at hm
-  unfold physicalMode
   apply (mul_left_cancel₀ (N.capacityRoot_pos i).ne')
-  rw [← hm]
+  rw [← hm, physicalMode]
+  field_simp [(N.capacityRoot_pos i).ne'] <;> ring
+
+/-- Capacity scaling identifies the physical pairing coordinate with the Euclidean
+spectral coordinate. -/
+lemma physicalMode_pair_repr (k : ι) (T : ι → ℝ) :
+    N.weightedPair (N.physicalMode k) T =
+      N.spectralMatrix_hermitian.eigenvectorBasis.repr
+        (WithLp.toLp 2 (fun i => N.capacityRoot i * T i)) k := by
+  rw [OrthonormalBasis.repr_apply_apply, PiLp.inner_apply, weightedPair]
+  apply sum_congr rfl
+  intro i _
+  rw [Real.inner_apply]
+  change N.capacity i * (N.spectralMatrix_hermitian.eigenvectorBasis k i /
+    N.capacityRoot i) * T i =
+      N.spectralMatrix_hermitian.eigenvectorBasis k i * (N.capacityRoot i * T i)
+  rw [← N.capacityRoot_sq i]
+  field_simp [(N.capacityRoot_pos i).ne'] <;> ring
+
+/-- Every physical temperature has the complete capacity-scaled spectral expansion. -/
+lemma physicalMode_expansion (T : ι → ℝ) (i : ι) :
+    T i = ∑ k, N.weightedPair (N.physicalMode k) T * N.physicalMode k i := by
+  let b := N.spectralMatrix_hermitian.eigenvectorBasis
+  let X : EuclideanSpace ℝ ι := WithLp.toLp 2 (fun j => N.capacityRoot j * T j)
+  have h := congrArg (fun x : EuclideanSpace ℝ ι => x i) (b.sum_repr X)
+  have hsum (S : Finset ι) : ((∑ k ∈ S, b.repr X k • b k : EuclideanSpace ℝ ι) i) =
+      ∑ k ∈ S, b.repr X k * b k i := by
+    induction S using Finset.induction_on with
+    | empty => simp
+    | @insert k S hk ih => simp [hk, PiLp.add_apply, PiLp.smul_apply, smul_eq_mul, ih]
+  have he : (∑ k, b.repr X k * b k i) = N.capacityRoot i * T i := by
+    rw [← hsum, h]
+    rfl
+  apply (mul_left_cancel₀ (N.capacityRoot_pos i).ne')
+  rw [mul_sum, ← he]
+  apply sum_congr rfl
+  intro k _
+  rw [N.physicalMode_pair_repr]
+  dsimp [b, X, physicalMode]
   field_simp [(N.capacityRoot_pos i).ne']
   ring
 
@@ -277,7 +319,9 @@ lemma mode_product_limit_zero_iff (h : ℕ → ℝ) (lam : ℝ)
       refine eventually_atTop.2 ⟨k + 1, fun n hn => ?_⟩
       apply prod_eq_zero (mem_range.2 (Nat.lt_of_succ_le hn))
       rw [hk, sub_self]
-    exact tendsto_nhds_unique hp (tendsto_const_nhds.congr' hf.symm)
+    have hf' : (fun _ : ℕ => (0 : ℝ)) =ᶠ[atTop]
+        (fun n => ∏ j ∈ range n, (1 - lam * h j)) := hf.mono (fun _ hx => hx.symm)
+    exact tendsto_nhds_unique hp (tendsto_const_nhds.congr' hf')
 
 omit [DecidableEq ι] in
 /-- A finite-total-time physical mode disappears exactly if initially absent
@@ -290,8 +334,9 @@ lemma modal_tendsto_zero_iff (v : ι → ℝ) (lam : ℝ)
       N.weightedPair v (T 0) = 0 ∨ ∃ k, lam * h k = 1 := by
   have hp : Tendsto (fun n => N.weightedPair v (T n)) atTop
       (𝓝 ((∏' k, (1 - lam * h k)) * N.weightedPair v (T 0))) := by
-    simpa only [N.mode_product v lam hv h T ht] using
-      (mode_product_tendsto h lam hs).mul_const (N.weightedPair v (T 0))
+    convert (mode_product_tendsto h lam hs).mul_const (N.weightedPair v (T 0)) using 1
+    funext n
+    exact N.mode_product v lam hv h T ht n
   constructor
   · intro hz
     have he := tendsto_nhds_unique hp hz
@@ -301,6 +346,97 @@ lemma modal_tendsto_zero_iff (v : ι → ℝ) (lam : ℝ)
   · rintro (hz | hz)
     · simpa only [hz, mul_zero] using hp
     · simpa only [(mode_product_limit_zero_iff h lam hs).mpr hz, zero_mul] using hp
+
+/-- With a finite absolute total increment, consensus on a connected insulated
+network occurs exactly when every initially present nonconstant spectral mode
+has encountered a reciprocal-eigenvalue step. The condition is checked on the
+actual initial temperature and the complete native Hermitian eigenbasis. -/
+lemma finite_time_consensus_iff [Nonempty ι] (hconn : N.Connected)
+    (h : ℕ → ℝ) (hs : Summable fun n => ‖h n‖) (T : ℕ → ι → ℝ)
+    (ht : ∀ n i, T (n + 1) i = T n i + h n * (N.inflow (T n) i / N.capacity i)) :
+    (∀ i, Tendsto (fun n => T n i) atTop (𝓝 (N.mean (T 0)))) ↔
+      ∀ k, N.physicalEigenvalue k ≠ 0 →
+        N.weightedPair (N.physicalMode k) (T 0) = 0 ∨
+          ∃ n, N.physicalEigenvalue k * h n = 1 := by
+  let r := N.mean (T 0)
+  let U (n : ℕ) (i : ι) := T n i - r
+  have hin (n : ℕ) (i : ι) : N.inflow (U n) i = N.inflow (T n) i := by
+    unfold inflow U
+    apply sum_congr rfl
+    intro j _
+    ring
+  have hu (n : ℕ) (i : ι) : U (n + 1) i = U n i +
+      h n * (N.inflow (U n) i / N.capacity i) := by
+    change T (n + 1) i - r = T n i - r + h n * (N.inflow (U n) i / N.capacity i)
+    rw [ht, hin]
+    ring
+  have hz (k : ι) (hk : N.physicalEigenvalue k ≠ 0) (n : ℕ) :
+      N.weightedPair (N.physicalMode k) (U n) =
+        N.weightedPair (N.physicalMode k) (T n) := by
+    have hheat := N.eigenmode_heat_zero (N.physicalMode k) (N.physicalEigenvalue k) hk
+      (N.physicalMode_eigen k)
+    have he : N.weightedPair (N.physicalMode k) (U n) =
+        N.weightedPair (N.physicalMode k) (T n) -
+          r * N.heat (N.physicalMode k) := by
+      unfold weightedPair U heat
+      rw [mul_sum, ← sum_sub_distrib]
+      apply sum_congr rfl
+      intro i _
+      ring
+    rw [he, hheat, mul_zero, sub_zero]
+  have hzero (k : ι) (hk : N.physicalEigenvalue k = 0) (n : ℕ) :
+      N.weightedPair (N.physicalMode k) (U n) = 0 := by
+    let i₀ : ι := Classical.choice ‹Nonempty ι›
+    have hconst (i : ι) : N.physicalMode k i = N.physicalMode k i₀ :=
+      N.null_mode_constant (N.physicalMode k) hconn
+        (fun j => by rw [N.physicalMode_eigen, hk, zero_mul]) i i₀
+    have hmean : N.mean (T n) = r := by
+      unfold mean r
+      rw [N.variable_euler_heat h T ht n]
+    have hheat : N.heat (U n) = 0 := by
+      unfold U
+      rw [← hmean]
+      exact N.heat_sub_mean_eq_zero (T n)
+    have he : N.weightedPair (N.physicalMode k) (U n) =
+        N.physicalMode k i₀ * N.heat (U n) := by
+      unfold weightedPair heat
+      rw [mul_sum]
+      apply sum_congr rfl
+      intro i _
+      rw [hconst i]
+      ring
+    rw [he, hheat, mul_zero]
+  constructor
+  · intro hlim k hk
+    have hU (i : ι) : Tendsto (fun n => U n i) atTop (𝓝 0) := by
+      simpa [U, r] using (hlim i).sub_const (N.mean (T 0))
+    have hp : Tendsto (fun n => N.weightedPair (N.physicalMode k) (U n)) atTop (𝓝 0) := by
+      unfold weightedPair
+      simpa only [mul_zero, Finset.sum_const_zero] using
+        (tendsto_finsetSum univ (fun i (_ : i ∈ univ) =>
+          (hU i).const_mul (N.capacity i * N.physicalMode k i)))
+    have hh := (N.modal_tendsto_zero_iff (N.physicalMode k) (N.physicalEigenvalue k)
+      (N.physicalMode_eigen k) h hs U hu).mp hp
+    rwa [hz k hk 0] at hh
+  · intro hkill i
+    have hp (k : ι) : Tendsto (fun n => N.weightedPair (N.physicalMode k) (U n))
+        atTop (𝓝 0) := by
+      by_cases hk : N.physicalEigenvalue k = 0
+      · simp only [hzero k hk]
+        exact tendsto_const_nhds
+      · apply (N.modal_tendsto_zero_iff (N.physicalMode k) (N.physicalEigenvalue k)
+          (N.physicalMode_eigen k) h hs U hu).mpr
+        rw [hz k hk 0]
+        exact hkill k hk
+    have hl : Tendsto (fun n => U n i) atTop (𝓝 0) := by
+      have he : (fun n => U n i) =
+          fun n => ∑ k, N.weightedPair (N.physicalMode k) (U n) * N.physicalMode k i :=
+        funext (fun n => N.physicalMode_expansion (U n) i)
+      rw [he]
+      simpa only [zero_mul, Finset.sum_const_zero] using
+        (tendsto_finsetSum univ (fun k (_ : k ∈ univ) =>
+          (hp k).mul_const (N.physicalMode k i)))
+    simpa [U, r] using hl.add_const r
 
 end
 
