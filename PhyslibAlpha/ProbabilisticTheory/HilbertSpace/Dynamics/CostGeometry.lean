@@ -87,7 +87,7 @@ lemma product_obstruction (a b c d : ℝ) :
   have h8 : -(a*d+b*c) < 2*(a*c) := by linarith
   have h9 : -(a*d+b*c) < 2*(b*d) := by linarith
   have h10 : 0 < -(a*d+b*c) := by linarith
-  have hh := mul_lt_mul h8 h9 h10 (by linarith)
+  have hh := (mul_lt_mul_of_pos_right h8 h10).trans (mul_lt_mul_of_pos_left h9 (by linarith))
   linarith only [hh,sq_nonneg (a*d-b*c)]
 
 end QuantumRelaxation.Grid
