@@ -1,0 +1,66 @@
+name: Local quantum guessing audit
+on:
+  push:
+    branches: [audit/local-quantum-guessing]
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          ref: a15c9a848081cd49b18cf09024cfb3b9c8e0c889
+      - name: Check research head and install the pinned toolchain
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "a15c9a848081cd49b18cf09024cfb3b9c8e0c889"
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          ./scripts/lint/required/lint-style.sh
+      - name: Build the channel and guessing modules
+        run: |
+          set -euo pipefail
+          lean --version
+          lake exe cache get
+          export LAKE_CACHE_DIR=.lake/cache
+          LAKE_CONFIG="$PWD/lake-cache.toml" lake cache get --scope="physlib-master/$(tr '/:' '--' < lean-toolchain | tr -d '[:space:]')/physlib" || echo "Building from source"
+          lake build QuantumInfo.Measurements.NoSignalling
+          lake env lean -DwarningAsError=true QuantumInfo/Measurements/NoSignalling.lean
+          lake env lean -DwarningAsError=true QuantumInfo/ClassicalInfo/Guessing.lean
+      - name: Check five-way calibration, full disclosure and axioms
+        run: |
+          set -euo pipefail
+          cat > /tmp/Audit.lean <<'LEAN'
+          import QuantumInfo.Measurements.NoSignalling
+
+          #print axioms MatrixMap.IsTracePreserving.traceLeft_kron_id
+          #print axioms CPTPMap.traceLeft_prod_id
+          #print axioms POVM.remoteChannel_symb_dist
+          #print axioms POVM.optimalGuessProb_remoteChannel
+          #print axioms POVM.rankScore_remoteChannel
+
+          open DMChannel
+
+          #print axioms DMChannel.isGreatest_guessProb
+          #print axioms DMChannel.optimalGuessProb_le
+          #print axioms DMChannel.guessProb_eq_of_constant
+          #print axioms DMChannel.optimalGuessProb_eq_iff
+          #print axioms DMChannel.sum_guessProb_eq_one
+          #print axioms DMChannel.rankScore_eq_of_constant
+
+          example {O : Type} [Fintype O] (C : DMChannel (Fin 5) O)
+              (h : ∀ i j, C.symb_dist i = C.symb_dist j) (order : O → Equiv.Perm (Fin 5)) :
+              C.guessProb (fun y => order y 0) = 1 / 5 ∧
+                C.rankScore order (fun r => (r.val : ℝ) + 1) = 3 := by
+            rw [C.guessProb_eq_of_constant h, C.rankScore_eq_of_constant _ _ h]
+            norm_num [Fin.sum_univ_succ]
+
+          example : (⟨fun i => ProbDistribution.constant i⟩ : DMChannel (Fin 5) (Fin 5)).guessProb id = 1 := by
+            norm_num [guessProb]
+          LEAN
+          lake env lean -DwarningAsError=true /tmp/Audit.lean | tee audit.log
+          test "$(grep -cF 'depends on axioms: [propext, Classical.choice, Quot.sound]' audit.log)" -eq 11
+          lake env leanchecker --verbose QuantumInfo.ClassicalInfo.Guessing QuantumInfo.Measurements.NoSignalling
