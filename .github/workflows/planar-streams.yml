@@ -1,7 +1,7 @@
 name: Planar streams kernel replay
 on:
   push:
-    branches: ['research/planar-two-stream', 'research/cathode-boundary', 'research/cathode-stability', 'research/reflection-ambiguity', 'research/join-identification', 'research/field-zero-dynamics', 'research/ballistic-field-zero', 'research/kinetic-zero-drift', 'research/voltage-tracking', 'research/singular-tracking', 'research/kinetic-tracking']
+    branches: ['research/planar-two-stream', 'research/cathode-boundary', 'research/cathode-stability', 'research/reflection-ambiguity', 'research/join-identification', 'research/field-zero-dynamics', 'research/ballistic-field-zero', 'research/kinetic-zero-drift', 'research/voltage-tracking', 'research/singular-tracking', 'research/kinetic-tracking', 'research/zero-persistence']
 permissions:
   contents: read
 jobs:
@@ -13,7 +13,8 @@ jobs:
           persist-credentials: false
       - name: Install Lean
         run: |
-          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          curl --retry 4 -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
+          sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain none
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
       - name: Cache dependencies
         run: |
@@ -24,7 +25,7 @@ jobs:
           test "$(git rev-parse HEAD)" = "${{ github.sha }}"
           export LEAN_PATH="$PWD:$(lake env printenv LEAN_PATH)"
           dir=PhyslibAlpha/Plasma
-          for m in TwoStream TurningPoint VirtualCathode BoundaryReflection CathodeStability ReflectionAmbiguity JoinIdentification FieldZero BallisticZero KineticDrift VoltageTracking SingularTracking KineticTracking; do
+          for m in TwoStream TurningPoint VirtualCathode BoundaryReflection CathodeStability ReflectionAmbiguity JoinIdentification FieldZero BallisticZero KineticDrift VoltageTracking SingularTracking KineticTracking ZeroPersistence; do
             src="$dir/$m.lean"
             if ! test -f "$src"; then continue; fi
             grep -Fx "public import PhyslibAlpha.Plasma.$m" PhyslibAlpha.lean
