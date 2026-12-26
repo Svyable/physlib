@@ -137,7 +137,7 @@ lemma eulerKernel_eq_one_of_isolated (h : ℝ)
 
 private lemma rate_sum_sub (T : ι → ℝ) (i : ι) :
     ∑ j, N.eulerRate i j * (T j - T i) = N.inflow T i / N.capacity i := by
-  rw [inflow, ← sum_div]
+  rw [inflow, sum_div]
   apply sum_congr rfl
   intro j _
   by_cases he : j = i
@@ -168,7 +168,7 @@ lemma heat_eulerKernel (h : ℝ) (T : ι → ℝ) :
     rw [mul_sum]
     apply sum_congr rfl
     intro i _
-    field_simp [(N.capacity_pos i).ne'] <;> ring
+    field_simp [(N.capacity_pos i).ne']
   rw [hs, N.sum_inflow_eq_zero, mul_zero, add_zero]
 
 variable [Nonempty ι]
