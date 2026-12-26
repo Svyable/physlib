@@ -570,6 +570,7 @@ public import PhyslibAlpha.Particles.StandardModel.LocalFieldAlgebra.YukawaSecto
 public import PhyslibAlpha.Plasma.BoundaryInventory
 public import PhyslibAlpha.Plasma.ConfinementLifetime
 public import PhyslibAlpha.Plasma.CurvatureDrift
+public import PhyslibAlpha.Plasma.CurvatureHelix
 public import PhyslibAlpha.Plasma.FiniteTimeEscape
 public import PhyslibAlpha.Plasma.FreeStreaming
 public import PhyslibAlpha.Plasma.HelicalExcursion
