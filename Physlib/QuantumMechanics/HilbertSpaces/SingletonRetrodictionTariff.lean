@@ -46,7 +46,7 @@ five thirty-seconds. These are separate experiments, not a claim about a joint m
 
 * Y. Aharonov and L. Vaidman, Complete description of a quantum system at a given time,
   J. Phys. A: Math. Gen. 24 (1991), 2315--2328.
-* The finite projective ABL rule is the basis of the query interpretation.
+* The finite projective Aharonov--Bergmann--Lebowitz rule underlies the query interpretation.
 
 -/
 
@@ -92,7 +92,7 @@ lemma basisQuery_inner [FiniteDimensional ℂ H] (B : OrthonormalBasis ι ℂ H)
       intro i hi
       ring
 
-/-- Actual projective ABL query on a basis subset: both conditional law and the total
+/-- Actual projective retrodiction on a basis subset: both conditional law and the total
 retained probability, kept as distinct quantities. -/
 lemma basisQuery_binaryRetrodiction [FiniteDimensional ℂ H]
     (B : OrthonormalBasis ι ℂ H) (S : Finset ι) (a b : H) (ht : ⟪b, a⟫_ℂ ≠ 0) :
