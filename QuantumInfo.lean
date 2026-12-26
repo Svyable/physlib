@@ -75,6 +75,7 @@ public import QuantumInfo.ForMathlib.Unitary
 public import QuantumInfo.Measurements.AdaptiveStopping
 public import QuantumInfo.Measurements.Inference
 public import QuantumInfo.Measurements.POVM
+public import QuantumInfo.Measurements.RadicalPair
 public import QuantumInfo.Measurements.RetainedGuessing
 public import QuantumInfo.Measurements.SensorEvidence
 public import QuantumInfo.Measurements.SequentialGuessing
