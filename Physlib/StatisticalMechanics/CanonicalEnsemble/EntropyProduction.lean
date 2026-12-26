@@ -240,10 +240,10 @@ lemma hasDerivAt_relativeEntropy_reversible (p q : ι → ℝ)
         (v i / p i) 0 := by
       have ht := (ha.div_const (q i)).log (by simp [(hp i).ne', (hq i).ne'])
       convert ht using 1
-      simp
+      simp only [zero_mul, add_zero]
       field_simp [(hp i).ne', (hq i).ne']
     convert ha.mul hl using 1
-    simp
+    simp only [zero_mul, add_zero]
     field_simp [(hp i).ne']
   have hsum : HasDerivAt (fun t : ℝ => ∑ i,
       (p i + t * v i) * Real.log ((p i + t * v i) / q i))
