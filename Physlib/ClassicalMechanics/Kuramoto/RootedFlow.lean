@@ -7,6 +7,7 @@ module
 
 public import Physlib.ClassicalMechanics.Kuramoto.Cut
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Inverse
+public import Mathlib.Combinatorics.SimpleGraph.Acyclic
 public import Mathlib.Tactic.FinCases
 public import Mathlib.Tactic.FieldSimp
 
@@ -73,6 +74,7 @@ noncomputable def phaseFlow (θ : ι → ℝ) (i j : ι) : ℝ :=
 noncomputable def flowVelocity (f : ι → ι → ℝ) (i : ι) : ℝ :=
   S.frequency i + ∑ j, f i j
 
+omit [Fintype ι] [DecidableEq ι] in
 lemma phaseFlow_bounded (θ : ι → ℝ) : S.IsBoundedFlow (S.phaseFlow θ) := by
   constructor
   · intro i j
@@ -82,6 +84,7 @@ lemma phaseFlow_bounded (θ : ι → ℝ) : S.IsBoundedFlow (S.phaseFlow θ) := 
     rw [phaseFlow, abs_mul, abs_of_nonneg (S.coupling_nonneg i j)]
     exact mul_le_of_le_one_right (S.coupling_nonneg i j) (Real.abs_sin_le_one _)
 
+omit [Fintype ι] [DecidableEq ι] in
 lemma flow_eq_zero_of_coupling_eq_zero {f : ι → ι → ℝ} (hf : S.IsBoundedFlow f)
     {i j : ι} (h : S.coupling i j = 0) : f i j = 0 := by
   have hb := hf.bound i j
@@ -92,18 +95,19 @@ lemma flow_eq_zero_of_coupling_eq_zero {f : ι → ι → ℝ} (hf : S.IsBounded
 private noncomputable def rootPhase (parent : ι → ι) (rank : ι → ℕ)
     (hdepth : ∀ i, parent i ≠ i → rank (parent i) < rank i)
     (δ : ι → ℝ) (i : ι) : ℝ :=
-  if h : parent i = i then 0 else
+  if _h : parent i = i then 0 else
     rootPhase parent rank hdepth δ (parent i) + δ i
 termination_by rank i
-decreasing_by exact hdepth i h
+decreasing_by exact hdepth i _h
 
+omit [Fintype ι] in
 private lemma rootPhase_sub (parent : ι → ι) (rank : ι → ℕ)
     (hdepth : ∀ i, parent i ≠ i → rank (parent i) < rank i)
     (δ : ι → ℝ) (i : ι) (hi : parent i ≠ i) :
     rootPhase parent rank hdepth δ i - rootPhase parent rank hdepth δ (parent i) = δ i := by
   have h : rootPhase parent rank hdepth δ i =
       rootPhase parent rank hdepth δ (parent i) + δ i := by
-    rw [rootPhase, dif_neg hi]
+    rw [rootPhase, dite_eq_right hi]
   rw [h]
   ring
 
@@ -114,6 +118,7 @@ private lemma rootPhase_sub (parent : ι → ι) (rank : ι → ℕ)
 /-- Every bounded antisymmetric flow on rooted forest support is the
 actual sine interaction of a phase configuration. Zero coupling forces
 zero flow, and never requires division by a positive weight. -/
+omit [Fintype ι] in
 lemma exists_phases_of_boundedFlow {parent : ι → ι} {rank : ι → ℕ}
     (hroot : S.RootedSupport parent rank) (f : ι → ι → ℝ)
     (hf : S.IsBoundedFlow f) :
@@ -143,7 +148,7 @@ lemma exists_phases_of_boundedFlow {parent : ι → ι} {rank : ι → ℕ}
   · rw [phaseFlow, hk, zero_mul, S.flow_eq_zero_of_coupling_eq_zero hf hk]
   rcases hroot.edge i j hij hk with hp | hp
   · simpa only [hp] using hparent j (by simpa only [hp] using hij)
-  · have he := hparent i (by simpa only [hp] using hij.symm)
+  · have he := hparent i (by simpa only [hp] using Ne.symm hij)
     rw [hp] at he
     calc
       _ = -S.phaseFlow θ j i := (S.phaseFlow_bounded θ).skew i j
@@ -300,11 +305,82 @@ lemma two_vertex_exact_optimum (T : KuramotoNetwork Bool) (Ω : ℝ)
     exact Finset.sum_nonneg fun i _ ↦ abs_nonneg _
 
 /-!
+## B1. Standard simple-graph trees
+-/
+
+/-- Along a rooted tree, a path to the higher-distance neighbor is obtained
+by appending precisely that edge to the path to the lower neighbor. -/
+omit [Fintype ι] [DecidableEq ι] in
+private lemma lower_neighbor_concat (G : SimpleGraph ι) (hG : G.IsTree)
+    {u i j : ι} (h : G.Adj i j) (hd : G.dist u j < G.dist u i)
+    {p : G.Walk u i} {q : G.Walk u j} (hp : p.IsPath) (hq : q.IsPath)
+    (hpl : p.length = G.dist u i) (hql : q.length = G.dist u j) :
+    p = q.concat h.symm := by
+  classical
+  by_cases hj : j ∈ p.support
+  · exact hG.isAcyclic.path_concat hq hp h.symm hj
+  · have hi := hG.isAcyclic.mem_support_of_ne_mem_support_of_adj_of_isPath hq hp h.symm hj
+    have he := hG.isAcyclic.path_concat hp hq h hi
+    have he' : q.length = p.length + 1 := by rw [he, p.length_concat]
+    omega
+
+omit [Fintype ι] [DecidableEq ι] in
+private lemma lower_neighbor_unique (G : SimpleGraph ι) (hG : G.IsTree)
+    (u : ι) {i j k : ι} (hj : G.Adj i j) (hk : G.Adj i k)
+    (hdj : G.dist u j < G.dist u i) (hdk : G.dist u k < G.dist u i) :
+    j = k := by
+  obtain ⟨p, hp, hpl⟩ := (hG.connected u i).exists_path_of_dist
+  obtain ⟨q, hq, hql⟩ := (hG.connected u j).exists_path_of_dist
+  obtain ⟨r, hr, hrl⟩ := (hG.connected u k).exists_path_of_dist
+  have hpq := lower_neighbor_concat G hG hj hdj hp hq hpl hql
+  have hpr := lower_neighbor_concat G hG hk hdk hp hr hpl hrl
+  obtain ⟨h, -⟩ := SimpleGraph.Walk.concat_inj (hpq.symm.trans hpr)
+  exact h
+
+/-- Nonzero off-diagonal couplings supported on a standard simple-graph
+tree admit a rooted presentation. Tree edges whose coupling is zero are
+allowed. The rank is the distance from the chosen root. -/
+omit [Fintype ι] [DecidableEq ι] in
+lemma exists_rootedSupport_of_isTree (G : SimpleGraph ι) (hG : G.IsTree)
+    (hS : ∀ i j, i ≠ j → S.coupling i j ≠ 0 → G.Adj i j) (u : ι) :
+    ∃ parent : ι → ι, S.RootedSupport parent (G.dist u) := by
+  classical
+  let parent : ι → ι := fun i ↦
+    if hi : ∃ j, G.Adj i j ∧ G.dist u j < G.dist u i then Classical.choose hi else i
+  have hchosen (i j : ι) (hij : G.Adj i j) (hd : G.dist u j < G.dist u i) :
+      parent i = j := by
+    have hi : ∃ j, G.Adj i j ∧ G.dist u j < G.dist u i := ⟨j, hij, hd⟩
+    simp only [parent, dite_eq_left hi]
+    exact lower_neighbor_unique G hG u (Classical.choose_spec hi).1 hij
+      (Classical.choose_spec hi).2 hd
+  refine ⟨parent, ?_, ?_⟩
+  · intro i hi
+    by_cases hex : ∃ j, G.Adj i j ∧ G.dist u j < G.dist u i
+    · simp only [parent, dif_pos hex]
+      exact (Classical.choose_spec hex).2
+    · exact (hi (by simp only [parent, dite_eq_right hex])).elim
+  · intro i j hij hc
+    have he := hS i j hij hc
+    rcases hG.dist_eq_dist_add_one_of_adj u he with h | h
+    · exact Or.inr (hchosen i j he (by omega))
+    · exact Or.inl (hchosen j i he.symm (by omega))
+
+/-- Every capacitated antisymmetric flow on a standard graph tree can be
+realized by the actual sine phase model. -/
+omit [Fintype ι] in
+lemma exists_phases_of_isTree (G : SimpleGraph ι) (hG : G.IsTree)
+    (hS : ∀ i j, i ≠ j → S.coupling i j ≠ 0 → G.Adj i j)
+    (u : ι) (f : ι → ι → ℝ) (hf : S.IsBoundedFlow f) :
+    ∃ θ : ι → ℝ, ∀ i j, S.phaseFlow θ i j = f i j := by
+  obtain ⟨parent, hroot⟩ := S.exists_rootedSupport_of_isTree G hG hS u
+  exact S.exists_phases_of_boundedFlow hroot f hf
+
+/-!
 ## C. A cyclic counterexample
 -/
 
 /-- Three oscillators on a triangle with unit coupling and mean frequency zero. -/
-def triangleNetwork : KuramotoNetwork (Fin 3) where
+noncomputable def triangleNetwork : KuramotoNetwork (Fin 3) where
   frequency := fun i ↦ if i = 0 then 2 else if i = 1 then -(3/2) else -(1/2)
   coupling := fun _ _ ↦ 1
   coupling_nonneg := fun _ _ ↦ zero_le_one
@@ -312,7 +388,7 @@ def triangleNetwork : KuramotoNetwork (Fin 3) where
 
 /-- An admissible flow balancing these frequencies. The edge between
 vertices one and two transfers half a unit. -/
-def triangleFlow (i j : Fin 3) : ℝ :=
+noncomputable def triangleFlow (i j : Fin 3) : ℝ :=
   if i = j then 0 else if i = 0 then -1 else if j = 0 then 1 else
     if i = 1 then 1/2 else -(1/2)
 
