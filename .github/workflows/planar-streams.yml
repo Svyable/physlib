@@ -1,0 +1,49 @@
+name: Planar streams kernel replay
+on:
+  push:
+    branches: ['research/planar-two-stream', 'research/cathode-boundary', 'research/cathode-stability']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install Lean
+        run: |
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Cache dependencies
+        run: |
+          lake exe cache get Mathlib.Analysis.SpecialFunctions.Sqrt Mathlib.Analysis.Calculus.Deriv.Inv Mathlib.Analysis.Calculus.Deriv.MeanValue Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus Mathlib.Tactic.LinearCombination Mathlib.Tactic.Positivity Mathlib.Tactic.FieldSimp Mathlib.Tactic.NormNum Mathlib.Tactic.Linarith Mathlib.Tactic.Ring Mathlib.Analysis.SpecificLimits.Basic
+      - name: Compile, replay and audit the checked-out commit
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "${{ github.sha }}"
+          export LEAN_PATH="$PWD:$(lake env printenv LEAN_PATH)"
+          dir=PhyslibAlpha/Plasma
+          for m in TwoStream TurningPoint VirtualCathode BoundaryReflection CathodeStability; do
+            src="$dir/$m.lean"
+            if ! test -f "$src"; then continue; fi
+            grep -Fx "public import PhyslibAlpha.Plasma.$m" PhyslibAlpha.lean
+            if grep -nE '\b(sorry|admit|native_decide)\b|^[[:space:]]*axiom ' "$src"; then exit 1; fi
+            lean -DwarningAsError=true -o "$dir/$m.olean" "$src"
+            leanchecker --verbose "PhyslibAlpha.Plasma.$m"
+            echo "import PhyslibAlpha.Plasma.$m" >> Audit.lean
+          done
+          python3 - <<'PY'
+          from pathlib import Path
+          with open('Audit.lean','a') as out:
+              for path in Path("PhyslibAlpha/Plasma").glob("*.lean"):
+                  ns = []
+                  for line in path.read_text().splitlines():
+                      if line.startswith("namespace "): ns.append(line.split()[1])
+                      if line.startswith("end "): ns.pop()
+                      if line.startswith(("lemma ", "def ", "structure ")):
+                          print("#print axioms", ".".join(ns+[line.split()[1]]), file=out)
+          PY
+          lean -DwarningAsError=true Audit.lean | tee audit.log
+          test "$(grep -c '^#print' Audit.lean)" = "$(grep -c 'depends on axioms\|does not depend on any axioms' audit.log)"
+          if grep 'depends on axioms' audit.log | grep -vF '[propext, Classical.choice, Quot.sound]'; then exit 1; fi
