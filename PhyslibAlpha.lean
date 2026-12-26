@@ -160,6 +160,7 @@ public import PhyslibAlpha.ClassicalMechanics.CentralForce.ConservedQuantities
 public import PhyslibAlpha.ClassicalMechanics.CentralForce.LiouvilleIntegrable
 public import PhyslibAlpha.ClassicalMechanics.ChargedParticle.Basic
 public import PhyslibAlpha.ClassicalMechanics.ChargedParticle.BoronBalance
+public import PhyslibAlpha.ClassicalMechanics.ChargedParticle.BoronMinimum
 public import PhyslibAlpha.ClassicalMechanics.ChargedParticle.BurnWindow
 public import PhyslibAlpha.ClassicalMechanics.ChargedParticle.CollectorCount
 public import PhyslibAlpha.ClassicalMechanics.ChargedParticle.CollectorOutput
