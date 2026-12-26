@@ -145,7 +145,7 @@ lemma slab_stability (h : Slab f ε x v) (hf : Differentiable ℝ f)
       (v s 1 * v s 1) / 2) hε (by positivity) hs (fun s _ => slab_deriv h hf ha hb E s)
       ?_ ?_ ?_ ht
   · intro s _
-    simp only [abs_div, abs_mul, abs_of_pos zero_lt_two]
+    simp only [abs_div, abs_mul, abs_of_pos (zero_lt_two : (0 : ℝ) < 2)]
     gcongr
     · exact hC _
     all_goals exact hw _ _
@@ -155,7 +155,7 @@ lemma slab_stability (h : Slab f ε x v) (hf : Differentiable ℝ f)
     · exact hA _
     · exact hw _ _
   · intro s _
-    simp only [abs_div, abs_mul, abs_of_pos zero_lt_two]
+    simp only [abs_div, abs_mul, abs_of_pos (zero_lt_two : (0 : ℝ) < 2)]
     gcongr
     · exact hB _
     all_goals exact hw _ _
