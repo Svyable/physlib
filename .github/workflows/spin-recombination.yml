@@ -1,0 +1,82 @@
+name: SpinRecombination and kernel replay
+on:
+  push:
+    branches: ['research/spin-recombination']
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      LAKE_CACHE_DIR: .lake/cache
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Check exact head and install Lean
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Restore caches
+        run: |
+          lake exe cache get
+          LAKE_CONFIG="$PWD/lake-cache.toml" lake cache get --scope="physlib-master/$(tr '/:' '--' < lean-toolchain | tr -d '[:space:]')/physlib" || echo "Building locally"
+      - name: Compile and replay
+        run: |
+          set -euo pipefail
+          if grep -nE '\b(sorry|admit|native_decide|axiom)\b' QuantumInfo/Measurements/SpinRecombination.lean; then exit 1; fi
+          lake build QuantumInfo.Measurements.SpinRecombination
+          lake env lean -DwarningAsError=true QuantumInfo/Measurements/SpinRecombination.lean
+          lake env leanchecker --verbose QuantumInfo.Measurements.SpinRecombination
+          lake exe module_doc_lint
+          bash scripts/lint/required/lint-style.sh
+      - name: Audit axioms and regression tests
+        run: |
+          set -euo pipefail
+          cat > /tmp/CheckModel.lean <<'LEAN'
+          import QuantumInfo.Measurements.SpinRecombination
+          noncomputable section
+          #print axioms GuessTrial.OpenSpin.rate
+          #print axioms GuessTrial.OpenSpin.drift
+          #print axioms GuessTrial.OpenSpin.rate_adjoint
+          #print axioms GuessTrial.OpenSpin.drift_add
+          #print axioms GuessTrial.OpenSpin.recycling_trace
+          #print axioms GuessTrial.OpenSpin.trace_generator
+          #print axioms GuessTrial.OpenSpin.flux
+          #print axioms GuessTrial.OpenSpin.flux_nonneg
+          #print axioms GuessTrial.OpenSpin.survival
+          #print axioms GuessTrial.OpenSpin.trace_deriv
+          #print axioms GuessTrial.OpenSpin.survival_deriv
+          #print axioms GuessTrial.OpenSpin.survival_antitone
+          #print axioms GuessTrial.OpenSpin.budget
+          #print axioms GuessTrial.OpenSpin.reaction
+          #print axioms GuessTrial.OpenSpin.phase
+          #print axioms GuessTrial.OpenSpin.phase_split
+          #print axioms GuessTrial.OpenSpin.phase_cross
+          #print axioms GuessTrial.OpenSpin.phase_diagonal
+          open GuessTrial.OpenSpin Matrix
+          open scoped ComplexOrder Matrix.Norms.Elementwise
+          variable {D : Type} [Fintype D] [DecidableEq D]
+          example (H : Op D) (hh : Hᴴ = H) (L : Bool → Op D) (ρ : Op D) :
+              trace (generator (drift H L (fun _ : Empty ↦ 0)) L ρ) = 0 := by
+            rw [trace_generator hh]
+            simp [rate]
+
+          example (ρ : Op D) : flux (fun _ : Unit ↦ (1 : Op D)) ρ = (trace ρ).re := by
+            simp [flux, rate]
+
+          example (H ρ : Op D) (L B : Bool → Op D) :
+              survival H L B ρ 0 = (trace ρ).re := by rw [survival, flow_zero]
+          LEAN
+          lake env lean -DwarningAsError=true /tmp/CheckModel.lean | tee audit.log
+          python3 - <<'PY'
+          import re
+          results = re.findall(r"'([^']+)' (?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)", open("audit.log").read())
+          assert len(results) == 18, results
+          for name, axioms in results:
+              assert set(filter(None, map(str.strip, axioms.split(",")))) <= {"propext", "Classical.choice", "Quot.sound"}, name
+          PY
