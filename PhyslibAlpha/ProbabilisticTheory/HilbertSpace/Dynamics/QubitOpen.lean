@@ -93,7 +93,7 @@ lemma boxCheck_iff {δ : ℚ} (hd : 0 < δ) (z : Cell (Fin 2)) :
   have hh : boxCheck δ z = true ↔ 1 < O ∧ 2 < D + O := by
     simp only [boxCheck,decide_eq_true_eq,D,O]
     norm_cast
-  rw [hh,feasible,Blindness.cast_mass,Set.mem_setOf_eq]
+  rw [hh,feasible,Blindness.cast_mass,Set.mem_ofPred_eq]
   have hd' : D = min ((δ : ℝ)*z (0,0)+δ) ((δ : ℝ)*z (1,1)+δ) := by
     unfold D diagonalCap
     rw [Nat.cast_min]
