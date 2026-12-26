@@ -72,9 +72,9 @@ lemma reversibleFlux_eq_rate (p q : ι → ℝ) (rate : ι → ι → ℝ)
   rw [mul_sub]
   have ha : q i * rate i j * (p j / q j) = p j * rate j i := by
     rw [hbal i j]
-    field_simp [(hq j).ne'] <;> ring
+    field_simp [(hq j).ne']
   have hb : q i * rate i j * (p i / q i) = p i * rate i j := by
-    field_simp [(hq i).ne'] <;> ring
+    field_simp [(hq i).ne']
   rw [ha, hb]
 
 /-- Symmetry gives exact conservation of total probability. -/
@@ -240,9 +240,11 @@ lemma hasDerivAt_relativeEntropy_reversible (p q : ι → ℝ)
         (v i / p i) 0 := by
       have ht := (ha.div_const (q i)).log (by simp [(hp i).ne', (hq i).ne'])
       convert ht using 1
-      simp <;> field_simp [(hp i).ne', (hq i).ne'] <;> ring
+      simp
+      field_simp [(hp i).ne', (hq i).ne']
     convert ha.mul hl using 1
-    simp <;> field_simp [(hp i).ne'] <;> ring
+    simp
+    field_simp [(hp i).ne']
   have hsum : HasDerivAt (fun t : ℝ => ∑ i,
       (p i + t * v i) * Real.log ((p i + t * v i) / q i))
       (∑ i, (v i * Real.log (p i / q i) + v i)) 0 :=
