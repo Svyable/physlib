@@ -160,6 +160,7 @@ public import PhyslibAlpha.ClassicalMechanics.CentralForce.ConservedQuantities
 public import PhyslibAlpha.ClassicalMechanics.CentralForce.LiouvilleIntegrable
 public import PhyslibAlpha.ClassicalMechanics.ChargedParticle.Basic
 public import PhyslibAlpha.ClassicalMechanics.ChargedParticle.BoronBalance
+public import PhyslibAlpha.ClassicalMechanics.ChargedParticle.BoronCutoff
 public import PhyslibAlpha.ClassicalMechanics.ChargedParticle.BoronExchange
 public import PhyslibAlpha.ClassicalMechanics.ChargedParticle.BoronIgnition
 public import PhyslibAlpha.ClassicalMechanics.ChargedParticle.BoronRadiation
