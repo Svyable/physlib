@@ -10,6 +10,7 @@ public import PhyslibAlpha.ClassicalMechanics.ChargedParticle.PublishedLawson
 public import PhyslibAlpha.ClassicalMechanics.ChargedParticle.RelativeVelocity
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.NormNum
+import Mathlib.Tactic.Ring
 
 /-!
 
@@ -29,6 +30,7 @@ reference on more than a null set. A change at isolated energies cannot do it.
 
 ## ii. Key results
 
+- `section_net_from_pair` reduces the two-velocity integral with the chosen weight.
 - `thermal_transfer` transports a certified fit minimum to rigorous bounds.
 - `tritium_transfer`, `deuterium_transfer` and `helium_transfer` specialize it.
 - `boron_section_obstruction` gives the necessary cross-section discrepancy.
@@ -43,7 +45,9 @@ reference on more than a null set. A change at isolated energies cannot do it.
 
 * S. Atzeni and J. Meyer-ter-Vehn, The Physics of Inertial Fusion,
   equations 1.45 to 1.50 and table 1.3. [ref: atzeni_2004_inertial_fusion]
-* S. E. Wurzel and S. C. Hsu, Appendix D, equations D1 to D3.
+* S. E. Wurzel and S. C. Hsu, Progress toward fusion energy breakeven
+  and gain as measured against the Lawson criterion, Appendix D, equations D1 to D3.
+  https://arxiv.org/pdf/2105.10954#page=21
   [ref: wurzel_hsu_lawson]
 -/
 
@@ -102,8 +106,50 @@ The remaining term subtracts radiation once. -/
 def sectionNet (σ : ℝ → ℝ) (ρ T : ℝ) : ℝ :=
   maxwellRate 1 σ T / T - ρ / √T
 
+/-- Convert a physical section to the weighted observable used by sectionNet.
+The speed is v times the square root of energy. In the scaled units of
+FuelCertificates, w is 3500/12 for D-T and 18350/15 for D-³He. -/
+def chargedSection (w v : ℝ) (σ : ℝ → ℝ) (E : ℝ) : ℝ := w * v * σ E
+
+lemma charged_rate (w v : ℝ) (σ : ℝ → ℝ) (T : ℝ) :
+    maxwellRate 1 (chargedSection w v σ) T = w * maxwellRate v σ T := by
+  rw [maxwellRate, maxwellRate, ← integral_const_mul]
+  apply setIntegral_congr_fun measurableSet_Ioi
+  intro E _
+  dsimp only [chargedSection]
+  ring
+
+local notation "V" => EuclideanSpace ℝ (Fin 3)
+
+/-- Start from independent normalized velocity laws. The chosen heat weight
+and the reduced-mass speed coefficient go inside the energy integral. -/
+lemma section_net_from_pair {a b T A B : ℝ} {f g : V → ℝ}
+    (ha : 0 < a) (hb : 0 < b) (ht : 0 < T)
+    (hf : ∀ y, f y = A * exp (-(a * ‖y‖ ^ 2 / (2 * T))))
+    (hg : ∀ y, g y = B * exp (-(b * ‖y‖ ^ 2 / (2 * T))))
+    (hn : ∫ y, f y = 1) (hm : ∫ y, g y = 1) (w ρ : ℝ) (σ : ℝ → ℝ)
+    (hi : Integrable (fun p : V × V =>
+      f p.1 * g p.2 * collisionKernel a b σ ‖p.2 - p.1‖) (volume.prod volume)) :
+    sectionNet (chargedSection w (relativeSpeed a b) σ) ρ T =
+      w * pairAverage f g (collisionKernel a b σ) / T - ρ / √T := by
+  rw [sectionNet, charged_rate, collision_rate_eq ha hb ht hf hg hn hm σ hi]
+
+/-- For pure D-D the common ion pair has two outcomes with different charged
+energies. Pair counting and heat capacity give a denominator of six. -/
+lemma deuterium_section_net (v T : ℝ) (σ τ : ℝ → ℝ)
+    (hi : IntegrableOn (fun E =>
+      chargedSection (4040 / 6) v σ E * (1 * √E) * relativeDensity T E) (Ioi 0))
+    (hj : IntegrableOn (fun E =>
+      chargedSection (820 / 6) v τ E * (1 * √E) * relativeDensity T E) (Ioi 0)) :
+    sectionNet (chargedSection (4040 / 6) v σ + chargedSection (820 / 6) v τ) 0.1111 T =
+      (4040 / 6 * maxwellRate v σ T + 820 / 6 * maxwellRate v τ T) / T - 0.1111 / √T := by
+  rw [sectionNet, ← charged_rate (4040 / 6) v σ T, ← charged_rate (820 / 6) v τ T,
+    maxwellRate, maxwellRate, maxwellRate, ← integral_add hi hj]
+  simp only [Pi.add_apply, add_mul]
+
 /-- Require an integrable collision observable and an explicit calibration
-error on the normalized rate throughout the temperature interval. -/
+error on the normalized rate throughout the temperature interval. Here δ
+bounds absolute net heating error. No measured section is calibrated here. -/
 def SectionCalibration (σ : ℝ → ℝ) (ρ : ℝ) (F : ℝ → ℝ) (K : Set ℝ) (δ : ℝ) : Prop :=
   ∀ T ∈ K, IntegrableOn (fun E => σ E * (1 * √E) * relativeDensity T E) (Ioi 0) ∧
     |sectionNet σ ρ T - F T| ≤ δ

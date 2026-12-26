@@ -50,7 +50,7 @@ jobs:
           rows = re.findall(r"'([^']+)' depends on axioms:\s*\[([^\]]*)\]", open("/tmp/axioms.log").read())
           pure = re.findall(r"'([^']+)' does not depend on any axioms", open("/tmp/axioms.log").read())
           names = {name for name, _ in rows} | set(pure)
-          assert len(names) == 278, (rows, pure)
+          assert len(names) == 281, (rows, pure)
           for name, axioms in rows:
               assert set(map(str.strip, axioms.split(','))) <= {'propext', 'Classical.choice', 'Quot.sound'}, name
           print('Audited',len(names),'declarations.')
