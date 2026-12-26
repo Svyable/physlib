@@ -13,11 +13,11 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
-          ref: b13d83dbc86387ec7ab69bf00d9a00b4cf06eb76
+          ref: 14fbf616494a9d6500517507fa57264c63f8806f
       - name: Check research head and install the pinned toolchain
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "b13d83dbc86387ec7ab69bf00d9a00b4cf06eb76"
+          test "$(git rev-parse HEAD)" = "14fbf616494a9d6500517507fa57264c63f8806f"
           curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
           ./scripts/lint/required/lint-style.sh
@@ -28,12 +28,14 @@ jobs:
           lake exe cache get
           export LAKE_CACHE_DIR=.lake/cache
           LAKE_CONFIG="$PWD/lake-cache.toml" lake cache get --scope="physlib-master/$(tr '/:' '--' < lean-toolchain | tr -d '[:space:]')/physlib" || echo "Building from source"
-          lake build QuantumInfo.Measurements.SteeringZonotope
+          lake build QuantumInfo.Measurements.SteeringZonotope QuantumInfo.Measurements.SteeringCardinality QuantumInfo.Measurements.SteeringCorners
       - name: Audit all new declarations and replay each module
         run: |
           set -euo pipefail
           cat > /tmp/SteeringAudit.lean <<'LEAN'
           import QuantumInfo.Measurements.SteeringZonotope
+          import QuantumInfo.Measurements.SteeringCardinality
+          import QuantumInfo.Measurements.SteeringCorners
           #print axioms Steering.Covered
           #print axioms Steering.covered_iff
           #print axioms Steering.generatorBlock
@@ -43,8 +45,43 @@ jobs:
           #print axioms Steering.response_of_cover
           #print axioms Steering.GeneratorCover
           #print axioms Steering.cover_iff_hidden
+          #print axioms Steering.FitsLabels
+          #print axioms Steering.labelSizes
+          #print axioms Steering.fit_of_embedding
+          #print axioms Steering.fitsLabels_mono
+          #print axioms Steering.fitsLabels_iff
+          #print axioms Steering.zero_impossible
+          #print axioms Steering.minimum_iff
+          #print axioms Steering.eight_of_center
+          #print axioms Steering.minimum_search
+          #print axioms Steering.FourObstruction
+          #print axioms Steering.obstruction_iff
+          #print axioms Steering.more_than_four_iff
+          #print axioms Steering.spin
+          #print axioms Steering.skewLimit
+          #print axioms Steering.corner
+          #print axioms Steering.cornerWeight
+          #print axioms Steering.cornerCount
+          #print axioms Steering.spin_injective
+          #print axioms Steering.corner_floor
+          #print axioms Steering.corner_nonneg
+          #print axioms Steering.SignMoments
+          #print axioms Steering.corner_sum
+          #print axioms Steering.sign_factor
+          #print axioms Steering.sign_corner
+          #print axioms Steering.spin_square
+          #print axioms Steering.skew_bound
+          #print axioms Steering.corner_bound
 
           open Steering
+
+          example (A B C : HermitianMat Qubit ℂ) (ha : A.trace = 0) (hb : B.trace = 0) (hc : C.trace = 0) :
+              (∃ n, IsLeast (labelSizes A B C) n ∧ 4 < n) ↔
+                FitsCenter A B C ∧ FourObstruction A B C :=
+            more_than_four_iff ha hb hc
+
+          example (A B C : HermitianMat Qubit ℂ) (h : FitsCenter A B C) : FitsLabels A B C 8 :=
+            eight_of_center h
 
           LEAN
           lake env lean -DwarningAsError=true /tmp/SteeringAudit.lean | tee audit.log
@@ -52,10 +89,14 @@ jobs:
           import re
           s=open("audit.log").read()
           rows=re.findall(r"'([^']+)' (?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)",s)
-          assert len(rows)==9,rows
+          assert len(rows)==36,rows
           for n,a in rows:
               assert set(filter(None,map(str.strip,a.split(",")))) <= {"propext","Classical.choice","Quot.sound"},(n,a)
           PYEND
           lake env leanchecker --verbose QuantumInfo.Measurements.SteeringZonotope
-          if grep -nE '\b(sorry|admit|native_decide|axiom)\b' QuantumInfo/Measurements/SteeringZonotope.lean; then exit 1; fi
+          lake env leanchecker --verbose QuantumInfo.Measurements.SteeringCardinality
+          lake env leanchecker --verbose QuantumInfo.Measurements.SteeringCorners
+          if grep -nE '\b(sorry|admit|native_decide|axiom)\b' QuantumInfo/Measurements/SteeringZonotope.lean QuantumInfo/Measurements/SteeringCardinality.lean QuantumInfo/Measurements/SteeringCorners.lean; then exit 1; fi
           lake env lean -DwarningAsError=true QuantumInfo/Measurements/SteeringZonotope.lean
+          lake env lean -DwarningAsError=true QuantumInfo/Measurements/SteeringCardinality.lean
+          lake env lean -DwarningAsError=true QuantumInfo/Measurements/SteeringCorners.lean

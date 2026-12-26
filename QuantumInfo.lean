@@ -87,7 +87,9 @@ public import QuantumInfo.Measurements.RemoteCalibration
 public import QuantumInfo.Measurements.Steering
 public import QuantumInfo.Measurements.SteeringAngles
 public import QuantumInfo.Measurements.SteeringBall
+public import QuantumInfo.Measurements.SteeringCardinality
 public import QuantumInfo.Measurements.SteeringCenter
+public import QuantumInfo.Measurements.SteeringCorners
 public import QuantumInfo.Measurements.SteeringCube
 public import QuantumInfo.Measurements.SteeringDisk
 public import QuantumInfo.Measurements.SteeringEnsemble
