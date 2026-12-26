@@ -167,6 +167,7 @@ public import PhyslibAlpha.ClassicalMechanics.ChargedParticle.DirectConverter
 public import PhyslibAlpha.ClassicalMechanics.ChargedParticle.Energy
 public import PhyslibAlpha.ClassicalMechanics.ChargedParticle.EquationOfMotion
 public import PhyslibAlpha.ClassicalMechanics.ChargedParticle.ExportCeiling
+public import PhyslibAlpha.ClassicalMechanics.ChargedParticle.FitEnclosure
 public import PhyslibAlpha.ClassicalMechanics.ChargedParticle.FusionExport
 public import PhyslibAlpha.ClassicalMechanics.ChargedParticle.FusionFuels
 public import PhyslibAlpha.ClassicalMechanics.ChargedParticle.FusionThresholds
