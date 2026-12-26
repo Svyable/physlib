@@ -110,12 +110,13 @@ lemma phaseVelocity_and_ray_shift [Nonempty ι] (S : KuramotoNetwork ι)
       phaseRay (fun i ↦ θ i + c) = phaseRay θ :=
   ⟨funext (S.phaseVelocity_shift θ c), phaseRay_shift θ c⟩
 
+set_option maxHeartbeats 2000000 in
 /-- The existing Physlib vector-state construction is also invariant
 under this classical common-origin action. -/
 lemma phaseVectorState_shift [Nonempty ι] (θ : ι → ℝ) (c : ℝ) :
-    QuantumMechanics.vectorState (phaseRay (fun i ↦ θ i + c)) =
-      QuantumMechanics.vectorState (phaseRay θ) :=
-  congrArg QuantumMechanics.vectorState (phaseRay_shift θ c)
+    QuantumMechanics.vectorState (H := EuclideanSpace ℂ ι) (phaseRay (fun i ↦ θ i + c)) =
+      QuantumMechanics.vectorState (H := EuclideanSpace ℂ ι) (phaseRay θ) := by
+  rw [phaseRay_shift]
 
 lemma coherent_inner_phaseVector (θ : ι → ℝ) :
     ⟪(coherentVector : EuclideanSpace ℂ ι), phaseVector θ⟫_ℂ = ∑ i, phasor (θ i) := by
@@ -193,13 +194,12 @@ lemma one_sub_phaseOrder_sq [Nonempty ι] (θ : ι → ℝ) :
   rw [phase_chordal_sum, phaseOrder, div_pow]
   have hn : (Fintype.card ι : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr Fintype.card_ne_zero
   field_simp
-  <;> ring
 
 /-- The coherent state attains order one. -/
 lemma phaseOrder_constant [Nonempty ι] (t : ℝ) :
     phaseOrder (fun _ : ι ↦ t) = 1 := by
   have hn : (Fintype.card ι : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr Fintype.card_ne_zero
-  simp [phaseOrder, Finset.sum_const, nsmul_eq_mul, norm_mul, phasor_norm, hn]
+  simp [phaseOrder, Finset.sum_const, nsmul_eq_mul, phasor_norm, hn]
 
 /-- Opposite phases attain zero order even though both unit phasors
 are individually nonzero. -/
