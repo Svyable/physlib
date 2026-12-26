@@ -21,6 +21,7 @@ public import QuantumInfo.ClassicalInfo.Entropy
 public import QuantumInfo.ClassicalInfo.ForMathlib.Analysis.SpecialFunctions.Log.NegMulLog
 public import QuantumInfo.ClassicalInfo.Prob
 public import QuantumInfo.Entropy.DPI
+public import QuantumInfo.Entropy.Holevo
 public import QuantumInfo.Entropy.Relative
 public import QuantumInfo.Entropy.SSA
 public import QuantumInfo.Entropy.VonNeumann
