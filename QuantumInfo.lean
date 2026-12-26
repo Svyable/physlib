@@ -84,6 +84,7 @@ public import QuantumInfo.Measurements.RadicalPairSensing
 public import QuantumInfo.Measurements.RetainedGuessing
 public import QuantumInfo.Measurements.SensorEvidence
 public import QuantumInfo.Measurements.SequentialGuessing
+public import QuantumInfo.Measurements.SpinTransition
 public import QuantumInfo.Measurements.TraceDistance
 public import QuantumInfo.Operators.Unitary
 public import QuantumInfo.ResourceTheory.FreeState
