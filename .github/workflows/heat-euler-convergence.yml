@@ -1,0 +1,59 @@
+name: Connected Euler heat convergence audit
+on:
+  pull_request:
+    paths:
+      - 'Physlib/Thermodynamics/HeatNetwork/EulerConvergence.lean'
+      - '.github/workflows/heat-euler-convergence.yml'
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha }}
+      - name: Exact head and pinned Lean
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "${{ github.event.pull_request.head.sha }}"
+          curl --retry 4 --retry-all-errors -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Build warning-fatal source
+        run: |
+          set -euo pipefail
+          if grep -nE '\b(sorry|admit|native_decide)\b|^[[:space:]]*axiom ' Physlib/Thermodynamics/HeatNetwork/EulerConvergence.lean; then exit 1; fi
+          lake exe cache get
+          lake build Physlib.Thermodynamics.HeatNetwork.EulerConvergence
+          lake env lean -DwarningAsError=true Physlib/Thermodynamics/HeatNetwork/EulerConvergence.lean
+      - name: Audit and replay
+        run: |
+          set -euo pipefail
+          cat > /tmp/Audit.lean <<'LEAN'
+          module
+          import Physlib.Thermodynamics.HeatNetwork.EulerConvergence
+          #print axioms Thermodynamics.HeatNetwork.euler_edge_pos
+          #print axioms Thermodynamics.HeatNetwork.exists_euler_positive_power
+          #print axioms Thermodynamics.HeatNetwork.exists_euler_positive_block
+          #print axioms Thermodynamics.HeatNetwork.exists_euler_contracting_block
+          #print axioms Thermodynamics.HeatNetwork.abs_sub_mean_le_oscillation
+          #print axioms Thermodynamics.HeatNetwork.heat_euler_pow
+          #print axioms Thermodynamics.HeatNetwork.mean_euler_pow
+          #print axioms Thermodynamics.HeatNetwork.euler_block_error
+          #print axioms Thermodynamics.HeatNetwork.euler_pow_tendsto_mean
+          #print axioms Thermodynamics.HeatNetwork.euler_trajectory_eq_pow
+          #print axioms Thermodynamics.HeatNetwork.euler_trajectory_tendsto_mean
+          #print axioms Thermodynamics.HeatNetwork.eulerKernel_eq_one_of_subsingleton
+          #print axioms Thermodynamics.HeatNetwork.mean_eq_of_subsingleton
+          LEAN
+          lake env lean /tmp/Audit.lean | tee audit.log
+          python3 - <<'PYTHON'
+          import re
+          rows = re.findall(r"'([^']+)' (?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)", open('audit.log').read())
+          assert {n for n, _ in rows} == {"Thermodynamics.HeatNetwork.euler_edge_pos", "Thermodynamics.HeatNetwork.exists_euler_positive_power", "Thermodynamics.HeatNetwork.exists_euler_positive_block", "Thermodynamics.HeatNetwork.exists_euler_contracting_block", "Thermodynamics.HeatNetwork.abs_sub_mean_le_oscillation", "Thermodynamics.HeatNetwork.heat_euler_pow", "Thermodynamics.HeatNetwork.mean_euler_pow", "Thermodynamics.HeatNetwork.euler_block_error", "Thermodynamics.HeatNetwork.euler_pow_tendsto_mean", "Thermodynamics.HeatNetwork.euler_trajectory_eq_pow", "Thermodynamics.HeatNetwork.euler_trajectory_tendsto_mean", "Thermodynamics.HeatNetwork.eulerKernel_eq_one_of_subsingleton", "Thermodynamics.HeatNetwork.mean_eq_of_subsingleton"}, rows
+          for n, deps in rows:
+              assert set(filter(None, map(str.strip, deps.split(',')))) <= {'propext','Classical.choice','Quot.sound'}, (n,deps)
+          print(f"{len(rows)} standard-only audits verified")
+          PYTHON
+          lake env leanchecker --verbose Physlib.Thermodynamics.HeatNetwork.EulerConvergence
