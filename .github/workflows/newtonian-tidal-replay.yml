@@ -1,17 +1,20 @@
 name: Replay Newtonian tidal curvature
 on:
-  push:
-    branches: ['verify/newtonian-tidal-curvature']
+  pull_request:
+    branches: ['research/newtonian-tidal-curvature']
 permissions:
   contents: read
 jobs:
   replay:
     runs-on: ubuntu-latest
     timeout-minutes: 35
+    env:
+      LAKE_CACHE_DIR: .lake/cache
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
+          fetch-depth: 0
           ref: 3e14cf4ea566eb4e314445eef8aa59d551bacb2b
       - name: Confirm source and install Lean
         run: |
@@ -25,6 +28,10 @@ jobs:
         run: |
           set -euo pipefail
           lake exe cache get
+          scope="physlib-master/$(tr '/:' '--' < lean-toolchain | tr -d '[:space:]')"
+          LAKE_CONFIG="$PWD/lake-cache.toml" lake cache get --scope="$scope/physlib" || echo "No core cache"
+          if test -d .lake/cache/revisions/Physlib; then mv .lake/cache/revisions/Physlib /tmp/core-revisions; fi
+          LAKE_CONFIG="$PWD/lake-cache.toml" lake cache get --scope="$scope/alpha" || echo "No alpha cache"
           lake build PhyslibAlpha.Relativity.General.Metrics.Linearized.NewtonianTidal
           lake env lean -DwarningAsError=true PhyslibAlpha/Relativity/General/Metrics/Linearized/NewtonianTidal.lean
           lake env leanchecker --verbose PhyslibAlpha.Relativity.General.Metrics.Linearized.NewtonianTidal
