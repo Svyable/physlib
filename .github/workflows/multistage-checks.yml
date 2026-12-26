@@ -1,7 +1,7 @@
 name: Multistage direct conversion
 on:
   pull_request:
-    branches: ['research/mirror-collector', 'research/multistage-voltage', 'research/multistage-loss', 'research/multistage-output', 'research/multistage-plant', 'research/space-charge-feedback', 'research/plasma-ignition', 'research/plasma-stability', 'research/sustained-conversion', 'research/plasma-response', 'research/coupled-stability', 'research/plasma-burn-window', 'research/net-export-ceiling', 'research/generalized-lawson', 'research/lawson-current', 'research/stable-lawson', 'research/collector-count', 'research/global-lawson', 'research/lawson-example', 'research/stable-global-lawson', 'research/maxwellian-rate', 'research/maxwellian-lawson', 'research/fusion-fuels', 'research/fusion-thresholds', 'research/fusion-export']
+    branches: ['research/mirror-collector', 'research/multistage-voltage', 'research/multistage-loss', 'research/multistage-output', 'research/multistage-plant', 'research/space-charge-feedback', 'research/plasma-ignition', 'research/plasma-stability', 'research/sustained-conversion', 'research/plasma-response', 'research/coupled-stability', 'research/plasma-burn-window', 'research/net-export-ceiling', 'research/generalized-lawson', 'research/lawson-current', 'research/stable-lawson', 'research/collector-count', 'research/global-lawson', 'research/lawson-example', 'research/stable-global-lawson', 'research/maxwellian-rate', 'research/maxwellian-lawson', 'research/fusion-fuels', 'research/fusion-thresholds', 'research/fusion-export', 'research/fusion-uncertainty']
 permissions:
   contents: read
 jobs:
@@ -25,7 +25,7 @@ jobs:
           export PATH="$HOME/.elan/bin:$PATH"
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
           lean --version
-          lake exe cache get Mathlib.Basic.Real.Basic Mathlib.Algebra.BigOperators.Ring.Finset Mathlib.Algebra.Order.BigOperators.Group.Finset Mathlib.Data.Finset.Max Mathlib.Data.Finset.Powerset Mathlib.Data.Fintype.Pi Mathlib.Tactic.NormNum Mathlib.Tactic.Linarith Mathlib.Tactic.Ring Mathlib.Topology.Algebra.Ring.Real Mathlib.Topology.Order.IntermediateValue Mathlib.Analysis.Real.Sqrt Mathlib.Analysis.SpecificLimits.Basic Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral Mathlib.Tactic.FieldSimp Mathlib.Analysis.Calculus.LocalExtr.Basic Mathlib.Analysis.SpecialFunctions.Sqrt Mathlib.Analysis.Complex.ExponentialBounds Mathlib.Analysis.Real.Pi.Bounds
+          lake exe cache get Mathlib.Basic.Real.Basic Mathlib.Algebra.BigOperators.Ring.Finset Mathlib.Algebra.Order.BigOperators.Group.Finset Mathlib.Data.Finset.Max Mathlib.Data.Finset.Powerset Mathlib.Data.Fintype.Pi Mathlib.Tactic.NormNum Mathlib.Tactic.Linarith Mathlib.Tactic.Ring Mathlib.Topology.Algebra.Ring.Real Mathlib.Topology.Order.IntermediateValue Mathlib.Analysis.Real.Sqrt Mathlib.Analysis.SpecificLimits.Basic Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral Mathlib.Tactic.FieldSimp Mathlib.Analysis.Calculus.LocalExtr.Basic Mathlib.Analysis.SpecialFunctions.Sqrt Mathlib.Analysis.Complex.ExponentialBounds Mathlib.Analysis.Real.Pi.Bounds Mathlib.MeasureTheory.Constructions.HaarToSphere
       - name: Build, replay, lint and audit
         run: |
           set -euo pipefail
@@ -35,7 +35,7 @@ jobs:
           python3 scripts/lint/required/alpha/noAlphaImports.py
           scripts/lint/required/alpha/alphaPythonLinters.sh
           git diff --exit-code
-          for mod in Multistage RecoveryLoss CollectorOutput PlantBalance SpaceCharge IgnitionThreshold OperatingStability SustainedConversion PlasmaResponse CoupledStability BurnWindow ExportCeiling Lawson LawsonDesign StableLawson CollectorCount GlobalLawson LawsonBenchmark StableBenchmark MaxwellianRate MaxwellianLawson FusionFuels FusionThresholds FusionExport FusionUncertainty; do
+          for mod in Multistage RecoveryLoss CollectorOutput PlantBalance SpaceCharge IgnitionThreshold OperatingStability SustainedConversion PlasmaResponse CoupledStability BurnWindow ExportCeiling Lawson LawsonDesign StableLawson CollectorCount GlobalLawson LawsonBenchmark StableBenchmark MaxwellianRate MaxwellianLawson FusionFuels FusionThresholds FusionExport FusionUncertainty RelativeVelocity; do
             src="$dir/$mod.lean"
             if grep -nE '\b(sorry|admit|axiom|native_decide)\b' "$src"; then exit 1; fi
             lake build "$ns.$mod"
@@ -48,7 +48,7 @@ jobs:
           python3 - <<'PY'
           import re
           rows = re.findall(r"'([^']+)' depends on axioms:\s*\[([^\]]*)\]", open("/tmp/axioms.log").read())
-          assert len({name for name, _ in rows}) == 203, rows
+          assert len({name for name, _ in rows}) == 215, rows
           for name, axioms in rows:
               assert set(map(str.strip, axioms.split(','))) <= {'propext', 'Classical.choice', 'Quot.sound'}, name
           print('Audited',len(rows),'declarations.')
@@ -696,5 +696,22 @@ jobs:
             have h := (perturbed_lawson_bounds F (δ := 0) hi (by simp) le_rfl
               (by simpa using fuel_yield_pos F (fuel_temperature_pos F))).2
             simpa [fuelThreshold] using h
+          LEAN
+          lake env lean -DwarningAsError=true /tmp/Check.lean
+          cat >/tmp/Check.lean <<'LEAN'
+          import PhyslibAlpha.ClassicalMechanics.ChargedParticle.RelativeVelocity
+          import Mathlib.Tactic.NormNum
+          open ClassicalMechanics.DirectConverter MeasureTheory Real
+          example : collisionMass 2 3 = 6 / 5 := by norm_num [collisionMass]
+          example : collisionMass 1 11 = 11 / 12 := by norm_num [collisionMass]
+          example {f g : EuclideanSpace ℝ (Fin 3) → ℝ} {A B T : ℝ} (ht : 0 < T)
+              (hf : ∀ y, f y = A * exp (-(2 * ‖y‖ ^ 2 / (2 * T))))
+              (hg : ∀ y, g y = B * exp (-(3 * ‖y‖ ^ 2 / (2 * T))))
+              (hn : ∫ y, f y = 1) (hm : ∫ y, g y = 1) :
+              0 < pairAverage f g (collisionKernel 2 3 (peakSection 5 64 3)) := by
+            rw [peak_pair_rate (by norm_num) (by norm_num) ht hf hg hn hm (by norm_num)
+              (by norm_num) (by decide)]
+            exact mul_pos ht (peak_yield_pos (relative_speed_pos (by norm_num) (by norm_num))
+              (by norm_num) (by norm_num) _ ht)
           LEAN
           lake env lean -DwarningAsError=true /tmp/Check.lean
