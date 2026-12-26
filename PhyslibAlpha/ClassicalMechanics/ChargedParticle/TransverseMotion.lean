@@ -74,11 +74,12 @@ lemma IsSolution.transverseMotion {S : ChargedParticle} {B : MagneticField} {x :
       (fun r => x (toRealCLE.symm r) 0)
       (fun r => ∂ₜᵥ x (toRealCLE.symm r) 0)
       (fun r => ∂ₜᵥ x (toRealCLE.symm r) 1) := by
+  have hu := h.differentiable_velocity
   have hv (i : Fin 3) (r : ℝ) : HasDerivAt (fun s => ∂ₜᵥ x (toRealCLE.symm s) i)
       (∂ₜ (∂ₜᵥ x) (toRealCLE.symm r) i) r := by
     rw [← Time.deriv_euclid h.differentiable_velocity]
     exact Time.hasDerivAt_comp_toRealCLE_symm (fun t => ∂ₜᵥ x t i) r
-      ((EuclideanSpace.proj i).differentiable.comp h.differentiable_velocity _)
+      (by fun_prop)
   constructor
   · intro r
     rw [Time.derivVec_space h.differentiable_position]
