@@ -276,6 +276,7 @@ public import Physlib.Meta.TODO.Global
 public import Physlib.Meta.TransverseTactics
 public import Physlib.Optics.Basic
 public import Physlib.Optics.Frequency
+public import Physlib.Optics.FringeContrast
 public import Physlib.Optics.Interface.Fresnel
 public import Physlib.Optics.Polarization.Basic
 public import Physlib.Optics.Polarization.CoherencyMatrix
