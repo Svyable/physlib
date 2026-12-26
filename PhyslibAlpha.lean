@@ -890,6 +890,7 @@ public import PhyslibAlpha.Relativity.Fermions.Weyl.Metric
 public import PhyslibAlpha.Relativity.Fermions.Weyl.MetricPairing
 public import PhyslibAlpha.Relativity.Fermions.Weyl.Tensorial
 public import PhyslibAlpha.Relativity.Fermions.Weyl.Unit
+public import PhyslibAlpha.Relativity.General.Bondi.IntrinsicEstimate
 public import PhyslibAlpha.Relativity.General.Bondi.IntrinsicShear
 public import PhyslibAlpha.Relativity.General.Bondi.SkyAmplitude
 public import PhyslibAlpha.Relativity.General.Bondi.SkyCounterexample
