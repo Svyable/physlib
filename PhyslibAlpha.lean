@@ -343,6 +343,7 @@ public import PhyslibAlpha.KineticTheory.Maxwellian.ScreenedActivity
 public import PhyslibAlpha.KineticTheory.Maxwellian.ScreenedCoulomb
 public import PhyslibAlpha.KineticTheory.Maxwellian.SpeedMoments
 public import PhyslibAlpha.KineticTheory.Maxwellian.VelocityEnsemble
+public import PhyslibAlpha.KineticTheory.StoppingEnvelope
 public import PhyslibAlpha.KineticTheory.ThermalSpeed
 public import PhyslibAlpha.KineticTheory.VelocityDistribution.Basic
 public import PhyslibAlpha.KineticTheory.VelocityDistribution.Entropy
