@@ -577,6 +577,7 @@ public import PhyslibAlpha.Plasma.ReflectionAmbiguity
 public import PhyslibAlpha.Plasma.TurningPoint
 public import PhyslibAlpha.Plasma.TwoStream
 public import PhyslibAlpha.Plasma.VirtualCathode
+public import PhyslibAlpha.Plasma.VoltageTracking
 public import PhyslibAlpha.ProbabilisticTheory.Algebra.Alternative
 public import PhyslibAlpha.ProbabilisticTheory.Algebra.Derivation
 public import PhyslibAlpha.ProbabilisticTheory.Algebra.NuclearInvolution
