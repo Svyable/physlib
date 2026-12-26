@@ -111,7 +111,8 @@ lemma regression_stiffness (i j : Fin 5) (h : i < j) :
 
 /-- The positive backbone path traverses the four consecutive edges. -/
 def regressionPath : (⊤ : SimpleGraph (Fin 5)).Walk 0 4 :=
-  .cons (by decide) (.cons (by decide) (.cons (by decide) (.cons (by decide) .nil)))
+  .cons (v := 1) (by decide) (.cons (v := 2) (by decide)
+    (.cons (v := 3) (by decide) (.cons (v := 4) (by decide) .nil)))
 
 /-- The certificate applies to a physically locked five-cycle with a
 negative cosine on one positively coupled edge. -/
@@ -136,14 +137,14 @@ lemma regression_detour_bound (x : Fin 5 → ℝ) :
     · exact (hne (Prod.ext h₂.1 h₂.2)).elim
     · norm_num
   · intro d hd
-    simp [regressionPath, SimpleGraph.Walk.darts_cons] at hd
+    simp [regressionPath] at hd
     rcases hd with rfl | rfl | rfl | rfl <;>
       norm_num [regression_stiffness]
   · intro d hd
     simp [regressionPath, SimpleGraph.Walk.darts_cons] at hd
     rcases hd with rfl | rfl | rfl | rfl <;>
       norm_num [edgeRep, orientedPairs]
-  · decide
+  · norm_num [regressionPath, edgeRep]
 
 private lemma regression_backbone_nonneg (e : Fin 5 × Fin 5)
     (he : e ∈ (orientedPairs (Fin 5)).erase (0,4)) :
@@ -173,6 +174,8 @@ lemma regression_positive_nonconstant (x : Fin 5 → ℝ)
       intro h
       have h₁ := congrArg Prod.fst h
       have h₂ := congrArg Prod.snd h
+      change i = 0 at h₁
+      change j = 4 at h₂
       rw [h₁, h₂] at hij
       norm_num at hij
     have hw : 0 < regressionNetwork.stiffness regressionPhases i j := by
@@ -194,9 +197,15 @@ lemma regression_positive_nonconstant (x : Fin 5 → ℝ)
     have h34 : x 3 = x 4 := by
       by_contra h
       exact (not_lt_of_ge hn) (hadj 3 4 (by decide) h)
+    have hc (k : Fin 5) : x k = x 0 := by
+      fin_cases k
+      · rfl
+      · exact h01.symm
+      · exact h12.symm.trans h01.symm
+      · exact h23.symm.trans (h12.symm.trans h01.symm)
+      · exact h34.symm.trans (h23.symm.trans (h12.symm.trans h01.symm))
     obtain ⟨i,j,hij⟩ := hx
-    apply hij
-    fin_cases i <;> fin_cases j <;> linarith
+    exact hij ((hc i).trans (hc j).symm)
   exact (mul_pos (by norm_num : 0 < (1 - (239/30940 : ℝ) * (52/5))) hE).trans_le
     (regression_detour_bound x)
 
