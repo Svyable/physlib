@@ -58,7 +58,8 @@ private lemma rectangleIntegrable {f : ℝ → ℝ → ℝ}
     IntegrableOn (uncurry f) (uIoc t₀ t₁ ×ˢ uIoc a b) := by
   refine (hf.continuousOn.integrableOn_compact
     ((isCompact_uIcc (a := t₀) (b := t₁)).prod (isCompact_uIcc (a := a) (b := b)))).mono_set ?_
-  exact Set.prod_subset_prod uIoc_subset_uIcc uIoc_subset_uIcc
+  intro z hz
+  exact ⟨uIoc_subset_uIcc hz.1, uIoc_subset_uIcc hz.2⟩
 
 private lemma intervalIntegrable_rectangle_left {f : ℝ → ℝ → ℝ}
     (hf : Continuous (uncurry f)) {t₀ t₁ a b : ℝ} (hab : a ≤ b) :
