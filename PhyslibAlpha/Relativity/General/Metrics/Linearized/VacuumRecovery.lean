@@ -16,7 +16,7 @@ Two five-channel readings determine the full four-dimensional linearized vacuum 
 
 The cyclic identity removes the magnetic trace. The mixed Ricci equations enforce
 magnetic symmetry and the spatial equations identify the spatial block with the electric
-one. Thus both blocks admit the same five-channel decoder in the chosen frame.
+one. Both blocks use the same five-channel decoder in the chosen frame.
 
 ## ii. Key results
 
