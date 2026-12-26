@@ -89,6 +89,7 @@ public import QuantumInfo.Measurements.HolevoMixing
 public import QuantumInfo.Measurements.Inference
 public import QuantumInfo.Measurements.MeasuredHolevo
 public import QuantumInfo.Measurements.POVM
+public import QuantumInfo.Measurements.PairInstrument
 public import QuantumInfo.Measurements.PositiveHolevo
 public import QuantumInfo.Measurements.PositiveSpinFlow
 public import QuantumInfo.Measurements.RadicalPair
