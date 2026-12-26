@@ -15,11 +15,11 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
-          ref: 09414b2a2af8a573fe64d62bcbc8c0c084244ba2
+          ref: 1f54519aae9e9ccdf52afa32153e0d5173b91e6b
       - name: Verify source revision and install elan
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = 09414b2a2af8a573fe64d62bcbc8c0c084244ba2
+          test "$(git rev-parse HEAD)" = 1f54519aae9e9ccdf52afa32153e0d5173b91e6b
           curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
       - name: Fetch the Mathlib cache
@@ -57,7 +57,7 @@ jobs:
               S.screwMomentum o ω a ψ (x t) (∂ₜᵥ x t) = S.screwMomentum o ω a ψ (x s) (∂ₜᵥ x s) := by
             have he := h.screwMomentum_sub_le hψ hd
             rw [zero_mul, mul_zero, zero_mul] at he
-            exact sub_eq_zero.mp (abs_nonpos_iff.mp he)
+            exact sub_eq_zero.mp (abs_eq_zero.mp (le_antisymm he (abs_nonneg _)))
           EOF
           lake env lean -DwarningAsError=true /tmp/StreamingTest.lean | tee /tmp/audit.log
           python3 - <<'PY'
