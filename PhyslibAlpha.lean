@@ -295,6 +295,7 @@ public import PhyslibAlpha.FluidDynamics.FluidFlow.MaterialDerivative
 public import PhyslibAlpha.KineticTheory.Maxwellian.Basic
 public import PhyslibAlpha.KineticTheory.Maxwellian.BiMaxwellian
 public import PhyslibAlpha.KineticTheory.Maxwellian.Entropy
+public import PhyslibAlpha.KineticTheory.Maxwellian.FastIonSlowing
 public import PhyslibAlpha.KineticTheory.Maxwellian.SpeedMoments
 public import PhyslibAlpha.KineticTheory.Maxwellian.VelocityEnsemble
 public import PhyslibAlpha.KineticTheory.ThermalSpeed
