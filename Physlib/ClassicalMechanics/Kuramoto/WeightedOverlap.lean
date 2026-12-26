@@ -59,11 +59,11 @@ noncomputable def weightedRowTariff (A : Matrix n n ℝ) (v : n → ℝ) (i : n)
 
 /-- A real eigenvalue cannot exceed a common upper bound on the positively scaled rows. -/
 lemma eigenvalue_le_of_weightedRows (A : Matrix n n ℝ) (v : n → ℝ)
-    (hv : ∀ i, 0 < v i) (b λ : ℝ)
-    (hλ : Module.End.HasEigenvalue A.mulVecLin λ)
-    (hrows : ∀ i, weightedRowTariff A v i ≤ b) : λ ≤ b := by
+    (hv : ∀ i, 0 < v i) (b μ : ℝ)
+    (hμ : Module.End.HasEigenvalue A.mulVecLin μ)
+    (hrows : ∀ i, weightedRowTariff A v i ≤ b) : μ ≤ b := by
   classical
-  obtain ⟨x,hx⟩ := hλ.exists_hasEigenvector
+  obtain ⟨x,hx⟩ := hμ.exists_hasEigenvector
   let B : Matrix n n ℝ := fun i j ↦ A i j * v j / v i
   let y : n → ℝ := fun i ↦ x i / v i
   have hy0 : y ≠ 0 := by
@@ -73,11 +73,11 @@ lemma eigenvalue_le_of_weightedRows (A : Matrix n n ℝ) (v : n → ℝ)
     have hi := congrFun h i
     change x i / v i = 0 at hi
     exact (div_eq_zero_iff.mp hi).resolve_right (hv i).ne'
-  have hy : B.mulVecLin y = λ • y := by
+  have hy : B.mulVecLin y = μ • y := by
     funext i
     have hxi := congrFun (Module.End.mem_eigenspace_iff.mp hx.1) i
-    change (∑ j, A i j * x j) = λ * x i at hxi
-    change (∑ j, (A i j * v j / v i) * (x j / v j)) = λ * (x i / v i)
+    change (∑ j, A i j * x j) = μ * x i at hxi
+    change (∑ j, (A i j * v j / v i) * (x j / v j)) = μ * (x i / v i)
     calc
       _ = ∑ j, A i j * x j / v i := by
         apply Finset.sum_congr rfl
@@ -85,7 +85,7 @@ lemma eigenvalue_le_of_weightedRows (A : Matrix n n ℝ) (v : n → ℝ)
         field_simp [(hv i).ne',(hv j).ne'] <;> ring
       _ = (∑ j, A i j * x j) / v i := by rw [Finset.sum_div]
       _ = _ := by rw [hxi]; ring
-  have hB : Module.End.HasEigenvalue B.mulVecLin λ :=
+  have hB : Module.End.HasEigenvalue B.mulVecLin μ :=
     Module.End.hasEigenvalue_of_hasEigenvector
       ⟨Module.End.mem_eigenspace_iff.mpr hy,hy0⟩
   obtain ⟨i,hi⟩ := eigenvalue_mem_ball hB
@@ -101,7 +101,7 @@ lemma eigenvalue_le_of_weightedRows (A : Matrix n n ℝ) (v : n → ℝ)
   rw [hd,hr,Real.norm_eq_abs] at hi
   have hrow := hrows i
   unfold weightedRowTariff at hrow
-  linarith [neg_abs_le (A i i - λ)]
+  linarith [neg_abs_le (A i i - μ)]
 
 /-- All Hermitian eigenvalues satisfy the same positively scaled row bound. -/
 lemma hermitian_eigenvalues_le_weightedRows (A : Matrix n n ℝ) (hA : A.IsHermitian)
@@ -114,10 +114,10 @@ lemma hermitian_eigenvalues_le_weightedRows (A : Matrix n n ℝ) (hA : A.IsHermi
     (WithLp.ofLp_eq_zero 2).ne.2 (hA.eigenvectorBasis.orthonormal.ne_zero i)
   have hx : A.mulVecLin x = hA.eigenvalues i • x :=
     hA.mulVec_eigenvectorBasis i
-  have hλ : Module.End.HasEigenvalue A.mulVecLin (hA.eigenvalues i) :=
+  have hμ : Module.End.HasEigenvalue A.mulVecLin (hA.eigenvalues i) :=
     Module.End.hasEigenvalue_of_hasEigenvector
       ⟨Module.End.mem_eigenspace_iff.mpr hx,hx0⟩
-  exact eigenvalue_le_of_weightedRows A v hv b _ hλ hrows
+  exact eigenvalue_le_of_weightedRows A v hv b _ hμ hrows
 
 /-!
 ## B. Nonnegative matrices
@@ -130,7 +130,8 @@ lemma weightedRowTariff_eq_mulVec_div (A : Matrix n n ℝ) (v : n → ℝ)
   classical
   unfold weightedRowTariff
   change _ = (∑ j, A i j * v j) / v i
-  rw [← Finset.sum_erase_add _ (Finset.mem_univ i),add_div,Finset.sum_div]
+  rw [← Finset.sum_erase_add Finset.univ (fun j ↦ A i j * v j) (Finset.mem_univ i),
+    add_div,Finset.sum_div]
   have hd : A i i * v i / v i = A i i := by field_simp [(hv i).ne']
   rw [hd,add_comm]
   congr 1
