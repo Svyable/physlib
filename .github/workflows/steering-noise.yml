@@ -13,11 +13,11 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
-          ref: a7d5cb6bdb4844120e266c0c89a9ae80acc929c0
+          ref: eac6759f46cc5223d17c2e142a0f607305185af3
       - name: Check research head and install the pinned toolchain
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "a7d5cb6bdb4844120e266c0c89a9ae80acc929c0"
+          test "$(git rev-parse HEAD)" = "eac6759f46cc5223d17c2e142a0f607305185af3"
           curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
           ./scripts/lint/required/lint-style.sh
@@ -28,7 +28,7 @@ jobs:
           lake exe cache get
           export LAKE_CACHE_DIR=.lake/cache
           LAKE_CONFIG="$PWD/lake-cache.toml" lake cache get --scope="physlib-master/$(tr '/:' '--' < lean-toolchain | tr -d '[:space:]')/physlib" || echo "Building from source"
-          lake build QuantumInfo.Measurements.SteeringSupport QuantumInfo.Measurements.SteeringThreshold QuantumInfo.Measurements.SteeringInterior QuantumInfo.Measurements.SteeringResponses QuantumInfo.Measurements.SteeringTetrahedron QuantumInfo.Measurements.SteeringCollapse QuantumInfo.Measurements.SteeringPerturbation QuantumInfo.Measurements.SteeringRobustSigns QuantumInfo.Measurements.SteeringNoiseCertificate QuantumInfo.Measurements.SteeringNoiseWitness QuantumInfo.Measurements.SteeringCuts
+          lake build QuantumInfo.Measurements.SteeringSupport QuantumInfo.Measurements.SteeringThreshold QuantumInfo.Measurements.SteeringInterior QuantumInfo.Measurements.SteeringResponses QuantumInfo.Measurements.SteeringTetrahedron QuantumInfo.Measurements.SteeringCollapse QuantumInfo.Measurements.SteeringPerturbation QuantumInfo.Measurements.SteeringRobustSigns QuantumInfo.Measurements.SteeringNoiseCertificate QuantumInfo.Measurements.SteeringNoiseWitness QuantumInfo.Measurements.SteeringCuts QuantumInfo.Measurements.SteeringMesh QuantumInfo.Measurements.SteeringGrid QuantumInfo.Measurements.SteeringPrecision
       - name: Audit all new declarations and replay each module
         run: |
           set -euo pipefail
@@ -44,6 +44,9 @@ jobs:
           import QuantumInfo.Measurements.SteeringNoiseCertificate
           import QuantumInfo.Measurements.SteeringNoiseWitness
           import QuantumInfo.Measurements.SteeringCuts
+          import QuantumInfo.Measurements.SteeringMesh
+          import QuantumInfo.Measurements.SteeringGrid
+          import QuantumInfo.Measurements.SteeringPrecision
           #print axioms Steering.parentSet
           #print axioms Steering.parent_compact
           #print axioms Steering.parent_nonempty
@@ -160,8 +163,48 @@ jobs:
           #print axioms Steering.cut_offset
           #print axioms Steering.cuts_det
           #print axioms Steering.cuts_simplex
+          #print axioms Steering.nodeValue
+          #print axioms Steering.node_bound
+          #print axioms Steering.nearest_node
+          #print axioms Steering.FaceCode
+          #print axioms Steering.facePoint
+          #print axioms Steering.face_bound
+          #print axioms Steering.endpoint_spin
+          #print axioms Steering.face_round
+          #print axioms Steering.face_approx
+          #print axioms Steering.gridMatrix
+          #print axioms Steering.grid_cube
+          #print axioms Steering.node_loss
+          #print axioms Steering.round_cuts
+          #print axioms Steering.gridScore
+          #print axioms Steering.gridBest
+          #print axioms Steering.grid_nonneg
+          #print axioms Steering.grid_sound
+          #print axioms Steering.grid_bracket
+          #print axioms Steering.oblique_width
+          #print axioms Steering.test_length
+          #print axioms Steering.test_width
+          #print axioms Steering.width_sharp
+          #print axioms Steering.noise_grid_interval
 
           open Steering
+
+          example : Real.sqrt 54 ≤ (8 : ℝ) := by
+            rw [Real.sqrt_le_iff]
+            constructor <;> norm_num
+
+          example : ∀ K : ℝ, WidthBound (testA pauliTriad) (testB pauliTriad) (testC pauliTriad) K ↔
+              Real.sqrt 54 ≤ K := by
+            intro K
+            refine ⟨width_sharp pauliTriad, fun h x y z => ?_⟩
+            exact (test_width pauliTriad x y z).trans (mul_le_mul_of_nonneg_right h
+              (by unfold radial; positivity))
+
+          example (n : ℕ) (hn : 0 < n) :
+              let upper := 1 - gridBest n (testA pauliTriad) (testB pauliTriad) (testC pauliTriad)
+              collapseNoise (testA pauliTriad) (testB pauliTriad) (testC pauliTriad) ∈
+                Set.Icc (upper - Real.sqrt 54 / n) upper :=
+            noise_grid_interval pauliTriad hn
 
           example : ∃ p ∈ interior sevenRegion,
               LinearIndependent ℝ ![(1 : HermitianMat Qubit ℂ), p.val.1, p.val.2.1, p.val.2.2] ∧
@@ -233,7 +276,7 @@ jobs:
           import re
           s=open("audit.log").read()
           rows=re.findall(r"'([^']+)' (?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)",s)
-          assert len(rows)==116,rows
+          assert len(rows)==139,rows
           for n,a in rows:
               assert set(filter(None,map(str.strip,a.split(",")))) <= {"propext","Classical.choice","Quot.sound"},(n,a)
           PYEND
@@ -248,7 +291,10 @@ jobs:
           lake env leanchecker --verbose QuantumInfo.Measurements.SteeringNoiseCertificate
           lake env leanchecker --verbose QuantumInfo.Measurements.SteeringNoiseWitness
           lake env leanchecker --verbose QuantumInfo.Measurements.SteeringCuts
-          if grep -nE '\b(sorry|admit|native_decide|axiom)\b' QuantumInfo/Measurements/SteeringSupport.lean QuantumInfo/Measurements/SteeringThreshold.lean QuantumInfo/Measurements/SteeringInterior.lean QuantumInfo/Measurements/SteeringResponses.lean QuantumInfo/Measurements/SteeringTetrahedron.lean QuantumInfo/Measurements/SteeringCollapse.lean QuantumInfo/Measurements/SteeringPerturbation.lean QuantumInfo/Measurements/SteeringRobustSigns.lean QuantumInfo/Measurements/SteeringNoiseCertificate.lean QuantumInfo/Measurements/SteeringNoiseWitness.lean QuantumInfo/Measurements/SteeringCuts.lean; then exit 1; fi
+          lake env leanchecker --verbose QuantumInfo.Measurements.SteeringMesh
+          lake env leanchecker --verbose QuantumInfo.Measurements.SteeringGrid
+          lake env leanchecker --verbose QuantumInfo.Measurements.SteeringPrecision
+          if grep -nE '\b(sorry|admit|native_decide|axiom)\b' QuantumInfo/Measurements/SteeringSupport.lean QuantumInfo/Measurements/SteeringThreshold.lean QuantumInfo/Measurements/SteeringInterior.lean QuantumInfo/Measurements/SteeringResponses.lean QuantumInfo/Measurements/SteeringTetrahedron.lean QuantumInfo/Measurements/SteeringCollapse.lean QuantumInfo/Measurements/SteeringPerturbation.lean QuantumInfo/Measurements/SteeringRobustSigns.lean QuantumInfo/Measurements/SteeringNoiseCertificate.lean QuantumInfo/Measurements/SteeringNoiseWitness.lean QuantumInfo/Measurements/SteeringCuts.lean QuantumInfo/Measurements/SteeringMesh.lean QuantumInfo/Measurements/SteeringGrid.lean QuantumInfo/Measurements/SteeringPrecision.lean; then exit 1; fi
           lake env lean -DwarningAsError=true QuantumInfo/Measurements/SteeringSupport.lean
           lake env lean -DwarningAsError=true QuantumInfo/Measurements/SteeringThreshold.lean
           lake env lean -DwarningAsError=true QuantumInfo/Measurements/SteeringInterior.lean
@@ -260,3 +306,6 @@ jobs:
           lake env lean -DwarningAsError=true QuantumInfo/Measurements/SteeringNoiseCertificate.lean
           lake env lean -DwarningAsError=true QuantumInfo/Measurements/SteeringNoiseWitness.lean
           lake env lean -DwarningAsError=true QuantumInfo/Measurements/SteeringCuts.lean
+          lake env lean -DwarningAsError=true QuantumInfo/Measurements/SteeringMesh.lean
+          lake env lean -DwarningAsError=true QuantumInfo/Measurements/SteeringGrid.lean
+          lake env lean -DwarningAsError=true QuantumInfo/Measurements/SteeringPrecision.lean
