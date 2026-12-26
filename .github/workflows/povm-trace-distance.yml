@@ -38,7 +38,7 @@ jobs:
       - name: Independent kernel replay
         run: |
           set -euo pipefail
-          lake env leanchecker --fresh QuantumInfo.Measurements.TraceDistance
+          lake env leanchecker -v QuantumInfo.Measurements.TraceDistance
       - name: Named axiom audit
         run: |
           set -euo pipefail
