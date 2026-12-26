@@ -283,6 +283,7 @@ public import Physlib.Optics.Polarization.Basic
 public import Physlib.Optics.Polarization.CoherencyMatrix
 public import Physlib.Optics.Polarization.Jones
 public import Physlib.Optics.SourceCoherence
+public import Physlib.Optics.SparseHarmonics
 public import Physlib.Optics.SpatialAliasing
 public import Physlib.Optics.Wavelength
 public import Physlib.Particles.BeyondTheStandardModel.GeorgiGlashow.Basic
