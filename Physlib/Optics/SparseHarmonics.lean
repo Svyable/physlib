@@ -246,8 +246,8 @@ lemma sharp {s : ℕ} (hs : 0 < s) :
     rw [(mul_eq_zero.mp hg).resolve_right (sub_ne_zero.mpr (hp k (by omega) hk))]
     simp
   · rw [polygon_sample hr norm_one hp, polygon_sample hr hu hp, hr₁, hu₁]
-    simp
-    norm_num
+    have total : (∑ i ∈ range s, (1 : ℂ) ^ i) = (s : ℂ) := by simp
+    rw [total, one_pow, one_mul, neg_one_mul]
     intro he
     have hh := congrArg Complex.re he
     simp only [Complex.neg_re, Complex.natCast_re] at hh

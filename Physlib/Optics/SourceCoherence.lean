@@ -5,7 +5,7 @@ Authors: Sven Hardy Benson
 -/
 module
 
-public import Physlib.Optics.FringeContrast
+public import Physlib.Optics.SpatialAliasing
 public import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
@@ -27,11 +27,13 @@ sources, atoms and mixtures without a pixel approximation.
 
 - `Optics.SourceCoherence.variance` gives the exact coherence deficit.
 - `Optics.SourceCoherence.full_iff` describes all full contrast sources.
+- `Optics.SourceCoherence.lattice_support` localizes a planar distribution at full contrast.
 
 ## iii. Table of contents
 
 - A. Normalized visibility
 - B. Equality and phase support
+- C. Planar source localization
 
 ## iv. References
 
@@ -122,6 +124,52 @@ lemma full_iff {θ : X → ℝ} (h : Measurable θ) :
     have he : (fun x => phasor (θ x)) =ᵐ[μ] fun _ => phasor t :=
       ht.mono fun _ hx => (phasor_eq_iff _ _).mpr hx
     rw [coherence, integral_congr_ae he, integral_const, probReal_univ, one_smul, unit]
+
+/-!
+
+## C. Planar source localization
+
+-/
+
+open SpatialAliasing
+
+private lemma phase_class (u x y : Point) :
+    phasor (phase u x) = phasor (phase u y) ↔ ∃ m : ℤ, cycles u (x - y) = m := by
+  have he : phase u (x - y) = phase u x - phase u y := by
+    simp only [phase, cycles, Prod.fst_sub, Prod.snd_sub]
+    ring
+  rw [← one_iff, he, ← show phasor 0 = 1 by simp [phasor],
+    phasor_eq_iff, phasor_eq_iff, sub_zero]
+
+private lemma measurable_phase (u : Point) : Measurable (phase u) := by
+  have hc : Continuous (phase u) := by unfold phase cycles; fun_prop
+  exact hc.measurable
+
+/-- At full contrast on two independent baselines, even an extended brightness
+distribution is concentrated on a single translate of the reciprocal lattice.
+Conversely every probability measure concentrated there achieves full contrast. -/
+lemma lattice_support (ν : Measure Point) [IsProbabilityMeasure ν] (u v : Point)
+    (h : area u v ≠ 0) :
+    (‖coherence ν (phase u)‖ = 1 ∧ ‖coherence ν (phase v)‖ = 1) ↔
+      ∃ y : Point, ∀ᵐ x ∂ν, ∃ m n : ℤ, x - y = reciprocal u v m n := by
+  rw [full_iff ν (measurable_phase u), full_iff ν (measurable_phase v)]
+  constructor
+  · rintro ⟨⟨a, ha⟩, ⟨b, hb⟩⟩
+    obtain ⟨y, hya, hyb⟩ := (ha.and hb).exists
+    refine ⟨y, ?_⟩
+    filter_upwards [ha, hb] with x hxa hxb
+    apply (lattice_iff u v (x - y) h).mp
+    rw [← phase_class, ← phase_class]
+    exact ⟨((phasor_eq_iff _ _).mpr hxa).trans ((phasor_eq_iff _ _).mpr hya).symm,
+      ((phasor_eq_iff _ _).mpr hxb).trans ((phasor_eq_iff _ _).mpr hyb).symm⟩
+  · rintro ⟨y, hy⟩
+    have he : ∀ᵐ x ∂ν, phasor (phase u x) = phasor (phase u y) ∧
+        phasor (phase v x) = phasor (phase v y) := by
+      filter_upwards [hy] with x hx
+      rw [phase_class, phase_class]
+      exact (lattice_iff u v (x - y) h).mpr hx
+    exact ⟨⟨phase u y, he.mono fun _ hx => (phasor_eq_iff _ _).mp hx.1⟩,
+      ⟨phase v y, he.mono fun _ hx => (phasor_eq_iff _ _).mp hx.2⟩⟩
 
 end Optics.SourceCoherence
 
