@@ -718,6 +718,7 @@ public import Physlib.StatisticalMechanics.CanonicalEnsemble.Variational
 public import Physlib.StatisticalMechanics.MicroCanonicalEnsemble.Basic
 public import Physlib.StatisticalMechanics.MicroCanonicalEnsemble.IdealGas
 public import Physlib.StatisticalMechanics.MicroCanonicalEnsemble.ThermoQuantities
+public import Physlib.StatisticalMechanics.OverlapGap
 public import Physlib.StatisticalMechanics.ReversibleFlow
 public import Physlib.StatisticalMechanics.ReversibleGap
 public import Physlib.StringTheory.Basic

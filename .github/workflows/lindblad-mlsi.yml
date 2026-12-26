@@ -1,0 +1,60 @@
+name: Lindblad entropy replay
+on:
+  push:
+    branches: ['research/lindblad-mlsi']
+permissions:
+  contents: read
+jobs:
+  kernel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install Lean
+        run: |
+          test "$(git rev-parse HEAD)" = "${{ github.sha }}"
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Build and replay
+        run: |
+          set -euo pipefail
+          lake exe cache get
+          if grep -nE '\b(sorry|admit|native_decide)\b|^[[:space:]]*axiom ' Physlib/StatisticalMechanics/OverlapGap.lean PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/LindbladTransport.lean PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/QuantumEntropy.lean PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/LindbladEntropy.lean; then exit 1; fi
+          lake build PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.LindbladEntropy
+          lake env lean -DwarningAsError=true Physlib/StatisticalMechanics/OverlapGap.lean
+          lake env lean -DwarningAsError=true PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/LindbladTransport.lean
+          lake env lean -DwarningAsError=true PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/QuantumEntropy.lean
+          lake env lean -DwarningAsError=true PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/LindbladEntropy.lean
+          cat > /tmp/Audit.lean <<'LEAN'
+          import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.LindbladEntropy
+          #print axioms ReversibleFlow.Overlap.lift_gap
+          #print axioms ReversibleFlow.Overlap.modified_log_sobolev
+          #print axioms ReversibleFlow.Overlap.support
+          #print axioms ReversibleFlow.Overlap.comparison
+          #print axioms QuantumRelaxation.tangent
+          #print axioms QuantumRelaxation.relative_lift
+          #print axioms QuantumRelaxation.lifted_gap
+          #print axioms QuantumRelaxation.quantum_mlsi
+          #print axioms QuantumRelaxation.network_of_gap
+          #print axioms QuantumRelaxation.faithful
+          #print axioms QuantumRelaxation.frozen_derivative
+          #print axioms QuantumRelaxation.contraction
+          #print axioms QuantumRelaxation.trace_log
+          #print axioms QuantumRelaxation.spectral_test
+          #print axioms QuantumRelaxation.energy_test
+          #print axioms QuantumRelaxation.lindblad_flow
+          #print axioms QuantumRelaxation.lindblad_contraction
+          LEAN
+          lake env lean /tmp/Audit.lean | tee audit.log
+          python3 - <<'PY'
+          import re
+          rows = re.findall(r"depends on axioms:\s*\[([^\]]*)\]", open("audit.log").read())
+          assert len(rows) == 17, rows
+          for row in rows:
+              assert set(map(str.strip, row.split(","))) <= {"propext", "Classical.choice", "Quot.sound"}
+          PY
+          for mod in Physlib.StatisticalMechanics.OverlapGap PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.LindbladTransport PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.QuantumEntropy PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.LindbladEntropy; do
+            lake env leanchecker --verbose "$mod"
+          done

@@ -129,7 +129,8 @@ private lemma loss (h : SectorJumps P L r) (i : ι) :
 /-! ## B. Transport of observables -/
 
 omit [DecidableEq ι] [Fintype ι] [CompleteSpace H] in
-private lemma transport (T : ℝ → (H →L[ℂ] H) →L[ℂ] (H →L[ℂ] H)) (A B : (H →L[ℂ] H)) (t : ℝ)
+/-- Transport the derivative at zero along an operator semigroup. -/
+lemma transport (T : ℝ → (H →L[ℂ] H) →L[ℂ] (H →L[ℂ] H)) (A B : (H →L[ℂ] H)) (t : ℝ)
     (hadd : ∀ s, T (t + s) = T t * T s)
     (hzero : HasDerivAt (fun s => T s A) B 0)
     (ht : DifferentiableAt ℝ (fun s => T s A) t) :
