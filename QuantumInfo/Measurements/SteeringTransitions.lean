@@ -70,11 +70,11 @@ lemma interior_example (P : Triad) :
 /-! ## B. Four labels -/
 
 lemma four_bracket (P : Triad) :
-    collapseNoise (testA P) (testB P) (testC P) ∈ Set.Ioc (43/1000 : ℝ) (1373/12500) := by
+    collapseNoise (testA P) (testB P) (testC P) ∈ Set.Ioc (70/1000 : ℝ) (1373/12500) := by
   refine ⟨?_, ?_⟩
   · by_contra! h
     have hf := (collapse_iff (by constructor <;> norm_num :
-      (43/1000 : ℝ) ∈ Set.Icc 0 1)).mpr h
+      (70/1000 : ℝ) ∈ Set.Icc 0 1)).mpr h
     obtain ⟨I, inst, hi, hm⟩ := fitsLabels_iff.mp hf
     obtain ⟨F, hc, hw⟩ := pattern_bound P hm
     have hl := (four_excluded hw (by norm_num)).trans hc
