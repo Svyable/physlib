@@ -187,6 +187,7 @@ lemma deviation_euler_gap_le_exp (h eta g : ℝ) (hh : 0 ≤ h) (hη : 0 < eta)
   have he := Real.add_one_le_exp (-(2 * eta * g * h))
   linarith only [he]
 
+omit [Nonempty ι] in
 /-- The actual variable-step recurrence preserves total capacity-weighted heat. -/
 lemma variable_euler_heat (h : ℕ → ℝ) (T : ℕ → ι → ℝ)
     (ht : ∀ n i, T (n + 1) i = T n i + h n * (N.inflow (T n) i / N.capacity i)) :
