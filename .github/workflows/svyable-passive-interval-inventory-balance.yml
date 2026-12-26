@@ -33,9 +33,9 @@ jobs:
           #print axioms FluidDynamics.interval_inventory_conserved_iff
           noncomputable section
           -- A passive field grows only through inward boundary flux, with zero source.
-          example : ((∫ x : ℝ in 0..1, (1 : ℝ)) ≠ (∫ x : ℝ in 0..1, (0 : ℝ))) ∧
-              ((∫ x : ℝ in 0..1, (1 : ℝ)) - ∫ x : ℝ in 0..1, (0 : ℝ)) +
-                ((∫ t : ℝ in 0..1, (-1 : ℝ)) - ∫ t : ℝ in 0..1, (0 : ℝ)) = 0 := by
+          example : ((∫ _x : ℝ in 0..1, (1 : ℝ)) ≠ (∫ _x : ℝ in 0..1, (0 : ℝ))) ∧
+              ((∫ _x : ℝ in 0..1, (1 : ℝ)) - ∫ _x : ℝ in 0..1, (0 : ℝ)) +
+                ((∫ _t : ℝ in 0..1, (-1 : ℝ)) - ∫ _t : ℝ in 0..1, (0 : ℝ)) = 0 := by
             refine ⟨by norm_num [intervalIntegral.integral_const], ?_⟩
             have h := interval_inventory_balance
               (density := fun t _ => t) (flux := fun _ x => -x)
@@ -48,8 +48,8 @@ jobs:
               (by intros; norm_num)
             simpa only [neg_zero, intervalIntegral.integral_zero, sub_zero] using h
           -- A separate source term can change inventory even when both boundary fluxes vanish.
-          example : ((∫ x : ℝ in 0..1, (1 : ℝ)) - ∫ x : ℝ in 0..1, (0 : ℝ)) =
-              ∫ t : ℝ in 0..1, ∫ x : ℝ in 0..1, (1 : ℝ) := by
+          example : ((∫ _x : ℝ in 0..1, (1 : ℝ)) - ∫ _x : ℝ in 0..1, (0 : ℝ)) =
+              ∫ _t : ℝ in 0..1, ∫ _x : ℝ in 0..1, (1 : ℝ) := by
             have h := interval_inventory_balance
               (density := fun t _ => t) (flux := fun _ _ => 0)
               (densityRate := fun _ _ => 1) (fluxSlope := fun _ _ => 0)
