@@ -34,12 +34,14 @@ In the namespace `KineticTheory.VelocityDistribution`,
 
 * `binaryReactionRate_sq` separates the squared speed moment into drift and thermal terms.
 * `binaryReactionRate_le` bounds a reaction rate by the same observable moments.
+* `binaryReactionRate_le_of_two_speeds` uses only comparisons at pairs of relative speeds.
 
 ## iii. Table of contents
 
 - A. Binary encounters
 - B. Relative motion and pressure
 - C. Reaction rate bounds
+- D. Two-speed tests
 
 ## iv. References
 
@@ -143,6 +145,14 @@ lemma integrable_relative_sq (hf : Integrable f) (hg : Integrable g)
   simp only [EuclideanSpace.real_norm_sq_eq, Fin.sum_univ_three, PiLp.sub_apply, add_mul]
   exact ((h 0).fun_add (h 1)).add (h 2)
 
+private lemma integrable_affine_relative_sq (hf : Integrable f) (hg : Integrable g)
+    (hf₂ : Integrable fun v => ‖v‖ ^ 2 * f v) (hg₂ : Integrable fun v => ‖v‖ ^ 2 * g v)
+    (a b : ℝ) :
+    Integrable fun p : V × V => (a + b * ‖p.1 - p.2‖ ^ 2) * (f p.1 * g p.2) := by
+  simp only [add_mul, mul_assoc]
+  exact ((hf.mul_prod hg).const_mul a).add
+    ((integrable_relative_sq hf hg hf₂ hg₂).const_mul b)
+
 /-- An affine kernel attains the moment bound exactly. -/
 lemma binaryReactionRate_affine (hf : Integrable f) (hg : Integrable g)
     (hf₂ : Integrable fun v => ‖v‖ ^ 2 * f v) (hg₂ : Integrable fun v => ‖v‖ ^ 2 * g v)
@@ -176,11 +186,88 @@ lemma binaryReactionRate_le (hf : Integrable f) (hg : Integrable g)
         3 * (density g * (pressure f m₁ / m₁) + density f * (pressure g m₂ / m₂))) := by
   rw [pressure_div_mass hf hf₂ hm₁, pressure_div_mass hg hg₂ hm₂,
     ← binaryReactionRate_sq hf hg hf₂ hg₂ nf ng, ← binaryReactionRate_affine hf hg hf₂ hg₂]
-  have hi : Integrable fun p : V × V => (a + b * ‖p.1 - p.2‖ ^ 2) * (f p.1 * g p.2) := by
-    simp only [add_mul, mul_assoc]
-    exact ((hf.mul_prod hg).const_mul a).add
-      ((integrable_relative_sq hf hg hf₂ hg₂).const_mul b)
+  have hi := integrable_affine_relative_sq hf hg hf₂ hg₂ a b
   exact integral_mono hK hi fun p =>
     mul_le_mul_of_nonneg_right (h _ (sq_nonneg _)) (mul_nonneg (pf p.1) (pg p.2))
+
+/-!
+
+## D. Two-speed tests
+
+Let M be the mean squared relative speed. Interpolation between any two squared
+speeds bracketing M gives a test of a proposed bound c on the average kernel.
+A line through (M, c) dominates the whole kernel exactly when every such test passes
+and the kernel at M is at most c. A failed test alone does not show that the pair
+is realizable by independent velocity distributions with prescribed moments.
+
+-/
+
+/-- A line dominating the encounter kernel at all squared speeds exists exactly when
+its proposed value at M bounds every two-speed interpolation at M. -/
+lemma exists_affine_majorant_iff {M c : ℝ} (hM : 0 < M) (K : ℝ → ℝ) :
+    (∃ b : ℝ, ∀ s, 0 ≤ s → K s ≤ c + b * (s - M)) ↔
+      K M ≤ c ∧ ∀ s t, 0 ≤ s → s < M → M < t →
+        (t - M) * (K s - c) + (M - s) * (K t - c) ≤ 0 := by
+  constructor
+  · rintro ⟨b, h⟩
+    refine ⟨by simpa using h M hM.le, ?_⟩
+    intro s t hs hl hr
+    have l := mul_le_mul_of_nonneg_left (h s hs) (sub_nonneg.mpr hr.le)
+    have r := mul_le_mul_of_nonneg_left (h t (hM.trans hr).le) (sub_nonneg.mpr hl.le)
+    linarith only [l, r]
+  rintro ⟨hc, h⟩
+  let S : Set ℝ := {r | ∃ t, M < t ∧ (K t - c) / (t - M) = r}
+  have hn : S.Nonempty := ⟨_, M + 1, by linarith, rfl⟩
+  have ub : ∀ s, 0 ≤ s → s < M → ∀ r ∈ S, r ≤ (c - K s) / (M - s) := by
+    rintro s hs hl _ ⟨t, hr, rfl⟩
+    apply (div_le_div_iff₀ (sub_pos.mpr hr) (sub_pos.mpr hl)).mpr
+    linarith only [h s t hs hl hr]
+  have hb : BddAbove S := ⟨_, ub 0 le_rfl hM⟩
+  refine ⟨sSup S, fun s hs => ?_⟩
+  rcases lt_trichotomy s M with hl | he | hr
+  · have hle := (le_div_iff₀ (sub_pos.mpr hl)).mp (csSup_le hn (ub s hs hl))
+    linarith only [hle]
+  · simpa [he] using hc
+  · have hle := (div_le_iff₀ (sub_pos.mpr hr)).mp (le_csSup hb ⟨s, hr, rfl⟩)
+    linarith only [hle]
+
+/-- A measurable nonnegative encounter kernel below an affine envelope gives a
+finite reaction rate for populations with finite second moments. -/
+lemma integrable_binaryReactionRate_of_le (hf : Integrable f) (hg : Integrable g)
+    (hf₂ : Integrable fun v => ‖v‖ ^ 2 * f v) (hg₂ : Integrable fun v => ‖v‖ ^ 2 * g v)
+    (pf : ∀ v, 0 ≤ f v) (pg : ∀ v, 0 ≤ g v)
+    {K : ℝ → ℝ} (hK : Measurable K) (pk : ∀ s, 0 ≤ s → 0 ≤ K s)
+    {a b : ℝ} (h : ∀ s, 0 ≤ s → K s ≤ a + b * s) :
+    Integrable fun p : V × V => K (‖p.1 - p.2‖ ^ 2) * (f p.1 * g p.2) := by
+  have hi := integrable_affine_relative_sq hf hg hf₂ hg₂ a b
+  have hm : Measurable fun p : V × V => K (‖p.1 - p.2‖ ^ 2) :=
+    hK.comp ((continuous_fst.sub continuous_snd).norm.pow 2).measurable
+  refine hi.mono_nonneg (hm.aestronglyMeasurable.mul (hf.mul_prod hg).aestronglyMeasurable)
+    (ae_of_all _ fun p => ?_) (ae_of_all _ fun p => ?_)
+  · exact mul_nonneg (pk _ (sq_nonneg _)) (mul_nonneg (pf p.1) (pg p.2))
+  · exact mul_le_mul_of_nonneg_right (h _ (sq_nonneg _)) (mul_nonneg (pf p.1) (pg p.2))
+
+/-- A two-speed test at the mean fixed by the measured pressures and drift bounds
+the total rate without assuming integrability of the reaction kernel in advance. -/
+lemma binaryReactionRate_le_of_two_speeds (hf : Integrable f) (hg : Integrable g)
+    (hf₂ : Integrable fun v => ‖v‖ ^ 2 * f v) (hg₂ : Integrable fun v => ‖v‖ ^ 2 * g v)
+    (nf : density f ≠ 0) (ng : density g ≠ 0) (pf : ∀ v, 0 ≤ f v) (pg : ∀ v, 0 ≤ g v)
+    {m₁ m₂ : ℝ} (hm₁ : 0 < m₁) (hm₂ : 0 < m₂)
+    {K : ℝ → ℝ} (hK : Measurable K) (pk : ∀ s, 0 ≤ s → 0 ≤ K s)
+    {M c : ℝ} (hM : 0 < M)
+    (mean : density f * density g * M =
+      density f * density g * ‖meanVelocity f - meanVelocity g‖ ^ 2 +
+        3 * (density g * (pressure f m₁ / m₁) + density f * (pressure g m₂ / m₂)))
+    (hc : K M ≤ c) (ht : ∀ s t, 0 ≤ s → s < M → M < t →
+      (t - M) * (K s - c) + (M - s) * (K t - c) ≤ 0) :
+    binaryReactionRate f g K ≤ c * (density f * density g) := by
+  obtain ⟨b, h⟩ := (exists_affine_majorant_iff hM K).mpr ⟨hc, ht⟩
+  have he : ∀ s, 0 ≤ s → K s ≤ c - b * M + b * s := by
+    intro s hs
+    linarith only [h s hs]
+  have hi := integrable_binaryReactionRate_of_le hf hg hf₂ hg₂ pf pg hK pk he
+  have hr := binaryReactionRate_le hf hg hf₂ hg₂ nf ng pf pg hm₁ hm₂ hi he
+  rw [← mean] at hr
+  linarith only [hr]
 
 end KineticTheory.VelocityDistribution
