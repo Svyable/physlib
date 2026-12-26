@@ -43,7 +43,7 @@ lemma mesh_check (n : ℕ) (z : Cell (Fin 2)) :
     field_simp
     constructor <;> intro h <;> linarith
   rw [hd]
-  norm_cast <;> omega
+  norm_cast
 
 lemma row_feasible {n i : ℕ} (hi : i ≤ n) :
     boxCheck (mesh n) (qubitRow n i) = true := by

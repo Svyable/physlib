@@ -31,7 +31,7 @@ def topValue (r : ι → ι → ℚ) (δ : ℚ) (z : Cell ι) :=
 omit [DecidableEq ι] [Nontrivial ι] in
 lemma top_eq (r : ι → ι → ℚ) (δ : ℚ) (z : Cell ι) :
     topValue r δ z = rowValue δ r z + δ * intensitySum r := by
-  simp only [topValue,rowValue,intensitySum,mul_add,sum_add_distrib,mul_sum,mul_comm δ]
+  simp only [topValue,rowValue,intensitySum,mul_add,sum_add_distrib,sum_mul,mul_comm δ]
 
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H]
 variable (e : OrthonormalBasis ι ℂ H) (q : ι → ℚ)
@@ -59,7 +59,6 @@ lemma occupied_upper {z : Cell ι} (hz : OccupiedOn e q r δ z) :
   exact mul_le_mul_of_nonneg_left (hx k h).le (hu _ _)
 
 include hq hn hr in
-omit [DecidableEq ι] in
 lemma lower_of_exclusion (hd : 0 < δ)
     (hex : ∀ z ∈ activeBoxes r δ t, ¬ OccupiedOn e q r δ z) :
     (t : ℝ) ≤ optimum e Q (realRates r) := by
@@ -104,7 +103,7 @@ lemma lower_of_exclusion (hd : 0 < δ)
   linarith
 
 include hq hr in
-omit [DecidableEq ι] [Nontrivial ι] in
+omit [Nontrivial ι] in
 lemma exclusion_of_margin
     (h : ((t + δ * intensitySum r : ℚ) : ℝ) ≤ optimum e Q (realRates r)) :
     ∀ z ∈ activeBoxes r δ t, ¬ OccupiedOn e q r δ z := by
