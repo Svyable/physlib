@@ -81,8 +81,7 @@ lemma exists_firehoseGrowth_iff (P : Matrix (Fin 3) (Fin 3) ℝ) (pB k : ℝ)
 -/
 
 /-- At every nonzero parallel wave number, the bi-Maxwellian admits positive growth
-precisely when the temperature anisotropy supplies more than twice the magnetic pressure.
-Equality excludes positive growth. -/
+precisely when the temperature anisotropy supplies more than twice the magnetic pressure. -/
 lemma exists_firehoseGrowth_biMaxwellian_iff {m n ρ k : ℝ} (hm : 0 < m)
     (kB : BoltzmannConstant) {Tperp Tpar : Temperature} (hperp : 0 < (Tperp : ℝ))
     (hpar : 0 < (Tpar : ℝ)) (hn : 0 < n) (u : EuclideanSpace ℝ (Fin 3))
@@ -94,6 +93,6 @@ lemma exists_firehoseGrowth_biMaxwellian_iff {m n ρ k : ℝ} (hm : 0 < m)
     pressureTensor_biMaxwellian hm kB hperp hpar hn.ne', zero_pow (by decide : 2 ≠ 0),
     mul_zero, mul_pos_iff_of_pos_left (sq_pos_of_ne_zero hk), sub_pos,
     Matrix.diagonal_apply_eq, Matrix.diagonal_apply_eq]
-  simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val, mul_sub]
+  simp only [Matrix.cons_val_zero, Matrix.cons_val, mul_sub]
 
 end KineticTheory.VelocityDistribution
