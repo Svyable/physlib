@@ -917,6 +917,7 @@ public import PhyslibAlpha.Relativity.General.Metrics.Linearized.GaugeTransform
 public import PhyslibAlpha.Relativity.General.Metrics.Linearized.Linearity
 public import PhyslibAlpha.Relativity.General.Metrics.Linearized.LorenzGauge
 public import PhyslibAlpha.Relativity.General.Metrics.Linearized.NewtonianPerturbation
+public import PhyslibAlpha.Relativity.General.Metrics.Linearized.NewtonianTidal
 public import PhyslibAlpha.Relativity.General.Metrics.Linearized.PlaneWave
 public import PhyslibAlpha.Relativity.General.Metrics.Linearized.RicciCurv
 public import PhyslibAlpha.Relativity.General.Metrics.Linearized.RiemannCurv
