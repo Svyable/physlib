@@ -72,6 +72,7 @@ public import QuantumInfo.ForMathlib.Tactic.Commutes
 public import QuantumInfo.ForMathlib.Tactic.Commutes.Attribute
 public import QuantumInfo.ForMathlib.ULift
 public import QuantumInfo.ForMathlib.Unitary
+public import QuantumInfo.Measurements.AccessibleStopped
 public import QuantumInfo.Measurements.AdaptiveStopping
 public import QuantumInfo.Measurements.AffineHolevo
 public import QuantumInfo.Measurements.AnisotropicSpinNetwork
