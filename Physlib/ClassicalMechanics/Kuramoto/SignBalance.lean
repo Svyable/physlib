@@ -97,7 +97,7 @@ lemma norm_eq_abs_of_signBalanced (A : Matrix n n ℝ) (hA : A.IsHermitian)
   have hConj : entrywiseAbsMatrix A = D*A*D := by
     ext i j
     change |A i j| = (D*A*D) i j
-    rw [D,Matrix.mul_diagonal,Matrix.diagonal_mul]
+    rw [show D = Matrix.diagonal s by rfl,Matrix.mul_diagonal,Matrix.diagonal_mul]
     exact (hSwitch i j).symm
   refine le_antisymm ?_ (norm_le_norm_entrywiseAbs A hA hd)
   rw [hConj]
