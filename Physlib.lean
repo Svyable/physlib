@@ -136,6 +136,7 @@ public import Physlib.Electromagnetism.TemperedDistributional.ScalarPotential
 public import Physlib.Electromagnetism.TemperedDistributional.VectorPotential
 public import Physlib.Electromagnetism.ThreeDimension.Basic
 public import Physlib.Electromagnetism.ThreeDimension.MaxwellEquations
+public import Physlib.Electromagnetism.ThreeDimension.Observation
 public import Physlib.Electromagnetism.Vacuum.Constant
 public import Physlib.Electromagnetism.Vacuum.HarmonicWave
 public import Physlib.Electromagnetism.Vacuum.IsPlaneWave
