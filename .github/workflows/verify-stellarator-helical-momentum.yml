@@ -1,0 +1,59 @@
+name: HelicalMomentum kernel replay
+on:
+  push:
+    branches: ['verify/stellarator-helical-momentum']
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          ref: 3b6baa26547f6ceb0074c968a8200f03108b99d9
+      - name: Verify source revision and install elan
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = 3b6baa26547f6ceb0074c968a8200f03108b99d9
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Compile with warnings as errors
+        run: |
+          set -euo pipefail
+          lake exe cache get Mathlib.Analysis.Calculus.Deriv.Comp Mathlib.Analysis.Calculus.Deriv.Prod Mathlib.Analysis.Calculus.Deriv.Mul Mathlib.Tactic.Linarith Mathlib.Tactic.Ring Mathlib.Tactic.FieldSimp Mathlib.Tactic.GCongr Mathlib.Tactic.Positivity Mathlib.Analysis.Calculus.FDeriv.Mul Mathlib.Tactic.Abel Mathlib.Tactic.Module Mathlib.Tactic.FinCases Mathlib.Analysis.Calculus.Deriv.Comp Mathlib.Analysis.Calculus.Deriv.Mul Mathlib.Analysis.Calculus.Deriv.Prod Mathlib.Tactic.Module Mathlib.Tactic.Ring Mathlib.Tactic.FieldSimp Mathlib.Tactic.FinCases Mathlib.Analysis.Calculus.MeanValue Mathlib.Tactic.Linarith Mathlib.Analysis.Calculus.ContDiff.Operations Mathlib.Analysis.Normed.Group.Bounded Mathlib.Analysis.Normed.Module.FiniteDimension Mathlib.Tactic.NormNum Mathlib.Analysis.Calculus.FDeriv.Mul Mathlib.Tactic.FunProp Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv Mathlib.Tactic.LinearCombination Mathlib.Tactic.Abel Mathlib.LinearAlgebra.CrossProduct Mathlib.Analysis.Calculus.Deriv.Comp Mathlib.Analysis.Calculus.Deriv.Mul Mathlib.Analysis.Calculus.Deriv.Prod Mathlib.Analysis.Calculus.FDeriv.Mul Mathlib.Tactic.Abel Mathlib.Tactic.FinCases Mathlib.Tactic.Ring Mathlib.Analysis.ODE.Gronwall Mathlib.Tactic.Linarith Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv Mathlib.Tactic.FieldSimp Mathlib.MeasureTheory.Measure.WithDensity Mathlib.Analysis.Complex.Isometry Mathlib.MeasureTheory.Measure.Lebesgue.Complex Mathlib.Analysis.Calculus.MeanValue Mathlib.Analysis.Complex.RealDeriv Mathlib.Analysis.SpecialFunctions.ExpDeriv Mathlib.Analysis.Calculus.Deriv.Comp Mathlib.Analysis.Calculus.Deriv.Prod Mathlib.Analysis.Calculus.Deriv.Add Mathlib.Analysis.Calculus.Deriv.Mul Mathlib.Tactic.FunProp Mathlib.Tactic.Ring Mathlib.Analysis.SpecialFunctions.Complex.Arg Mathlib.Algebra.Order.ToIntervalMod Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds Mathlib.Tactic.Linarith Mathlib.Analysis.InnerProductSpace.Calculus Mathlib.Analysis.SpecialFunctions.Complex.Arg Mathlib.Analysis.SpecialFunctions.Trigonometric.Inverse Mathlib.Tactic.FieldSimp Mathlib.Analysis.Calculus.Deriv.Mul Mathlib.Analysis.Calculus.Deriv.Inverse Mathlib.Analysis.Calculus.Deriv.MeanValue Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus Mathlib.MeasureTheory.Group.AddCircle Mathlib.MeasureTheory.Measure.Prod Mathlib.MeasureTheory.Integral.Lebesgue.Map Mathlib.Topology.Instances.Irrational Mathlib.Tactic.FieldSimp Mathlib.Tactic.FunProp Mathlib.Analysis.Normed.Group.AddCircle Mathlib.Topology.Instances.AddCircle.DenseSubgroup Mathlib.Algebra.Ring.Periodic Mathlib.Topology.DenseEmbedding Mathlib.Tactic.Abel Mathlib.Tactic.NormNum
+          src=PhyslibAlpha/Plasma/HelicalMomentum.lean
+          if grep -nE '\b(sorry|admit|native_decide|axiom)\b' "$src"; then exit 1; fi
+          lake build PhyslibAlpha.Plasma.HelicalMomentum
+          lake env lean -DwarningAsError=true "$src"
+      - name: Audit public lemmas and test boundary cases
+        run: |
+          set -euo pipefail
+          cat > /tmp/StreamingTest.lean <<'EOF'
+          import PhyslibAlpha.Plasma.HelicalMomentum
+          import Mathlib.Tactic.NormNum
+          #print axioms Plasma.Gyro.quasi_shift
+          #print axioms Plasma.Gyro.angular_torque
+          #print axioms Plasma.Gyro.helical_momentum
+          #print axioms Plasma.Gyro.momentum_error
+          #print axioms Plasma.Gyro.Motion.screw_momentum
+          open Plasma.Gyro
+          example (r θ ζ s : ℝ) : quasiPotential (fun x y => x * y ^ 2) 3 2 r (θ + 2*s) (ζ + 3*s) =
+              quasiPotential (fun x y => x * y ^ 2) 3 2 r θ ζ := quasi_shift _ _ _ _ _ _ _
+          example (z : Vec) : screw 0 z 2 = 0 := rfl
+          EOF
+          lake env lean -DwarningAsError=true /tmp/StreamingTest.lean | tee /tmp/audit.log
+          python3 - <<'PY'
+          import re
+          rows = re.findall(r"'([^']+)' (?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)", open('/tmp/audit.log').read())
+          assert len(rows) == 5, rows
+          for name, ax in rows:
+              assert set(filter(None, map(str.strip, ax.split(',')))) <= {'propext','Quot.sound','Classical.choice'}, (name, ax)
+          PY
+      - name: Replay module independently
+        run: lake env leanchecker --verbose PhyslibAlpha.Plasma.HelicalMomentum
+      - name: Alpha style and module documentation
+        run: |
+          ./scripts/lint/required/alpha/alphaPythonLinters.sh
+          lake exe module_doc_lint
