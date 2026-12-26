@@ -69,7 +69,7 @@ private lemma momentum_differentiable (h : S.IsSolution 0 B x)
   have hc : ContDiff ℝ 1 (fun v : EuclideanSpace ℝ (Fin 3) => ω ⨯ₑ₃ v) :=
     Space.contDiff_cross contDiff_const contDiff_id
   have hk : Differentiable ℝ (fun r => screwField o ω a (x r)) :=
-    ((hc.differentiable le_rfl).comp
+    ((hc.differentiable one_ne_zero).comp
       ((Space.vsub_differentiable o).comp h.differentiable_position)).add_const a
   have hp : Differentiable ℝ (fun r => S.momentum (∂ₜᵥ x r)) :=
     h.differentiable_velocity.const_smul S.mass
@@ -122,8 +122,8 @@ lemma IsSolution.flux_gap_le (h : S.IsSolution 0 B x)
   have hm := abs_real_inner_le_norm (S.momentum (∂ₜᵥ x t)) (screwField o ω a (x t))
   rw [momentum, norm_smul, Real.norm_eq_abs, abs_of_pos S.mass_pos,
     h.norm_velocity_conserved t s] at hm
-  rw [screwMomentum] at hb
+  rw [screwMomentum, momentum] at hb
   rw [abs_le] at hb hm ⊢
-  constructor <;> linarith
+  constructor <;> linarith only [hb.1, hb.2, hm.1, hm.2]
 
 end ClassicalMechanics.ChargedParticle
