@@ -21,13 +21,15 @@ jobs:
         run: |
           set -euo pipefail
           lake exe cache get
-          if grep -nE '\b(sorry|admit|native_decide)\b|^[[:space:]]*axiom ' PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/DirectedTest.lean PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/CellSearch.lean; then exit 1; fi
-          lake build PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.DirectedTest PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.CellSearch
+          if grep -nE '\b(sorry|admit|native_decide)\b|^[[:space:]]*axiom ' PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/DirectedTest.lean PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/CellSearch.lean PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/CellPrecision.lean; then exit 1; fi
+          lake build PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.DirectedTest PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.CellSearch PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.CellPrecision
           lake env lean -DwarningAsError=true PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/DirectedTest.lean
           lake env lean -DwarningAsError=true PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/CellSearch.lean
+          lake env lean -DwarningAsError=true PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/CellPrecision.lean
           cat > /tmp/Regression.lean <<'LEAN'
           import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.DirectedTest
           import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.CellSearch
+          import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.CellPrecision
           open QuantumRelaxation.Grid
           def q : Fin 2 → ℚ := fun _ => 1/2
           def c : Code (Fin 2) := ([],fun i => if i = 0 then 2 else 1)
@@ -37,12 +39,15 @@ jobs:
           #eval directedPass q (singleRate (0,1)) 1 c
           #eval (frontier q 1 0).card
           #eval (prune ({fun _ => 0, fun _ => 1} : Finset (Cell (Fin 2)))).card
+          #eval searchInterval q (fun _ _ => 0) 1 0
+          #eval misses q 1 ∅ 0
           LEAN
           lake env lean /tmp/Regression.lean | tee regression.log
-          test "$(cat regression.log)" = "$(printf 'true\nfalse\nfalse\ntrue\n0\n1')"
+          test "$(cat regression.log)" = "$(printf 'true\nfalse\nfalse\ntrue\n0\n1\nnone\nfalse')"
           cat > /tmp/Audit.lean <<'LEAN'
           import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.DirectedTest
           import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.CellSearch
+          import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.CellPrecision
           #print axioms QuantumRelaxation.Grid.directed_pairing
           #print axioms QuantumRelaxation.Grid.directed_iff
           #print axioms QuantumRelaxation.Grid.below_iff
@@ -51,15 +56,20 @@ jobs:
           #print axioms QuantumRelaxation.Grid.seen_sound
           #print axioms QuantumRelaxation.Grid.seen_complete
           #print axioms QuantumRelaxation.Grid.frontier_exact
+          #print axioms QuantumRelaxation.Grid.trial_box
+          #print axioms QuantumRelaxation.Grid.no_misses
+          #print axioms QuantumRelaxation.Grid.output_valid_iff
+          #print axioms QuantumRelaxation.Grid.eventually_valid
+          #print axioms QuantumRelaxation.Grid.interval_limit
           LEAN
           lake env lean /tmp/Audit.lean | tee audit.log
           python3 - <<'PY'
           import re
           rows = re.findall(r"depends on axioms:\s*\[([^\]]*)\]", open("audit.log").read())
-          assert len(rows) == 8, rows
+          assert len(rows) == 13, rows
           for row in rows:
               assert set(map(str.strip, row.split(","))) <= {"propext", "Classical.choice", "Quot.sound"}
           PY
-          for mod in PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.DirectedTest PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.CellSearch; do
+          for mod in PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.DirectedTest PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.CellSearch PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.CellPrecision; do
             lake env leanchecker --verbose "$mod"
           done

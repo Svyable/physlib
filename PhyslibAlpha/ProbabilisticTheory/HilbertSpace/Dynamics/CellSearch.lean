@@ -46,7 +46,7 @@ lemma corners_finite : (corners e q δ).Finite := by
     intro x hx y hy hne hxy
     exact hne (le_antisymm hxy (hy.2 hx.1 hxy))
   exact ha.finite_of_partiallyWellOrderedOn
-    (Set.isPWO_of_wellQuasiOrderedLE (feasible e q δ))
+    (Set.isPWO_of_wellQuasiOrderedLE (corners e q δ))
 
 omit [DecidableEq ι] [Nontrivial ι] in
 lemma corner_below {z : Cell ι} (hz : z ∈ feasible e q δ) :
@@ -95,7 +95,7 @@ lemma seen_complete {z : Cell ι} (hz : z ∈ feasible e q δ) :
 
 lemma frontier_exact :
     ∀ᶠ n in atTop, (frontier q δ n : Set (Cell ι)) = corners e q δ := by
-  letI := (corners_finite e q δ).fintype
+  let := (corners_finite e q δ).fintype
   have hall := eventually_all.mpr fun z : ↥(corners e q δ) =>
     seen_complete e hq hd z.property.1
   filter_upwards [hall] with n h
