@@ -1,0 +1,90 @@
+name: Quantum steering replay
+on:
+  push:
+    branches: [audit/quantum-steering]
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+          ref: 0730e9abd104dc512dca21831875bf496d74f5f1
+      - name: Check research head and install the pinned toolchain
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "0730e9abd104dc512dca21831875bf496d74f5f1"
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          ./scripts/lint/required/lint-style.sh
+      - name: Build steering against Physlib
+        run: |
+          set -euo pipefail
+          lean --version
+          lake exe cache get
+          export LAKE_CACHE_DIR=.lake/cache
+          LAKE_CONFIG="$PWD/lake-cache.toml" lake cache get --scope="physlib-master/$(tr '/:' '--' < lean-toolchain | tr -d '[:space:]')/physlib" || echo "Building from source"
+          lake build QuantumInfo.Measurements.ConditionalState QuantumInfo.Measurements.Steering
+      - name: Audit all new declarations and replay each module
+        run: |
+          set -euo pipefail
+          cat > /tmp/SteeringAudit.lean <<'LEAN'
+          import QuantumInfo.Measurements.ConditionalState
+          import QuantumInfo.Measurements.Steering
+          #print axioms MState.rightBlock
+          #print axioms MState.rightBlock_nonneg
+          #print axioms MState.outcomeWeight
+          #print axioms MState.outcomeWeight_eq_zero_iff
+          #print axioms MState.conditionalRight
+          #print axioms MState.outcomeWeight_smul_conditionalRight
+          #print axioms MState.outcomeWeight_of_rightBlock
+          #print axioms MState.conditionalRight_eq
+          #print axioms MState.sum_rightBlock
+          #print axioms CPTPMap.sum_rightBlock_prod
+          #print axioms POVM.flagChoi
+          #print axioms POVM.flagChoi_posSemidef
+          #print axioms POVM.flagChoi_apply
+          #print axioms POVM.traceLeft_flagChoi
+          #print axioms POVM.steeringMap
+          #print axioms POVM.steeredPair
+          #print axioms POVM.flagChoi_eq
+          #print axioms POVM.steeredPair_rightBlock
+          #print axioms POVM.sum_steeredPair_rightBlock
+          #print axioms POVM.optimalGuessProb_steering
+          #print axioms MState.preparationPOVM
+          #print axioms MState.preparation_weight
+          #print axioms MState.heralded_preparation
+
+          example (σ : MState (Fin 2)) :
+              σ.preparationPOVM.steeredPair.outcomeWeight true = 1 / 2 := by
+            rw [MState.preparation_weight]
+            norm_num
+
+          example (σ : MState (Fin 5)) :
+              ∃ h : 0 < σ.preparationPOVM.steeredPair.outcomeWeight true,
+                σ.preparationPOVM.steeredPair.conditionalRight true h = σ :=
+            σ.heralded_preparation
+
+          example (settings : Fin 5 → POVM Bool (Fin 2)) (E : POVM (Fin 3) (Fin 2)) :
+              (E.remoteChannel (MState.pure (Ket.MES (Fin 2))) (fun i => (settings i).steeringMap)
+                (CPTPMap.id (dIn := Fin 2))).optimalGuessProb = 1 / 5 := by
+            simpa using POVM.optimalGuessProb_steering E settings
+          LEAN
+          lake env lean -DwarningAsError=true /tmp/SteeringAudit.lean | tee audit.log
+          python3 - <<'PYEND'
+          import re
+          s=open("audit.log").read()
+          rows=re.findall(r"'([^']+)' (?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)",s)
+          assert len(rows)==23,rows
+          for n,a in rows:
+              assert set(filter(None,map(str.strip,a.split(",")))) <= {"propext","Classical.choice","Quot.sound"},(n,a)
+          PYEND
+          lake env leanchecker --verbose QuantumInfo.Measurements.ConditionalState
+          lake env leanchecker --verbose QuantumInfo.Measurements.Steering
+          if grep -nE '\b(sorry|admit|native_decide|axiom)\b' QuantumInfo/Measurements/ConditionalState.lean QuantumInfo/Measurements/Steering.lean; then exit 1; fi
+          lake env lean -DwarningAsError=true QuantumInfo/Measurements/ConditionalState.lean
+          lake env lean -DwarningAsError=true QuantumInfo/Measurements/Steering.lean
