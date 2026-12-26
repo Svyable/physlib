@@ -40,6 +40,7 @@ using electric differences and the magnetic value at one reference time.
 - H. Grouping by direction
 - I. The sharp minimum
 - J. Directional increments of four waves
+- K. Five-wave contrasts
 
 ## iv. References
 
@@ -641,7 +642,7 @@ section
 variable {F : FreeSpace}
 
 /-- Phase delay measured relative to the first wave. -/
-def relativeDelay (w : Fin 4 → VacuumWave F) (i : Fin 4) : Space →ₗ[ℝ] ℝ where
+def relativeDelay {n : ℕ} (w : Fin (n + 1) → VacuumWave F) (i : Fin (n + 1)) : Space →ₗ[ℝ] ℝ where
   toFun x := ⟪x, (w i).dir.unit⟫_ℝ - ⟪x, (w 0).dir.unit⟫_ℝ
   map_add' x y := by simp only [inner_add_left]; ring
   map_smul' a x := by simp [real_inner_smul_left, mul_sub]
@@ -655,7 +656,7 @@ private lemma polar_diff (w : VacuumWave F) (u v : ℝ) :
   unfold Polar
   rw [h, map_sub, wave_polar w u, wave_polar w v, smul_sub]
 
-private lemma derivative_balance (w : Fin 4 → VacuumWave F) (q : Fin 4 → ℝ)
+private lemma derivative_balance {n : ℕ} (w : Fin n → VacuumWave F) (q : Fin n → ℝ)
     (he : ∀ u, (∑ i, (w i).e (q i + u)) = 0)
     (hb : ∀ u, (∑ i, (w i).b (q i + u)) = 0) (z : ℝ) :
     (∑ i, deriv (w i).e (q i + z)) = 0 ∧ (∑ i, deriv (w i).b (q i + z)) = 0 := by
@@ -695,6 +696,106 @@ lemma four_wave_period (w : Fin 4 → VacuumWave F) (q r : Fin 4 → ℝ) (h : q
   rw [encode_sum, encode_zero, Finset.sum_sub_distrib, Finset.sum_sub_distrib,
     sub_eq_zero, sub_eq_zero] at eq
   exact eq
+
+end
+
+/-!
+## K. Five-wave contrasts
+-/
+
+section
+
+variable {F : FreeSpace}
+
+/-- Complex electric and magnetic derivative change after the first wave
+is aligned. The index runs over the remaining four waves. -/
+def waveContrast (w : Fin 5 → VacuumWave F) (q r : Fin 5 → ℝ)
+    (z : ℝ) (i : Fin 4) : Fin 3 → ℂ :=
+  encode F (deriv (w i.succ).e (r i.succ + z) - deriv (w i.succ).e (q i.succ + z))
+    (deriv (w i.succ).b (r i.succ + z) - deriv (w i.succ).b (q i.succ + z))
+
+private lemma polar_groups_zero (w : Fin 5 → VacuumWave F) (v : Fin 4 → Z)
+    (hv : ∀ i, Polar (w i.succ).dir (v i)) (hs : ∑ i, v i = 0) (h0 : v 0 = 0)
+    (S : Finset (Fin 4)) (hc : ∀ i ∈ S, ∀ j : Fin 4,
+      (w i.succ).dir.unit = (w j.succ).dir.unit → j ∈ S) :
+    ∑ i ∈ S, v i = 0 := by
+  classical
+  rw [Fin.sum_univ_succ, h0, zero_add] at hs
+  let T := Finset.univ.filter (fun i : Fin 3 => i.succ ∈ S)
+  have ht (i : Fin 3) : i ∈ T ↔ i.succ ∈ S := by simp [T]
+  have a := group_zero (ι := Fin 3) (by simp) (fun i => (w i.succ.succ).dir)
+    (fun i => v i.succ) (fun i => hv i.succ) hs T
+    (fun i hi j hij => (ht j).mpr (hc _ ((ht i).mp hi) _ hij))
+  unfold T at a
+  rw [Finset.sum_filter] at a
+  have se : S = Finset.univ.filter (fun i => i ∈ S) := by ext; simp
+  conv_lhs => rw [se, Finset.sum_filter, Fin.sum_univ_succ]
+  simp only [h0, ite_self, zero_add]
+  exact a
+
+/-- If the second wave also has zero contrast, each direction group
+has zero contrast. This allows coincident directions. -/
+lemma contrast_group_zero (w : Fin 5 → VacuumWave F) (q r : Fin 5 → ℝ) (z : ℝ)
+    (hs : ∑ i, waveContrast w q r z i = 0) (h0 : waveContrast w q r z 0 = 0)
+    (S : Finset (Fin 4)) (hc : ∀ i ∈ S, ∀ j : Fin 4,
+      (w i.succ).dir.unit = (w j.succ).dir.unit → j ∈ S) :
+    (∑ i ∈ S, deriv (w i.succ).e (r i.succ + z)) =
+      (∑ i ∈ S, deriv (w i.succ).e (q i.succ + z)) ∧
+    (∑ i ∈ S, deriv (w i.succ).b (r i.succ + z)) =
+      (∑ i ∈ S, deriv (w i.succ).b (q i.succ + z)) := by
+  have eq := polar_groups_zero w (waveContrast w q r z)
+    (fun i => polar_diff (w i.succ) _ _) hs h0 S hc
+  unfold waveContrast at eq
+  rw [encode_sum, encode_zero, Finset.sum_sub_distrib, Finset.sum_sub_distrib,
+    sub_eq_zero, sub_eq_zero] at eq
+  exact eq
+
+/-- Cancellation of two histories gives a zero sum of aligned contrasts. -/
+lemma contrast_balance (w : Fin 5 → VacuumWave F) (q r : Fin 5 → ℝ) (h : q 0 = r 0)
+    (he : ∀ u, (∑ i, (w i).e (q i + u)) = 0)
+    (hb : ∀ u, (∑ i, (w i).b (q i + u)) = 0)
+    (he' : ∀ u, (∑ i, (w i).e (r i + u)) = 0)
+    (hb' : ∀ u, (∑ i, (w i).b (r i + u)) = 0) (z : ℝ) :
+    ∑ i, waveContrast w q r z i = 0 := by
+  have a := derivative_balance w q he hb z
+  have b := derivative_balance w r he' hb' z
+  simp only [Fin.sum_univ_succ (n := 4), h] at a b
+  unfold waveContrast
+  rw [encode_sum, encode_zero, Finset.sum_sub_distrib, Finset.sum_sub_distrib,
+    sub_eq_zero, sub_eq_zero]
+  exact ⟨add_left_cancel (b.1.trans a.1.symm), add_left_cancel (b.2.trans a.2.symm)⟩
+
+private lemma polar_multiple {s : Direction} {v u : Z} (hv : Polar s v) (hu : Polar s u)
+    (hn : v ≠ 0) : ∃ c : ℂ, c • v = u := by
+  have ha : Polar s (v + u) := by
+    unfold Polar
+    rw [map_add, hv, hu, smul_add]
+  have he := polar_null ha
+  rw [add_dotProduct, dotProduct_add, dotProduct_add, polar_null hv, polar_null hu,
+    dotProduct_comm u v, zero_add, add_zero, ← two_mul] at he
+  exact parallel_of_cross_zero hn
+    (null_parallel (polar_null hv) (polar_null hu) ((mul_eq_zero.mp he).resolve_left (by norm_num)))
+
+/-- After one wave has been aligned, all zero-sum contrasts are proportional
+when summed over direction groups. The same scalar works for every group. -/
+lemma contrast_proportional (w : Fin 5 → VacuumWave F) (q r t : Fin 5 → ℝ) (u v : ℝ)
+    (hr : ∑ i, waveContrast w q r u i = 0) (ht : ∑ i, waveContrast w q t v i = 0)
+    (hn : waveContrast w q r u 0 ≠ 0) :
+    ∃ c : ℂ, ∀ S : Finset (Fin 4), (∀ i ∈ S, ∀ j : Fin 4,
+        (w i.succ).dir.unit = (w j.succ).dir.unit → j ∈ S) →
+      (∑ i ∈ S, waveContrast w q t v i) = c • ∑ i ∈ S, waveContrast w q r u i := by
+  have a (i : Fin 4) : Polar (w i.succ).dir (waveContrast w q r u i) :=
+    polar_diff (w i.succ) _ _
+  have b (i : Fin 4) : Polar (w i.succ).dir (waveContrast w q t v i) :=
+    polar_diff (w i.succ) _ _
+  obtain ⟨c, hc⟩ := polar_multiple (a 0) (b 0) hn
+  refine ⟨c, fun S hs => ?_⟩
+  rw [← sub_eq_zero, Finset.smul_sum, ← Finset.sum_sub_distrib]
+  refine polar_groups_zero w _ ?_ ?_ (sub_eq_zero.mpr hc.symm) S hs
+  · intro i
+    unfold Polar
+    rw [map_sub, map_smul, a i, b i, smul_sub, smul_comm c]
+  · rw [Finset.sum_sub_distrib, ← Finset.smul_sum, hr, ht, smul_zero, sub_zero]
 
 end
 

@@ -49,6 +49,7 @@ linear constraints. A Vandermonde argument excludes global cancellation.
 - G. Lattice cancellation and midpoint detection
 - H. Excluding four waves by detector placement
 - I. Adding a fifth detector
+- J. Necessary structure at five waves
 
 ## iv. References
 
@@ -794,17 +795,17 @@ private lemma constant_increment (h : NoSpatialAlias D p) (L : Space →ₗ[ℝ]
 
 variable {F : FreeSpace}
 
-private lemma record_zero (h : NoSpatialAlias D p) (hp : p ∈ D)
-    (w : Fin 4 → VacuumWave F) (q : Fin 4 → ℝ) (f : Fin 4 → ℝ → V)
+private lemma record_zero {n : ℕ} (h : NoSpatialAlias D p) (hp : p ∈ D)
+    (w : Fin (n + 1) → VacuumWave F) (q : Fin (n + 1) → ℝ) (f : Fin (n + 1) → ℝ → V)
     (hf : ∀ i, Differentiable ℝ (f i))
     (hz : ∀ x ∈ D, ∀ u, (∑ i, f i (q i + relativeDelay w i (x - p) + u)) = 0)
-    (hd : ∀ (S : Finset (Fin 3)) (L : Space →ₗ[ℝ] ℝ),
-      (∀ i : Fin 3, i ∈ S ↔ relativeDelay w i.succ = L) →
+    (hd : ∀ (S : Finset (Fin n)) (L : Space →ₗ[ℝ] ℝ),
+      (∀ i : Fin n, i ∈ S ↔ relativeDelay w i.succ = L) →
       ∀ x ∈ D, Function.Periodic (fun z => ∑ i ∈ S, deriv (f i.succ) (q i.succ + z))
         (L (x - p))) (y : Space) (u : ℝ) :
     (∑ i, f i (q i + relativeDelay w i y + u)) = 0 := by
   classical
-  let a (x : Space) (i : Fin 4) := f i (q i + relativeDelay w i x + u)
+  let a (x : Space) (i : Fin (n + 1)) := f i (q i + relativeDelay w i x + u)
   have hc : Continuous (fun x => ∑ i, a x i) := by
     refine continuous_finsetSum _ fun i _ => (hf i).continuous.comp ?_
     exact (continuous_const.add (relativeDelay w i).continuous_of_finiteDimensional).add
@@ -815,24 +816,24 @@ private lemma record_zero (h : NoSpatialAlias D p) (hp : p ∈ D)
   suffices e : (∑ i, a (x + z) i) - (∑ i, a x i) = (∑ i, a z i) - (∑ i, a 0 i) by
     rw [h0, sub_zero] at e
     rw [sub_eq_iff_eq_add.mp e, add_comm]
-  rw [← Finset.sum_sub_distrib, ← Finset.sum_sub_distrib, Fin.sum_univ_succ (n := 3),
-    Fin.sum_univ_succ (n := 3)]
+  rw [← Finset.sum_sub_distrib, ← Finset.sum_sub_distrib, Fin.sum_univ_succ (n := n),
+    Fin.sum_univ_succ (n := n)]
   have az (t : Space) : a t 0 = f 0 (q 0 + u) := by simp [a, relativeDelay]
   simp only [az, sub_self, zero_add]
-  let l (i : Fin 3) := relativeDelay w i.succ
+  let l (i : Fin n) := relativeDelay w i.succ
   have hm : ∀ i ∈ Finset.univ, l i ∈ Finset.univ.image l :=
     fun i hi => Finset.mem_image_of_mem l hi
   rw [← Finset.sum_fiberwise_of_maps_to hm, ← Finset.sum_fiberwise_of_maps_to hm
-    (fun i : Fin 3 => a z i.succ - a 0 i.succ)]
+    (fun i : Fin n => a z i.succ - a 0 i.succ)]
   refine Finset.sum_congr rfl fun L _ => ?_
   let S := Finset.univ.filter (fun i => l i = L)
-  have hs (i : Fin 3) : i ∈ S ↔ relativeDelay w i.succ = L := by simp [S, l]
+  have hs (i : Fin n) : i ∈ S ↔ relativeDelay w i.succ = L := by simp [S, l]
   have eq (t : Space) : (∑ i ∈ S, a t i.succ) =
       ∑ i ∈ S, f i.succ (q i.succ + (u + L t)) := by
     refine Finset.sum_congr rfl fun i hi => ?_
     simp only [a, (hs i).mp hi, add_assoc, add_comm u]
   have e := constant_increment h L _ _
-    (shifted_sum_deriv (fun i : Fin 3 => f i.succ) (fun i => hf i.succ)
+    (shifted_sum_deriv (fun i : Fin n => f i.succ) (fun i => hf i.succ)
       (fun i => q i.succ) S) (hd S L hs) z (u + L x) u
   rw [Finset.sum_sub_distrib, Finset.sum_sub_distrib, eq, eq, eq, eq,
     map_zero, add_zero, map_add, ← add_assoc u]
@@ -968,5 +969,83 @@ lemma dense_fifth_invisible (F : FreeSpace) (p : Space) (q : Fin 3 → Space)
   split
   · exact ⟨(r i).den, by simp⟩
   · exact ⟨0, by simp⟩
+
+/-!
+## J. Necessary structure at five waves
+-/
+
+/-- Phase offsets at a detector after aligning the first member of a quintet. -/
+def quintetPhase {F : FreeSpace} (w : Fin 5 → VacuumWave F) (p x : Space) (i : Fin 5) : ℝ :=
+  ⟪p, (w i).dir.unit⟫_ℝ + relativeDelay w i (x - p)
+
+/-- On an array without a spatial alias, any nontrivial invisible quintet
+has a nonzero aligned change in the second wave. One reference contrast
+then determines all direction-group contrasts up to a common complex scalar. -/
+lemma five_wave_constraint {F : FreeSpace} {p : Space} {D : Set Space}
+    (hp : p ∈ D) (h : NoSpatialAlias D p) (w : Fin 5 → VacuumWave F)
+    (hw : ∀ x ∈ D, ∀ t, (∑ i, planeWave (w i).e F.c (w i).dir t x) = 0 ∧
+      (∑ i, planeWave (w i).b F.c (w i).dir t x) = 0)
+    (t : Time) (y : Space)
+    (hy : ¬ ((∑ i, planeWave (w i).e F.c (w i).dir t y) = 0 ∧
+      (∑ i, planeWave (w i).b F.c (w i).dir t y) = 0)) :
+    ∃ x ∈ D, ∃ z, waveContrast w (quintetPhase w p p) (quintetPhase w p x) z 0 ≠ 0 ∧
+      ∀ u ∈ D, ∀ v, ∃ c : ℂ, ∀ S : Finset (Fin 4), (∀ i ∈ S, ∀ j : Fin 4,
+        (w i.succ).dir.unit = (w j.succ).dir.unit → j ∈ S) →
+        (∑ i ∈ S, waveContrast w (quintetPhase w p p) (quintetPhase w p u) v i) =
+          c • ∑ i ∈ S, waveContrast w (quintetPhase w p p) (quintetPhase w p x) z i := by
+  let q (i : Fin 5) := ⟪p, (w i).dir.unit⟫_ℝ
+  let r (x : Space) (i : Fin 5) := q i + relativeDelay w i (x - p)
+  have eq (x : Space) (u : ℝ) (i : Fin 5) :
+      r x i + u = ⟪x, (w i).dir.unit⟫_ℝ -
+        F.c.1 * (Time.mk ((⟪x - p, (w 0).dir.unit⟫_ℝ - u) / F.c.1)).val := by
+    change r x i + u = _ - F.c.1 * ((⟪x - p, (w 0).dir.unit⟫_ℝ - u) / F.c.1)
+    rw [mul_div_cancel₀ _ F.c.val_ne_zero]
+    simp [r, q, relativeDelay, inner_sub_left]
+    ring
+  have hz (x : Space) (hx : x ∈ D) (u : ℝ) :
+      (∑ i, (w i).e (r x i + u)) = 0 ∧ (∑ i, (w i).b (r x i + u)) = 0 := by
+    simp only [eq]
+    exact hw x hx ⟨(⟪x - p, (w 0).dir.unit⟫_ℝ - u) / F.c.1⟩
+  have bal (x : Space) (hx : x ∈ D) (z : ℝ) : ∑ i, waveContrast w (r p) (r x) z i = 0 :=
+    contrast_balance w (r p) (r x) (by simp [r, relativeDelay])
+      (fun v => (hz p hp v).1) (fun v => (hz p hp v).2)
+      (fun v => (hz x hx v).1) (fun v => (hz x hx v).2) z
+  by_cases hn : ∃ x ∈ D, ∃ z, waveContrast w (r p) (r x) z 0 ≠ 0
+  · obtain ⟨x, hx, z, hn⟩ := hn
+    exact ⟨x, hx, z, hn, fun u hu v =>
+      contrast_proportional w (r p) (r x) (r u) z v (bal x hx z) (bal u hu v) hn⟩
+  push Not at hn
+  exfalso
+  have hd (S : Finset (Fin 4)) (L : Space →ₗ[ℝ] ℝ)
+      (hs : ∀ i : Fin 4, i ∈ S ↔ relativeDelay w i.succ = L)
+      (x : Space) (hx : x ∈ D) (z : ℝ) :
+      (∑ i ∈ S, deriv (w i.succ).e (q i.succ + (z + L (x - p)))) =
+        (∑ i ∈ S, deriv (w i.succ).e (q i.succ + z)) ∧
+      (∑ i ∈ S, deriv (w i.succ).b (q i.succ + (z + L (x - p)))) =
+        (∑ i ∈ S, deriv (w i.succ).b (q i.succ + z)) := by
+    have a := contrast_group_zero w (r p) (r x) z (bal x hx z) (hn x hx z) S
+      (fun i hi j hij => (hs j).mpr (Eq.trans (by
+        apply LinearMap.ext
+        intro v
+        simp [relativeDelay, ← hij]) ((hs i).mp hi))) z
+    have e (i : Fin 4) (hi : i ∈ S) : r x i.succ + z = q i.succ + (z + L (x - p)) := by
+      simp only [r, (hs i).mp hi, add_assoc, add_comm z]
+    have ep (i) : r p i = q i := by simp [r]
+    simp only [ep] at a
+    exact ⟨(Finset.sum_congr rfl fun i hi => congrArg (deriv (w i.succ).e)
+      (e i hi).symm).trans a.1, (Finset.sum_congr rfl fun i hi =>
+        congrArg (deriv (w i.succ).b) (e i hi).symm).trans a.2⟩
+  apply hy
+  let v := ⟪y - p, (w 0).dir.unit⟫_ℝ - F.c.1 * t.val
+  have e (i) : r y i + v = ⟪y, (w i).dir.unit⟫_ℝ - F.c.1 * t.val := by
+    simp [r, q, relativeDelay, v, inner_sub_left]
+    ring
+  have he := record_zero h hp w q (fun i => (w i).e) (fun i => (w i).de)
+    (fun x hx u => (hz x hx u).1) (fun S L hs x hx z => (hd S L hs x hx z).1) (y - p) v
+  have hb := record_zero h hp w q (fun i => (w i).b) (fun i => (w i).db)
+    (fun x hx u => (hz x hx u).2) (fun S L hs x hx z => (hd S L hs x hx z).2) (y - p) v
+  change (∑ i, (w i).e (r y i + v)) = 0 at he
+  change (∑ i, (w i).b (r y i + v)) = 0 at hb
+  simpa only [e, planeWave] using And.intro he hb
 
 end Electromagnetism.ThreeDimension
