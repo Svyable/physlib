@@ -76,7 +76,7 @@ def survivors (R : Rules J) (b : J → ℚ) (n : ℕ) :=
 
 /-- Retain every previous exclusion, including those from nonnested grids. -/
 def excluded (R : Rules J) (b : J → ℚ) (n : ℕ) :=
-  decide (∃ k ∈ range (n+1), survivors R b k = ∅)
+  decide (∃ k ∈ range (n+1), (survivors R b k).card = 0)
 
 variable {R : Rules J} {b : J → ℚ} {n : ℕ}
 local notation "B" => (fun i => (b i : ℝ))
@@ -112,7 +112,7 @@ lemma model_survives {x : J → ℝ} (hx : x ∈ Set.Icc 0 B) (h : models R x) (
 
 lemma exclude_mono (R : Rules J) (b : J → ℚ) {m : ℕ} (h : m ≤ n)
     (hm : excluded R b m = true) : excluded R b n = true := by
-  simp only [excluded,decide_eq_true_eq,mem_range] at hm ⊢
+  simp only [excluded,decide_eq_true_eq,Finset.card_eq_zero,mem_range] at hm ⊢
   obtain ⟨k,hk,he⟩ := hm
   exact ⟨k,by omega,he⟩
 
@@ -120,7 +120,7 @@ lemma subdivision_iff :
     (∃ n, excluded R b n = true) ↔ ¬ ∃ x ∈ Set.Icc 0 B, models R x := by
   constructor
   · rintro ⟨m,hm⟩ ⟨x,hx,h⟩
-    simp only [excluded,decide_eq_true_eq] at hm
+    simp only [excluded,decide_eq_true_eq,Finset.card_eq_zero] at hm
     obtain ⟨k,_,hk⟩ := hm
     obtain ⟨z,hz⟩ := model_survives hx h k
     simp [hk] at hz
@@ -130,7 +130,7 @@ lemma subdivision_iff :
   have hs (n : ℕ) : (survivors R b n).Nonempty := by
     by_contra he
     have hem := Finset.not_nonempty_iff_eq_empty.mp he
-    exact hn ⟨n,by rw [excluded,decide_eq_true_eq]; exact ⟨n,mem_range.mpr (Nat.lt_succ_self _),hem⟩⟩
+    exact hn ⟨n,by rw [excluded,decide_eq_true_eq]; exact ⟨n,mem_range.mpr (Nat.lt_succ_self _),Finset.card_eq_zero.mpr hem⟩⟩
   choose z hz using hs
   let l := fun n i => (lo n (z n) i : ℝ)
   let u := fun n i => (hi n (z n) i : ℝ)
@@ -148,7 +148,9 @@ lemma subdivision_iff :
     apply tendsto_pi_nhds.mpr
     intro i
     have ha := tendsto_pi_nhds.mp ht i
-    have hd := tendsto_one_div_add_atTop_nhds_zero_nat.comp hφ.tendsto_atTop
+    have hd : Tendsto (fun j => (1:ℝ) / ((φ j : ℝ)+1)) atTop (𝓝 0) :=
+      (show Tendsto (fun n : ℕ => (1:ℝ) / ((n : ℝ)+1)) atTop (𝓝 0) from
+        tendsto_one_div_add_atTop_nhds_zero_nat).comp hφ.tendsto_atTop
     simpa [Function.comp_def,u,hi,l] using ha.add hd
   intro p hp
   apply le_of_tendsto_of_tendsto ((eval_continuous p.1).continuousAt.tendsto.comp ht)
@@ -156,7 +158,9 @@ lemma subdivision_iff :
   refine Eventually.of_forall fun j => ?_
   have hh := List.all_eq_true.mp (mem_filter.mp (hz (φ j))).2.2 p hp
   have hle := of_decide_eq_true hh
-  simpa only [eval_cast] using (Rat.cast_le.mpr hle :
+  have hr := (Rat.cast_le.mpr hle :
     (evalQ (lo (φ j) (z (φ j))) p.1 : ℝ) ≤ evalQ (hi (φ j) (z (φ j))) p.2)
+  rw [eval_cast,eval_cast] at hr
+  exact hr
 
 end QuantumRelaxation.Grid
