@@ -41,6 +41,7 @@ lemma critical_antitone : Antitone (critical e q r) := by
   rintro x ⟨w,n,hw,hm,hp,he⟩
   exact ⟨w,n,hw,hm.trans hij,hp,he⟩
 
+omit [DecidableEq ι] in
 /-- Two normalized vectors cannot differ in exactly one coordinate. -/
 lemma mismatch_ne_one (hn : ∑ i, q i = 1) (w : Matched ι) : mismatch q w ≠ 1 := by
   have hp (i) : 0 < positive (w.1.2 i) := by unfold positive; split <;> linarith

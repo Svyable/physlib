@@ -5,6 +5,7 @@ Authors: Sven Hardy Benson
 -/
 module
 
+public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.NetworkHierarchy
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ProbeHeight
 
 /-!
@@ -72,7 +73,8 @@ lemma swap_iff (hij : q i < q j) (t : ℚ) :
         simp [hi,L,log_div (by exact_mod_cast (hq i).ne' : (q i : ℝ) ≠ 0)
           (by exact_mod_cast (hq j).ne' : (q j : ℝ) ≠ 0),
           log_div (by exact_mod_cast (hq j).ne' : (q j : ℝ) ≠ 0)
-          (by exact_mod_cast (hq i).ne' : (q i : ℝ) ≠ 0)] <;> ring
+          (by exact_mod_cast (hq i).ne' : (q i : ℝ) ≠ 0)]
+        ring
       simp [hi,hj,Equiv.swap_apply_of_ne_of_ne hi hj,div_self (hq k).ne']
     have hz : overlap c k l = 0 := by simp [overlap,c,transposed,column,h,squared]
     have ha : A (k,l) = 0 := by simp [A,coefficient,hz]
@@ -105,5 +107,57 @@ lemma swap_stopping (hij : q i < q j) {t : ℚ} (ht : swapCeiling q r i j < t)
   have h := best_by_height (transposed q i j) (by simp [transposed]) hf hh
   rw [transposed_width hq hn] at h
   exact Nat.eq_zero_of_le_zero h
+
+
+variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H]
+variable [Nontrivial ι] (e : OrthonormalBasis ι ℂ H)
+variable (hr : ∀ i j, 0 ≤ r i j) (hb : ∀ i j, q i * r i j = q j * r j i)
+
+omit hn in
+lemma uniform_floor (hu : ∀ i j, q i = q j) :
+    critical e q r 0 = ⊤ := by
+  apply top_unique
+  apply le_sInf
+  rintro x ⟨w,_,_,hm,hd,_⟩
+  have he (k) : probability w.1 k = q (w.2 k) := by
+    by_contra hne
+    have hh : 0 < mismatch q w := card_pos.mpr
+      ⟨k,mem_filter.mpr ⟨mem_univ _,hne⟩⟩
+    exact hh.not_ge hm
+  have hp (k) : 0 < (q k : ℝ) := by exact_mod_cast hq k
+  rw [relative_lift e _ hp (state_pos e w.1)] at hd
+  have hone (b : ι × ι) : ratio (state e w.1) (fun k => q k) b = 1 := by
+    rw [ratio,← probability_correct e,he,hu (w.2 b.2) b.1,div_self (hp _).ne']
+  simp [hone] at hd
+
+include hr hb in
+/-- Infinite threshold at width zero characterizes uniform equilibrium. -/
+lemma zero_classification :
+    critical e q r 0 = ⊤ ↔ ∀ i j, q i = q j := by
+  refine ⟨fun h => ?_,uniform_floor (r := r) (e := e) (hq := hq)⟩
+  have hle (a b) : q a ≤ q b := by
+    by_contra! hab
+    let t := swapCeiling q r b a + 1
+    have ht : swapCeiling q r b a < t := lt_add_of_pos_right _ zero_lt_one
+    have hh := (critical_lt e hq hn hr hb (Nat.zero_le _) t).mpr
+      ⟨massHeight q,(swap_stopping r hq hn hab ht le_rfl).le⟩
+    rw [h] at hh
+    exact hh.not_ge le_top
+  exact fun a b => le_antisymm (hle a b) (hle b a)
+
+include e hr hb in
+/-- A two-change failure in a uniform network certifies the exact minimum. -/
+lemma two_stopping (hu : ∀ i j, q i = q j) (w : Matched ι)
+    (hl : w.1.1.length ≤ Fintype.card ι) (hm : mismatch q w ≤ 2)
+    {t : ℚ} (hf : passes q r t w.1 = false) {n : ℕ} (hh : probeHeight w.1 ≤ n) :
+    best q r t n = 2 := by
+  have h := (best_by_height w hl hf hh).trans hm
+  have hn' : ¬ best q r t n ≤ 1 := by
+    intro hle
+    have hx := (critical_lt e hq hn hr hb (Fintype.card_pos : 1 ≤ Fintype.card ι) t).mpr
+      ⟨n,hle⟩
+    rw [first_plateau e q r hn,uniform_floor (r := r) (e := e) (hq := hq) hu] at hx
+    exact hx.not_ge le_top
+  omega
 
 end QuantumRelaxation.Grid

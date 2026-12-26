@@ -68,6 +68,9 @@ jobs:
           #print axioms QuantumRelaxation.Grid.transposed_width
           #print axioms QuantumRelaxation.Grid.swap_iff
           #print axioms QuantumRelaxation.Grid.swap_stopping
+          #print axioms QuantumRelaxation.Grid.uniform_floor
+          #print axioms QuantumRelaxation.Grid.zero_classification
+          #print axioms QuantumRelaxation.Grid.two_stopping
           #print axioms QuantumRelaxation.Grid.diagonal_pass
           #print axioms QuantumRelaxation.Grid.cut_cutoff
           LEAN
@@ -75,7 +78,7 @@ jobs:
           python3 - <<'PY'
           import re
           rows = re.findall(r"depends on axioms:\s*\[([^\]]*)\]", open("audit.log").read())
-          assert len(rows) == 20, rows
+          assert len(rows) == 23, rows
           for row in rows:
               assert set(map(str.strip, row.split(","))) <= {"propext", "Classical.choice", "Quot.sound"}
           PY
