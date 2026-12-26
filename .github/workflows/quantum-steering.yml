@@ -13,11 +13,11 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
-          ref: 0e2aca6de5187ca13f77abb954f515bfd7dbed4c
+          ref: 566471f87a4301a1f3dea24ee3e1106af372d24f
       - name: Check research head and install the pinned toolchain
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "0e2aca6de5187ca13f77abb954f515bfd7dbed4c"
+          test "$(git rev-parse HEAD)" = "566471f87a4301a1f3dea24ee3e1106af372d24f"
           curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
           ./scripts/lint/required/lint-style.sh
@@ -28,7 +28,7 @@ jobs:
           lake exe cache get
           export LAKE_CACHE_DIR=.lake/cache
           LAKE_CONFIG="$PWD/lake-cache.toml" lake cache get --scope="physlib-master/$(tr '/:' '--' < lean-toolchain | tr -d '[:space:]')/physlib" || echo "Building from source"
-          lake build QuantumInfo.Measurements.ConditionalState QuantumInfo.Measurements.Steering QuantumInfo.Measurements.SteeringEnsemble
+          lake build QuantumInfo.Measurements.ConditionalState QuantumInfo.Measurements.Steering QuantumInfo.Measurements.SteeringEnsemble QuantumInfo.Measurements.HeraldedChannel
       - name: Audit all new declarations and replay each module
         run: |
           set -euo pipefail
@@ -36,6 +36,7 @@ jobs:
           import QuantumInfo.Measurements.ConditionalState
           import QuantumInfo.Measurements.Steering
           import QuantumInfo.Measurements.SteeringEnsemble
+          import QuantumInfo.Measurements.HeraldedChannel
           #print axioms MState.rightBlock
           #print axioms MState.rightBlock_nonneg
           #print axioms MState.outcomeWeight
@@ -67,6 +68,15 @@ jobs:
           #print axioms CPTPMap.fromMES_block_le
           #print axioms CPTPMap.exists_success_iff
           #print axioms CPTPMap.pure_success_iff
+          #print axioms POVM.readBasis
+          #print axioms POVM.readBasis_ofClassical
+          #print axioms DMChannel.preparationSetting
+          #print axioms DMChannel.preparationSetting_weight
+          #print axioms DMChannel.preparationSetting_pos
+          #print axioms DMChannel.heraldedReadout
+          #print axioms DMChannel.heraldedReadout_eq
+          #print axioms DMChannel.unflagged_optimalGuessProb
+          #print axioms DMChannel.heralded_identity
 
           example (ψ : Ket (Fin 2)) :
               ¬ ∃ L : CPTPMap (Fin 2) Bool,
@@ -94,20 +104,38 @@ jobs:
               (E.remoteChannel (MState.pure (Ket.MES (Fin 2))) (fun i => (settings i).steeringMap)
                 (CPTPMap.id (dIn := Fin 2))).optimalGuessProb = 1 / 5 := by
             simpa using POVM.optimalGuessProb_steering E settings
+
+          example :
+              ∃ L : CPTPMap (Fin 2) Bool,
+                L.fromMES.rightBlock true = (1 : ℝ) • (MState.uniform : MState (Fin 2)).M := by
+            exact (CPTPMap.exists_success_iff _ (by norm_num : (0 : ℝ) ≤ 1)).mpr (by simp)
+
+          example :
+              let C : DMChannel (Fin 5) (Fin 5) := ⟨fun i => ProbDistribution.constant i⟩
+              C.heraldedReadout.guessProb id = 1 ∧
+                ((POVM.readBasis (Fin 5)).remoteChannel (MState.pure (Ket.MES (Fin 5)))
+                  (fun i => (C.preparationSetting i).steeringMap)
+                  (CPTPMap.id (dIn := Fin 5))).optimalGuessProb = 1 / 5 := by
+            intro C
+            constructor
+            · exact DMChannel.heralded_identity
+            · simpa using C.unflagged_optimalGuessProb (POVM.readBasis (Fin 5))
           LEAN
           lake env lean -DwarningAsError=true /tmp/SteeringAudit.lean | tee audit.log
           python3 - <<'PYEND'
           import re
           s=open("audit.log").read()
           rows=re.findall(r"'([^']+)' (?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)",s)
-          assert len(rows)==31,rows
+          assert len(rows)==40,rows
           for n,a in rows:
               assert set(filter(None,map(str.strip,a.split(",")))) <= {"propext","Classical.choice","Quot.sound"},(n,a)
           PYEND
           lake env leanchecker --verbose QuantumInfo.Measurements.ConditionalState
           lake env leanchecker --verbose QuantumInfo.Measurements.Steering
           lake env leanchecker --verbose QuantumInfo.Measurements.SteeringEnsemble
-          if grep -nE '\b(sorry|admit|native_decide|axiom)\b' QuantumInfo/Measurements/ConditionalState.lean QuantumInfo/Measurements/Steering.lean QuantumInfo/Measurements/SteeringEnsemble.lean; then exit 1; fi
+          lake env leanchecker --verbose QuantumInfo.Measurements.HeraldedChannel
+          if grep -nE '\b(sorry|admit|native_decide|axiom)\b' QuantumInfo/Measurements/ConditionalState.lean QuantumInfo/Measurements/Steering.lean QuantumInfo/Measurements/SteeringEnsemble.lean QuantumInfo/Measurements/HeraldedChannel.lean; then exit 1; fi
           lake env lean -DwarningAsError=true QuantumInfo/Measurements/ConditionalState.lean
           lake env lean -DwarningAsError=true QuantumInfo/Measurements/Steering.lean
           lake env lean -DwarningAsError=true QuantumInfo/Measurements/SteeringEnsemble.lean
+          lake env lean -DwarningAsError=true QuantumInfo/Measurements/HeraldedChannel.lean

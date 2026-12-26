@@ -80,7 +80,8 @@ lemma exists_fromMES_iff (B : X → HermitianMat D ℂ) :
       (∀ x, 0 ≤ B x) ∧ ∑ x, B x = (MState.uniform : MState D).M := by
   constructor
   · rintro ⟨L, h⟩
-    rw [← funext h]
+    have he : L.fromMES.rightBlock = B := funext h
+    rw [← he]
     exact ⟨L.fromMES.rightBlock_nonneg, L.sum_fromMES⟩
   · rintro ⟨hB, hs⟩
     have hd : (Fintype.card D : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr Fintype.card_ne_zero
