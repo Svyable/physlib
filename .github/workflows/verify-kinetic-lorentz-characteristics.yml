@@ -1,0 +1,64 @@
+name: LorentzCharacteristics kernel replay
+on:
+  push:
+    branches: ['verify/kinetic-lorentz-characteristics']
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          ref: 90c9af2c3efac31d536b6aa5d28286056281a3eb
+      - name: Verify source revision and install elan
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = 90c9af2c3efac31d536b6aa5d28286056281a3eb
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Compile with warnings as errors
+        run: |
+          set -euo pipefail
+          lake exe cache get Mathlib.MeasureTheory.Measure.WithDensity Mathlib.Analysis.Complex.Isometry Mathlib.MeasureTheory.Measure.Lebesgue.Complex Mathlib.Analysis.Calculus.MeanValue Mathlib.Analysis.Complex.RealDeriv Mathlib.Analysis.SpecialFunctions.ExpDeriv Mathlib.Analysis.Calculus.Deriv.Comp Mathlib.Analysis.Calculus.Deriv.Prod Mathlib.Analysis.Calculus.Deriv.Add Mathlib.Analysis.Calculus.Deriv.Mul Mathlib.Tactic.FunProp Mathlib.Tactic.Ring Mathlib.MeasureTheory.Group.AddCircle Mathlib.MeasureTheory.Measure.Prod Mathlib.MeasureTheory.Integral.Lebesgue.Map Mathlib.Topology.Instances.Irrational Mathlib.Tactic.FieldSimp Mathlib.Tactic.FunProp Mathlib.Analysis.Normed.Group.AddCircle Mathlib.Topology.Instances.AddCircle.DenseSubgroup Mathlib.Algebra.Ring.Periodic Mathlib.Topology.DenseEmbedding Mathlib.Tactic.Abel Mathlib.Tactic.NormNum
+          src=PhyslibAlpha/Plasma/LorentzCharacteristics.lean
+          if grep -nE '\b(sorry|admit|native_decide|axiom)\b' "$src"; then exit 1; fi
+          lake build PhyslibAlpha.Plasma.LorentzCharacteristics
+          lake env lean -DwarningAsError=true "$src"
+      - name: Audit public lemmas and test boundary cases
+        run: |
+          set -euo pipefail
+          cat > /tmp/StreamingTest.lean <<'EOF'
+          import PhyslibAlpha.Plasma.LorentzCharacteristics
+          import Mathlib.Tactic.NormNum
+          #print axioms Plasma.Cyclotron.norm_spin
+          #print axioms Plasma.Cyclotron.orbit_zero
+          #print axioms Plasma.Cyclotron.orbit_leftInverse
+          #print axioms Plasma.Cyclotron.hasDerivAt_orbit
+          #print axioms Plasma.Cyclotron.constant_along_orbit
+          #print axioms Plasma.Cyclotron.measurePreserving_orbit
+          #print axioms Plasma.Cyclotron.boundary_balance
+          open Plasma.Cyclotron
+          example (ω t : ℝ) (x : ℂ) : orbit ω t (0, x) = (0, x) := by
+            simp [orbit]
+          example (ω t : ℝ) (v x : ℂ) : ‖(orbit ω t (v, x)).1‖ = ‖v‖ := by
+            simp [orbit, norm_mul, norm_spin]
+          example (ω t : ℝ) (p : ℂ × ℂ) : orbit ω (-t) (orbit ω t p) = p :=
+            orbit_leftInverse ω t p
+          EOF
+          lake env lean -DwarningAsError=true /tmp/StreamingTest.lean | tee /tmp/audit.log
+          python3 - <<'PY'
+          import re
+          rows = re.findall(r"'([^']+)' (?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)", open('/tmp/audit.log').read())
+          assert len(rows) == 7, rows
+          for name, ax in rows:
+              assert set(filter(None, map(str.strip, ax.split(',')))) <= {'propext','Quot.sound','Classical.choice'}, (name, ax)
+          PY
+      - name: Replay module independently
+        run: lake env leanchecker --verbose PhyslibAlpha.Plasma.LorentzCharacteristics
+      - name: Alpha style and module documentation
+        run: |
+          ./scripts/lint/required/alpha/alphaPythonLinters.sh
+          lake exe module_doc_lint
