@@ -44,7 +44,8 @@ jobs:
               (by norm_num) (by fun_prop) (by fun_prop) (by fun_prop) (by fun_prop)
               (fun t _ _ => hasDerivAt_const t (0 : ℝ))
               (fun _ _ x => hasDerivAt_const x (0 : ℝ))
-              (by intros; norm_num) (by simp) (by simp) (by simp)
+              (by intros; norm_num) (integrable_zero _ _ _) (integrable_zero _ _ _)
+              (integrable_zero _ _ _)
               (bound := fun _ => 0) tendsto_const_nhds (by intros; simp)
           -- An integrable representative can have unit spikes at every integer.
           -- It is zero almost everywhere, but the integer trace does not decay.
@@ -62,7 +63,8 @@ jobs:
             have hval (n : ℕ) : f (n : ℝ) = 1 := by
               apply indicator_of_mem
               exact mem_iUnion.mpr ⟨n, by simp⟩
-            refine ⟨f, integrable_zero.congr hzero.symm, ?_⟩
+            have hi : Integrable (fun _ : ℝ => (0 : ℝ)) := integrable_zero _ _ _
+            refine ⟨f, hi.congr hzero.symm, ?_⟩
             intro h
             have h1 : Tendsto (fun n : ℕ => f (n : ℝ)) atTop (𝓝 1) := by
               simpa only [hval] using (tendsto_const_nhds : Tendsto (fun _ : ℕ => (1 : ℝ)) atTop (𝓝 1))
