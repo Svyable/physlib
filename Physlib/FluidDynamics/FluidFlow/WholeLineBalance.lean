@@ -70,11 +70,11 @@ private lemma tendsto_interval_cutoff {f : ℝ → ℝ} (hf : Integrable f) :
   have h := tendsto_setIntegral_of_monotone (f := f)
     (fun n => measurableSet_Ioc : ∀ n, MeasurableSet (cutoff n)) cutoff_mono
     (hf.integrableOn : IntegrableOn f (⋃ n, cutoff n))
-  rw [cutoff_iUnion, Measure.restrict_univ] at h
-  convert h using 1
-  ext n
+  have hu : (⋃ n : ℕ, Ioc (-(n : ℝ)) (n : ℝ)) = univ := cutoff_iUnion
+  rw [hu, Measure.restrict_univ] at h
+  apply h.congr
+  intro n
   rw [intervalIntegral.integral_of_le (by have hn : 0 ≤ (n : ℝ) := Nat.cast_nonneg n; linarith : -(n : ℝ) ≤ n)]
-  rfl
 
 private lemma tendsto_source_cutoff {source : ℝ → ℝ → ℝ} {t₀ t₁ : ℝ}
     (ht : t₀ ≤ t₁)
@@ -110,7 +110,8 @@ private lemma tendsto_source_cutoff {source : ℝ → ℝ → ℝ} {t₀ t₁ : 
       ∫ t in t₀..t₁, ∫ x, source t x := by
     simpa only [μ, intervalIntegral.integral_of_le ht, uncurry_def] using
       integral_prod (uncurry source) hf
-  simpa only [he, hlim] using h
+  rw [hlim] at h
+  exact h.congr he
 
 /-!
 
