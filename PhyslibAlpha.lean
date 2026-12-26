@@ -580,6 +580,7 @@ public import PhyslibAlpha.Plasma.JoinIdentification
 public import PhyslibAlpha.Plasma.KineticDrift
 public import PhyslibAlpha.Plasma.KineticTracking
 public import PhyslibAlpha.Plasma.OrderedExpansion
+public import PhyslibAlpha.Plasma.PulseVoltage
 public import PhyslibAlpha.Plasma.ReflectionAmbiguity
 public import PhyslibAlpha.Plasma.SingularTracking
 public import PhyslibAlpha.Plasma.TurningPoint
