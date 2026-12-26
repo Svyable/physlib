@@ -1,0 +1,76 @@
+name: Passive continuum interval inventory replay
+on:
+  push:
+    branches: ['ci/passive-interval-inventory-balance']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  source-and-kernel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Exact head and native toolchain
+        run: |
+          set -euxo pipefail
+          test "$(git rev-parse HEAD)" = "${{ github.sha }}"
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Focused source and exact audit
+        run: |
+          set -euxo pipefail
+          lake exe cache get Mathlib/MeasureTheory/Integral/IntervalIntegral/FundThmCalculus.lean Mathlib/MeasureTheory/Integral/Prod.lean
+          lake build Physlib.FluidDynamics.FluidFlow.IntervalBalance
+          lake env lean -DwarningAsError=true -Dlinter.mathlibStandardSet=true Physlib/FluidDynamics/FluidFlow/IntervalBalance.lean
+          ! grep -nE '\b(sorry|admit|native_decide)\b|^[[:space:]]*axiom ' Physlib/FluidDynamics/FluidFlow/IntervalBalance.lean
+          cat > AuditIntervalBalance.lean <<'LEAN'
+          import Physlib.FluidDynamics.FluidFlow.IntervalBalance
+          open FluidDynamics Set MeasureTheory Function
+          #print axioms FluidDynamics.interval_inventory_balance
+          #print axioms FluidDynamics.interval_inventory_conserved_iff
+          noncomputable section
+          -- A passive field grows only through inward boundary flux, with zero source.
+          example : ((∫ x : ℝ in 0..1, (1 : ℝ)) ≠ (∫ x : ℝ in 0..1, (0 : ℝ))) ∧
+              ((∫ x : ℝ in 0..1, (1 : ℝ)) - ∫ x : ℝ in 0..1, (0 : ℝ)) +
+                ((∫ t : ℝ in 0..1, (-1 : ℝ)) - ∫ t : ℝ in 0..1, (0 : ℝ)) = 0 := by
+            refine ⟨by norm_num [intervalIntegral.integral_const], ?_⟩
+            have h := interval_inventory_balance
+              (density := fun t _ => t) (flux := fun _ x => -x)
+              (densityRate := fun _ _ => 1) (fluxSlope := fun _ _ => -1)
+              (source := fun _ _ => 0) (t₀ := 0) (t₁ := 1) (a := 0) (b := 1)
+              (by norm_num) (by norm_num) (by fun_prop) (by fun_prop)
+              (by fun_prop) (by fun_prop)
+              (fun t _ x _ => hasDerivAt_id t)
+              (fun t _ x _ => (hasDerivAt_id x).neg)
+              (by intros; norm_num)
+            simpa using h
+          -- A separate source term can change inventory even when both boundary fluxes vanish.
+          example : ((∫ x : ℝ in 0..1, (1 : ℝ)) - ∫ x : ℝ in 0..1, (0 : ℝ)) =
+              ∫ t : ℝ in 0..1, ∫ x : ℝ in 0..1, (1 : ℝ) := by
+            have h := interval_inventory_balance
+              (density := fun t _ => t) (flux := fun _ _ => 0)
+              (densityRate := fun _ _ => 1) (fluxSlope := fun _ _ => 0)
+              (source := fun _ _ => 1) (t₀ := 0) (t₁ := 1) (a := 0) (b := 1)
+              (by norm_num) (by norm_num) (by fun_prop) (by fun_prop)
+              (by fun_prop) (by fun_prop)
+              (fun t _ x _ => hasDerivAt_id t)
+              (fun t _ x _ => hasDerivAt_const x (0 : ℝ))
+              (by intros; norm_num)
+            simpa using h
+          LEAN
+          lake env lean -DwarningAsError=true AuditIntervalBalance.lean | tee audit.log
+          python3 - <<'PY'
+          import re
+          rows = re.findall(r"'(FluidDynamics\.[^']+)' (?:depends on axioms: \[([^\]]*)\]|does not depend on any axioms)", open('audit.log').read())
+          assert len(rows) == 2, rows
+          for name, ax in rows:
+              assert set(filter(None,map(str.strip,ax.split(',')))) <= {'propext','Classical.choice','Quot.sound'}, (name,ax)
+          print("2 named standard-only audits")
+          PY
+      - name: Native Physlib documentation
+        run: lake exe module_doc_lint
+      - name: Independent Lean kernel replay
+        run: lake env leanchecker --verbose Physlib.FluidDynamics.FluidFlow.IntervalBalance
