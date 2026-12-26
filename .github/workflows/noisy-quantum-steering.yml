@@ -13,11 +13,11 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
-          ref: fccdbda4b18262e3538eb8590a95571f8bc39cd3
+          ref: 9c6d8cdba2ad5f2570f679d12184f1673677af4c
       - name: Check research head and install the pinned toolchain
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "fccdbda4b18262e3538eb8590a95571f8bc39cd3"
+          test "$(git rev-parse HEAD)" = "9c6d8cdba2ad5f2570f679d12184f1673677af4c"
           curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
           ./scripts/lint/required/lint-style.sh
@@ -28,12 +28,13 @@ jobs:
           lake exe cache get
           export LAKE_CACHE_DIR=.lake/cache
           LAKE_CONFIG="$PWD/lake-cache.toml" lake cache get --scope="physlib-master/$(tr '/:' '--' < lean-toolchain | tr -d '[:space:]')/physlib" || echo "Building from source"
-          lake build QuantumInfo.Measurements.SteeringDisk
+          lake build QuantumInfo.Measurements.SteeringDisk QuantumInfo.Measurements.NoisySteering
       - name: Audit all new declarations and replay each module
         run: |
           set -euo pipefail
           cat > /tmp/SteeringAudit.lean <<'LEAN'
           import QuantumInfo.Measurements.SteeringDisk
+          import QuantumInfo.Measurements.NoisySteering
           #print axioms Steering.zAxis
           #print axioms Steering.xAxis
           #print axioms Steering.pauliAxes
@@ -50,6 +51,25 @@ jobs:
           #print axioms Steering.randomized_bound
           #print axioms Steering.hidden_direction
           #print axioms Steering.hidden_disk
+          #print axioms Steering.signedCoord
+          #print axioms Steering.signed_sq
+          #print axioms Steering.noisy
+          #print axioms Steering.noisy_mix
+          #print axioms Steering.noisy_total
+          #print axioms Steering.noisy_corr
+          #print axioms Steering.necessary_disk
+          #print axioms Steering.corners
+          #print axioms Steering.report
+          #print axioms Steering.corner_mass
+          #print axioms Steering.report_first
+          #print axioms Steering.report_second
+          #print axioms Steering.four_model
+          #print axioms Steering.visibility_disk_iff
+          #print axioms Steering.equal_disk
+          #print axioms Steering.visibility_iff
+          #print axioms Steering.boundary_model
+          #print axioms Steering.noisy_positive
+          #print axioms Steering.noisy_experiment
 
           open Steering
 
@@ -58,16 +78,46 @@ jobs:
             hidden_disk pauliAxes h
 
 
+          example : HiddenPair (Bool × Bool) (noisy zAxis (1 / Real.sqrt 2))
+              (noisy xAxis (1 / Real.sqrt 2)) :=
+            boundary_model pauliAxes
+
+          example : HiddenPair (Bool × Bool) (noisy zAxis (7 / 10)) (noisy xAxis (7 / 10)) :=
+            four_model pauliAxes (a := 7 / 10) (b := 7 / 10) (by norm_num)
+
+          example {I : Type} [Fintype I] :
+              ¬ HiddenPair I (noisy zAxis (71 / 100)) (noisy xAxis (71 / 100)) := by
+            intro h
+            have ha := necessary_disk pauliAxes (a := 71 / 100) (b := 71 / 100) h
+            norm_num at ha
+
+          example : HiddenPair (Bool × Bool) (noisy zAxis (3 / 5)) (noisy xAxis (4 / 5)) :=
+            four_model pauliAxes (a := 3 / 5) (b := 4 / 5) (by norm_num)
+
+          example : HiddenPair (Bool × Bool) (noisy zAxis 1) (noisy xAxis 0) :=
+            four_model pauliAxes (a := 1) (b := 0) (by norm_num)
+
+          example {I : Type} [Fintype I] : ¬ HiddenPair I (noisy zAxis 1) (noisy xAxis 1) := by
+            intro h
+            have ha := necessary_disk pauliAxes (a := 1) (b := 1) h
+            norm_num at ha
+
+          example {t : ℝ} (ht : 0 ≤ t) :
+              (∃ (I : Type) (_ : Fintype I), HiddenPair I (noisy zAxis t) (noisy xAxis t)) ↔
+                t ≤ 1 / Real.sqrt 2 :=
+            visibility_iff pauliAxes ht
           LEAN
           lake env lean -DwarningAsError=true /tmp/SteeringAudit.lean | tee audit.log
           python3 - <<'PYEND'
           import re
           s=open("audit.log").read()
           rows=re.findall(r"'([^']+)' (?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)",s)
-          assert len(rows)==16,rows
+          assert len(rows)==35,rows
           for n,a in rows:
               assert set(filter(None,map(str.strip,a.split(",")))) <= {"propext","Classical.choice","Quot.sound"},(n,a)
           PYEND
           lake env leanchecker --verbose QuantumInfo.Measurements.SteeringDisk
-          if grep -nE '\b(sorry|admit|native_decide|axiom)\b' QuantumInfo/Measurements/SteeringDisk.lean; then exit 1; fi
+          lake env leanchecker --verbose QuantumInfo.Measurements.NoisySteering
+          if grep -nE '\b(sorry|admit|native_decide|axiom)\b' QuantumInfo/Measurements/SteeringDisk.lean QuantumInfo/Measurements/NoisySteering.lean; then exit 1; fi
           lake env lean -DwarningAsError=true QuantumInfo/Measurements/SteeringDisk.lean
+          lake env lean -DwarningAsError=true QuantumInfo/Measurements/NoisySteering.lean

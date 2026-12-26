@@ -62,13 +62,13 @@ structure Axes where
 def zAxis : HermitianMat Qubit ℂ := ⟨Qubit.Z.val, by
   apply Matrix.ext
   intro i j
-  fin_cases i <;> fin_cases j <;> simp [Qubit.Z, Matrix.conjTranspose_apply]⟩
+  fin_cases i <;> fin_cases j <;> simp [Qubit.Z]⟩
 
 /-- The Hermitian observable associated to the Pauli X gate. -/
 def xAxis : HermitianMat Qubit ℂ := ⟨Qubit.X.val, by
   apply Matrix.ext
   intro i j
-  fin_cases i <;> fin_cases j <;> simp [Qubit.X, Matrix.conjTranspose_apply]⟩
+  fin_cases i <;> fin_cases j <;> simp [Qubit.X]⟩
 
 /-- The usual pair of computational and complementary qubit observables. -/
 def pauliAxes : Axes where
@@ -117,12 +117,12 @@ lemma disk_nonneg (P : Axes) {a b : ℝ} (h : a ^ 2 + b ^ 2 ≤ 1) : 0 ≤ plane
     module
   rw [he]
   exact smul_nonneg (by norm_num)
-    (add_nonneg (HermitianMat.sq_nonneg _) (smul_nonneg (sub_nonneg.mpr h) zero_le_one))
+    (add_nonneg HermitianMat.sq_nonneg (smul_nonneg (sub_nonneg.mpr h) zero_le_one))
 
 /-- The quadratic bound holds in every direction, including directions outside the disk. -/
 lemma direction_bound (P : Axes) (ρ : MState Qubit) (a b : ℝ) :
     2 * (a * ρ.exp_val P.z + b * ρ.exp_val P.x) ≤ 1 + a ^ 2 + b ^ 2 := by
-  have h := ρ.exp_val_nonneg (HermitianMat.sq_nonneg (plane P (-a) (-b)))
+  have h := ρ.exp_val_nonneg (HermitianMat.sq_nonneg (A := plane P (-a) (-b)))
   rw [plane_sq, MState.exp_val, HermitianMat.inner_add_right, HermitianMat.inner_add_right,
     HermitianMat.inner_smul_right, HermitianMat.inner_smul_right, HermitianMat.inner_smul_right,
     HermitianMat.inner_one, ρ.tr] at h
