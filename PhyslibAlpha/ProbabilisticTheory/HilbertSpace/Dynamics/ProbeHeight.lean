@@ -88,8 +88,8 @@ variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H]
 lemma qubit_cutoff (e : OrthonormalBasis (Fin 2) ℂ H)
     {a b c : ℚ} (ha : 0 < a) (hb : 0 ≤ b) (hc : 0 ≤ c) (t : ℚ)
     {n : ℕ} (h : probeHeight (probe a b c t) ≤ n) :
-    level mass (matrix a b c) t n = true ↔
-      ∀ j, level mass (matrix a b c) t j = true := by
+    level Blindness.mass (matrix a b c) t n = true ↔
+      ∀ j, level Blindness.mass (matrix a b c) t j = true := by
   refine ⟨fun hn => (probe_iff e ha hb hc t).mp ?_,fun hh => hh n⟩
   rw [level,decide_eq_true_eq] at hn
   apply hn
