@@ -15,11 +15,11 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
-          ref: 63a817ca830a9d82f05ff7348c39d01d4c7befa8
+          ref: c1aaaeb8228b9a3668a42a8b5521e374e3d72aab
       - name: Verify source revision and install elan
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = 63a817ca830a9d82f05ff7348c39d01d4c7befa8
+          test "$(git rev-parse HEAD)" = c1aaaeb8228b9a3668a42a8b5521e374e3d72aab
           curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
       - name: Fetch the Mathlib cache
