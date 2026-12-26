@@ -84,7 +84,7 @@ def coefficient (P : Matrix ι ι ℝ) : ℝ :=
 
 lemma rowDistance_le_coefficient (P : Matrix ι ι ℝ) (i j : ι) :
     rowDistance P i j ≤ coefficient P :=
-  le_sup' _ (mem_univ (i, j))
+  le_sup' (fun p : ι × ι => rowDistance P p.1 p.2) (mem_univ (i, j))
 
 lemma coefficient_nonneg (P : Matrix ι ι ℝ) : 0 ≤ coefficient P := by
   have i : ι := Classical.choice inferInstance
