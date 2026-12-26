@@ -59,38 +59,44 @@ lemma slack_sum (u t : ℝ) (p : ι → ℝ) :
     ∑ i, term u t (p i) = loss u p - t * entropy u p := by
   simp only [loss,entropy,term,sub_mul,sum_sub_distrib,mul_sum,mul_assoc]
 
+lemma pair_min (hp : ∀ i, 0 < p i) (hn : ∑ i, p i = 1)
+    (ha : ∀ q : ι → ℝ, (∀ i, 0 < q i) → ∑ i, q i = 1 → t * entropy u q ≤ loss u q)
+    (he : loss u p = t * entropy u p) (i j : ι) (hij : i ≠ j) :
+    IsLocalMin (fun z => term u t (p i + z) + term u t (p j - z)) 0 := by
+  classical
+  let f := fun z => term u t (p i + z) + term u t (p j - z)
+  filter_upwards [Ioo_mem_nhds (neg_lt_zero.mpr (hp i)) (hp j)] with z hz
+  let q := fun k => if k = i then p i + z else if k = j then p j - z else p k
+  have hq (k) : 0 < q k := by
+    unfold q
+    split_ifs <;> first | exact hp _ | linarith [hz.1,hz.2]
+  have diff (g : ℝ → ℝ) :
+      (∑ k, g (q k)) - ∑ k, g (p k) =
+      g (p i + z) - g (p i) + (g (p j - z) - g (p j)) := by
+    rw [← sum_sub_distrib]
+    have hh : ∀ k ∈ univ, k ∉ ({i,j} : Finset ι) → g (q k) - g (p k) = 0 := by
+      intro k _ hk
+      simp only [mem_insert,mem_singleton,not_or] at hk
+      simp [q,hk.1,hk.2]
+    rw [← sum_subset (subset_univ _) hh,sum_pair hij]
+    simp [q,Ne.symm hij]
+  have h1 : ∑ k, q k = 1 := by
+    have hh := diff id
+    simp only [id_eq,hn] at hh
+    linarith
+  have hh := diff (term u t)
+  rw [slack_sum,slack_sum,he] at hh
+  change f 0 ≤ f z
+  simp only [f,add_zero,sub_zero]
+  linarith [ha q hq h1]
+
 lemma stationary (hu : 0 < u) (hp : ∀ i, 0 < p i) (hn : ∑ i, p i = 1)
     (ha : ∀ q : ι → ℝ, (∀ i, 0 < q i) → ∑ i, q i = 1 → t * entropy u q ≤ loss u q)
     (he : loss u p = t * entropy u p) (i j : ι) : slope u t (p i) = slope u t (p j) := by
   classical
   by_cases hij : i = j
   · rw [hij]
-  let f := fun z => term u t (p i + z) + term u t (p j - z)
-  have hm : IsLocalMin f 0 := by
-    filter_upwards [Ioo_mem_nhds (neg_lt_zero.mpr (hp i)) (hp j)] with z hz
-    let q := fun k => if k = i then p i + z else if k = j then p j - z else p k
-    have hq (k) : 0 < q k := by
-      unfold q
-      split_ifs <;> first | exact hp _ | linarith [hz.1,hz.2]
-    have diff (g : ℝ → ℝ) :
-        (∑ k, g (q k)) - ∑ k, g (p k) =
-        g (p i + z) - g (p i) + (g (p j - z) - g (p j)) := by
-      rw [← sum_sub_distrib]
-      have hh : ∀ k ∈ univ, k ∉ ({i,j} : Finset ι) → g (q k) - g (p k) = 0 := by
-        intro k _ hk
-        simp only [mem_insert,mem_singleton,not_or] at hk
-        simp [q,hk.1,hk.2]
-      rw [← sum_subset (subset_univ _) hh,sum_pair hij]
-      simp [q,Ne.symm hij]
-    have h1 : ∑ k, q k = 1 := by
-      have hh := diff id
-      simp only [id_eq,hn] at hh
-      linarith
-    have hh := diff (term u t)
-    rw [slack_sum,slack_sum,he] at hh
-    change f 0 ≤ f z
-    simp only [f,add_zero,sub_zero]
-    linarith [ha q hq h1]
+  have hm := pair_min hp hn ha he i j hij
   have h1 := (hasDerivAt_id' (0 : ℝ)).const_add (p i)
   have h2 := (hasDerivAt_id' (0 : ℝ)).const_sub (p j)
   have hd := ((term_deriv hu t (show 0 < p i + 0 by simpa using hp i)).comp 0 h1).add

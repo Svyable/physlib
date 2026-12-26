@@ -1,0 +1,74 @@
+name: MLSI spectral compression replay
+on:
+  push:
+    branches: ['research/mlsi-spectral-compression']
+permissions:
+  contents: read
+jobs:
+  kernel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install Lean
+        run: |
+          test "$(git rev-parse HEAD)" = "${{ github.sha }}"
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Build and replay
+        run: |
+          set -euo pipefail
+          lake exe cache get
+          if grep -nE '\b(sorry|admit|native_decide)\b|^[[:space:]]*axiom ' PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/ResetVariation.lean PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/ResetShape.lean PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/ResetRay.lean; then exit 1; fi
+          if ! lake build PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ResetVariation PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ResetShape PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ResetRay; then
+            {
+              echo 'import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ResetThreshold'
+              echo 'import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.EntropyExtremizers'
+              for src in PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/ResetVariation.lean PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/ResetCompactness.lean PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/ResetSharpWidth.lean PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/ResetShape.lean PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/ResetRay.lean; do
+                sed '1,/^@\[expose\] public section/d' "$src"
+                echo end
+              done
+            } > /tmp/WidthDiagnostics.lean
+            lake env lean /tmp/WidthDiagnostics.lean
+            exit 1
+          fi
+          lake env lean -DwarningAsError=true PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/ResetVariation.lean
+          lake env lean -DwarningAsError=true PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/ResetShape.lean
+          lake env lean -DwarningAsError=true PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/ResetRay.lean
+          cat > /tmp/Regression.lean <<'LEAN'
+          import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ResetRay
+          open QuantumRelaxation.UniformReset
+          #eval width (ray (1 : Fin 4) 2)
+          #eval width (ray (0 : Fin 3) 1)
+          #eval rayLevel (0 : Fin 3) 2 2
+          #eval rayLevel (2 : Fin 3) 1 2
+          LEAN
+          lake env lean /tmp/Regression.lean | tee regression.log
+          test "$(cat regression.log)" = "$(printf '4\n0\nfalse\ntrue')"
+          cat > /tmp/Audit.lean <<'LEAN'
+          import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ResetVariation
+          import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ResetShape
+          import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ResetRay
+          #print axioms QuantumRelaxation.UniformReset.term_deriv
+          #print axioms QuantumRelaxation.UniformReset.slack_sum
+          #print axioms QuantumRelaxation.UniformReset.pair_min
+          #print axioms QuantumRelaxation.UniformReset.stationary
+          #print axioms QuantumRelaxation.UniformReset.no_unchanged
+          #print axioms QuantumRelaxation.UniformReset.shape
+          #print axioms QuantumRelaxation.UniformReset.attained_shape
+          #print axioms QuantumRelaxation.UniformReset.ray_complete
+          #print axioms QuantumRelaxation.UniformReset.ray_levels
+          LEAN
+          lake env lean /tmp/Audit.lean | tee audit.log
+          python3 - <<'PY'
+          import re
+          rows = re.findall(r"depends on axioms:\s*\[([^\]]*)\]", open("audit.log").read())
+          assert len(rows) == 9, rows
+          for row in rows:
+              assert set(map(str.strip, row.split(","))) <= {"propext", "Classical.choice", "Quot.sound"}
+          PY
+          for mod in PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ResetVariation PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ResetShape PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ResetRay; do
+            lake env leanchecker --verbose "$mod"
+          done
