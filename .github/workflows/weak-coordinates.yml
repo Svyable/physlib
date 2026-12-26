@@ -1,0 +1,53 @@
+name: Weak coordinate total variation focused replay
+on:
+  pull_request:
+    paths:
+      - 'Physlib/QuantumMechanics/HilbertSpaces/WeakCoordinates.lean'
+      - '.github/workflows/weak-coordinates.yml'
+permissions:
+  contents: read
+jobs:
+  weak-coordinates:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+      - name: Install pinned Lean and dependencies
+        run: |
+          curl --proto '=https' --tlsv1.2 -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Cache and exact source build
+        run: |
+          lake exe cache get
+          lake build Physlib.QuantumMechanics.HilbertSpaces.WeakCoordinates
+          lake env lean -DwarningAsError=true Physlib/QuantumMechanics/HilbertSpaces/WeakCoordinates.lean
+          ! grep -En '\b(sorry|admit|native_decide)\b' Physlib/QuantumMechanics/HilbertSpaces/WeakCoordinates.lean
+      - name: Standard axiom audit
+        run: |
+          cat > AuditWeakCoordinates.lean <<'LEAN'
+          module
+          import Physlib.QuantumMechanics.HilbertSpaces.WeakCoordinates
+          #print axioms QuantumMechanics.weakCoordinate_sum
+          #print axioms QuantumMechanics.weakCoordinate_cost_le
+          #print axioms QuantumMechanics.exists_weakCoordinate_sharp
+          #print axioms QuantumMechanics.confidence_constraint_re
+          #print axioms QuantumMechanics.real_confidence_iff
+          #print axioms QuantumMechanics.weakBinaryWeight_confidence_iff
+          #print axioms QuantumMechanics.real_prune_confidence
+          #print axioms QuantumMechanics.real_lift_confidence
+          LEAN
+          lake env lean -DwarningAsError=true AuditWeakCoordinates.lean | tee audit-weak-coordinates.log
+          python3 - <<'PY'
+          import re
+          text = open("audit-weak-coordinates.log").read()
+          audits = re.findall(r"'([^']+)' depends on axioms: \[([^\]]*)\]", text)
+          allowed = {"propext", "Classical.choice", "Quot.sound"}
+          expected = {"QuantumMechanics.weakCoordinate_sum", "QuantumMechanics.weakCoordinate_cost_le", "QuantumMechanics.exists_weakCoordinate_sharp", "QuantumMechanics.confidence_constraint_re", "QuantumMechanics.real_confidence_iff", "QuantumMechanics.weakBinaryWeight_confidence_iff", "QuantumMechanics.real_prune_confidence", "QuantumMechanics.real_lift_confidence"}
+          assert {n for n,a in audits} == expected, audits
+          for n, a in audits:
+              assert set(a.replace("\n", "").replace(" ", "").split(",")) <= allowed, (n,a)
+          print(f"{len(audits)} standard-only audits verified")
+          PY
+      - name: Independent kernel replay
+        run: lake env leanchecker --verbose Physlib.QuantumMechanics.HilbertSpaces.WeakCoordinates
