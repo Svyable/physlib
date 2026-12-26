@@ -300,9 +300,11 @@ public import Physlib.Meta.TODO.Basic
 public import Physlib.Meta.TODO.Global
 public import Physlib.Meta.TransverseTactics
 public import Physlib.Optics.ArrayRecovery
+public import Physlib.Optics.BaselineDesign
 public import Physlib.Optics.Basic
 public import Physlib.Optics.CalibrationStability
 public import Physlib.Optics.ClosureBasis
+public import Physlib.Optics.FourierVisibility
 public import Physlib.Optics.Frequency
 public import Physlib.Optics.Interface.Fresnel
 public import Physlib.Optics.Interferometry
