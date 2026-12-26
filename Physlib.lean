@@ -299,9 +299,12 @@ public import Physlib.Meta.Remark.Properties
 public import Physlib.Meta.TODO.Basic
 public import Physlib.Meta.TODO.Global
 public import Physlib.Meta.TransverseTactics
+public import Physlib.Optics.ArrayRecovery
 public import Physlib.Optics.Basic
+public import Physlib.Optics.ClosureBasis
 public import Physlib.Optics.Frequency
 public import Physlib.Optics.Interface.Fresnel
+public import Physlib.Optics.Interferometry
 public import Physlib.Optics.Polarization.Basic
 public import Physlib.Optics.Polarization.CoherencyDeterminant
 public import Physlib.Optics.Polarization.CoherencyMatrix
