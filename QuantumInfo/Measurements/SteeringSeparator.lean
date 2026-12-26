@@ -97,12 +97,16 @@ def nodeSafe (D : Separator) (i j k : Fin 3) : Prop :=
     (atTips D i j k ProbeRow.x) ^ 2 + (atTips D i j k ProbeRow.y) ^ 2 +
       (atTips D i j k ProbeRow.z) ^ 2 ≤ (100005 + atTips D i j k ProbeRow.b) ^ 2
 
-/-- Each unsafe node forces all patterns compatible with its nonzero entries. -/
+set_option synthInstance.maxSize 4096 in
+/-- Check all sign completions of a node, including ties in any subset of coordinates. -/
+def allowedSigns (L : List ℕ) (i j k : Fin 3) : Bool :=
+  decide (∀ a b c : Fin 2, (tip i ≠ 0 → (a = 1 ↔ 0 < tip i)) →
+    (tip j ≠ 0 → (b = 1 ↔ 0 < tip j)) → (tip k ≠ 0 → (c = 1 ↔ 0 < tip k)) →
+    ((if a = 1 then 4 else 0) + (if b = 1 then 2 else 0) + (if c = 1 then 1 else 0) : ℕ) ∈ L)
+
+/-- A node over budget forces all patterns compatible with its nonzero entries. -/
 def Separates (D : Separator) (L : List ℕ) : Prop :=
-  ∀ i j k : Fin 3, nodeSafe D i j k ∨
-    ∀ a b c : Fin 2, (tip i ≠ 0 → (a = 1 ↔ 0 < tip i)) →
-      (tip j ≠ 0 → (b = 1 ↔ 0 < tip j)) → (tip k ≠ 0 → (c = 1 ↔ 0 < tip k)) →
-      ((if a = 1 then 4 else 0) + (if b = 1 then 2 else 0) + (if c = 1 then 1 else 0) : ℕ) ∈ L
+  ∀ i j k : Fin 3, nodeSafe D i j k ∨ allowedSigns L i j k = true
 
 lemma ball_score {x y z a b c w : ℝ} (h : x^2 + y^2 + z^2 ≤ 1) (hw : 0 ≤ w)
     (he : a^2 + b^2 + c^2 ≤ w^2) : a*x + b*y + c*z ≤ w := by
@@ -140,7 +144,8 @@ lemma separator_sound {D : Separator} {L : List ℕ} (hs : Separates D L)
   · exact (hg.not_ge ((add_le_add (add_le_add hi hj) hk).trans (node_score h hb))).elim
   · let bit (a : ℝ) : Fin 2 := if 0 < a then 1 else 0
     have he (a : ℝ) : bit a = 1 ↔ 0 < a := by simp [bit]
-    have hh := h (bit r) (bit s) (bit t)
+    unfold allowedSigns at h
+    have hh := of_decide_eq_true h (bit r) (bit s) (bit t)
       (fun hi => (he r).trans (ei hi)) (fun hj => (he s).trans (ej hj))
       (fun hk => (he t).trans (ek hk))
     simpa only [patternId, he] using hh
