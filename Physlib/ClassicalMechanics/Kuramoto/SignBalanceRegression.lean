@@ -62,12 +62,11 @@ private lemma criticalGram_support_adj
   refine ⟨hne,?_⟩
   obtain ⟨i,rfl⟩ := criticalChordEquiv.surjective c
   obtain ⟨j,rfl⟩ := criticalChordEquiv.surjective d
-  have hij : i ≠ j := fun h ↦ hne (congrArg criticalChordEquiv h)
   intro hz
   have h := criticalGram_signedProjection i j
   rw [show criticalNetwork.jointGram criticalPhases criticalDetour
     (criticalChordOf i) (criticalChordOf j) = 0 from hz,mul_zero,zero_mul] at h
-  fin_cases i <;> fin_cases j <;> norm_num [signedProjectionControl] at h hij
+  fin_cases i <;> fin_cases j <;> norm_num [signedProjectionControl] at h
 
 /-- All three actual chord vertices lie in a single support component. -/
 lemma criticalGram_support_connected :
@@ -150,9 +149,9 @@ lemma disconnectedBalance_norm_eq :
   have h := disconnectedBalanceControl.l2_opNorm_mulVec x
   rw [hx,WithLp.toLp_smul,norm_smul] at h
   norm_num [Real.norm_eq_abs] at h
-  exact ⟨le_antisymm habs
-    (((mul_le_mul_iff_right₀ hxn).mp h).trans hA),
-      le_antisymm (hA.trans habs) ((mul_le_mul_iff_right₀ hxn).mp h)⟩
+  have hlo : (4 : ℝ) ≤ ‖disconnectedBalanceControl‖ :=
+    (mul_le_mul_iff_right₀ hxn).mp (by simpa only [mul_comm] using h)
+  exact ⟨le_antisymm habs (hlo.trans hA),le_antisymm (hA.trans habs) hlo⟩
 
 /-- Its zero-to-other edges cannot form a walk to the frustrated component. -/
 lemma disconnectedBalance_support_disconnected :
@@ -174,6 +173,8 @@ lemma disconnectedBalance_not_signBalanced :
   have h23 := hEq 2 3
   have h13 := hEq 1 3
   rcases hs 1 with h1|h1 <;> rcases hs 2 with h2|h2 <;> rcases hs 3 with h3|h3 <;>
-    norm_num [disconnectedBalanceControl,h1,h2,h3] at h12 h23 h13
+    norm_num [disconnectedBalanceControl,h1,h2,h3] at h12 <;>
+      norm_num [disconnectedBalanceControl,h1,h2,h3] at h23 <;>
+      norm_num [disconnectedBalanceControl,h1,h2,h3] at h13
 
 end ClassicalMechanics.KuramotoNetwork
