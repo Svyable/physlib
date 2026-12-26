@@ -100,8 +100,10 @@ lemma baseline_gain_bound (b : ι → Space) {g : ℝ}
     (hg : ∀ v : Space, g * ‖v‖ ^ 2 ≤ baselineGain b v) :
     3 * g ≤ ∑ i, ‖b i‖ ^ 2 := by
   have h (j : Fin 3) : g ≤ ∑ i, (b i j) ^ 2 := by
-    simpa only [baselineGain, Space.basis.orthonormal.1 j, one_pow, mul_one,
-      real_inner_comm (Space.basis j), Space.inner_basis] using hg (Space.basis j)
+    have e (i : ι) : ⟪Space.basis j, b i⟫_ℝ = b i j := by
+      rw [real_inner_comm, Space.inner_basis]
+    simpa only [baselineGain, Space.basis.orthonormal.1 j, one_pow, mul_one, e]
+      using hg (Space.basis j)
   simp_rw [Space.norm_sq_eq]
   rw [Finset.sum_comm]
   simpa using Finset.sum_le_sum (s := Finset.univ) (fun j _ => h j)
@@ -115,6 +117,33 @@ lemma orthogonal_gain (r : ℝ) (v : Space) :
   · simp [baselineGain, real_inner_smul_right, Space.inner_basis, mul_pow,
       Space.norm_sq_eq, Finset.mul_sum]
   · simp [norm_smul, Space.basis.orthonormal.1]
+
+/-- A lower amplitude gain r falls by at most the root sum of squared
+baseline displacements. In particular a displacement budget δ < r preserves
+injectivity of the unwrapped measurement map. -/
+lemma perturbed_gain (b c : ι → Space) {r δ : ℝ} (hd : 0 ≤ δ) (hr : δ ≤ r)
+    (hg : ∀ v : Space, r ^ 2 * ‖v‖ ^ 2 ≤ baselineGain b v)
+    (he : ∑ i, ‖b i - c i‖ ^ 2 ≤ δ ^ 2) (v : Space) :
+    (r - δ) ^ 2 * ‖v‖ ^ 2 ≤ baselineGain c v := by
+  let a (d : ι → Space) : EuclideanSpace ℝ ι := WithLp.toLp 2 fun i => ⟪v, d i⟫_ℝ
+  have eq (d) : baselineGain d v = ‖a d‖ ^ 2 := by
+    rw [EuclideanSpace.real_norm_sq_eq]
+    rfl
+  have hs : ‖a b - a c‖ ^ 2 ≤ (δ * ‖v‖) ^ 2 := by
+    rw [EuclideanSpace.real_norm_sq_eq, mul_pow]
+    refine le_trans ?_ (mul_le_mul_of_nonneg_right he (sq_nonneg ‖v‖))
+    rw [Finset.sum_mul]
+    refine Finset.sum_le_sum fun i _ => ?_
+    change (⟪v, b i⟫_ℝ - ⟪v, c i⟫_ℝ) ^ 2 ≤ _
+    rw [← inner_sub_right, ← mul_pow, mul_comm, ← sq_abs]
+    exact pow_le_pow_left₀ (abs_nonneg _) (abs_real_inner_le_norm _ _) 2
+  have hb := hg v
+  rw [eq, ← mul_pow] at hb
+  have h₁ : r * ‖v‖ ≤ ‖a b‖ := le_of_sq_le_sq hb (norm_nonneg _)
+  have h₂ : ‖a b - a c‖ ≤ δ * ‖v‖ := le_of_sq_le_sq hs (by positivity)
+  rw [eq, ← mul_pow]
+  apply pow_le_pow_left₀ (mul_nonneg (sub_nonneg.mpr hr) (norm_nonneg _))
+  linarith [norm_sub_norm_le (a b) (a c)]
 
 /-- Two candidates fitting the same unwrapped readings within squared
 error budget η have squared parameter distance at most 4η divided by gain. -/
@@ -158,8 +187,7 @@ private lemma periodic_zero (f : Space → V) (hc : Continuous f) (he : MemLp f 
       unfold g
       rw [hp y]
       exact sub_nonneg.mpr (mul_le_mul_of_nonneg_left (inc y).le (sq_nonneg _))
-    · change g (x + u) - g x ≠ 0
-      unfold g
+    · unfold g
       rw [hp x]
       exact (sub_pos.mpr (mul_lt_mul_of_pos_left (inc x)
         (pow_pos (norm_pos_iff.mpr hx) 2))).ne'
@@ -211,6 +239,7 @@ lemma finite_energy_ridges (s : ι → Direction) (f : ι → ℝ → V)
     (mt Submodule.orthogonal_eq_bot_iff.mp h)
   have hz := (Submodule.mem_orthogonal _ _).mp hu (s i).unit (Submodule.subset_span (by simp))
   refine ⟨‖u‖⁻¹ • u, norm_smul_inv_norm hn, fun y => ?_⟩
+  dsimp only
   rw [inner_add_left, real_inner_smul_left, real_inner_comm u, hz, mul_zero, add_zero]
 
 /-!

@@ -36,14 +36,14 @@ jobs:
         run: |
           set -euo pipefail
           echo 'import Physlib.Electromagnetism.ThreeDimension.DetectorStability' > /tmp/Detector.lean
-          for n in harmonic_displacement detection_margin baseline_gain_bound orthogonal_gain baseline_noise finite_energy_ridges covered_energy; do
+          for n in harmonic_displacement detection_margin baseline_gain_bound orthogonal_gain baseline_noise finite_energy_ridges covered_energy perturbed_gain; do
             echo "#print axioms Electromagnetism.ThreeDimension.$n" >> /tmp/Detector.lean
           done
           lake env lean /tmp/Detector.lean | tee audit.log
           python3 - <<'PY'
           import re
           rows = re.findall(r"depends on axioms:\s*\[([^\]]*)\]", open("audit.log").read())
-          assert len(rows) == 7, rows
+          assert len(rows) == 8, rows
           for row in rows:
               assert set(map(str.strip, row.split(","))) <= {"propext", "Classical.choice", "Quot.sound"}, row
           PY
