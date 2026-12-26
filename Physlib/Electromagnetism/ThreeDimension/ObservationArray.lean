@@ -10,7 +10,8 @@ public import Mathlib.LinearAlgebra.Vandermonde
 public import Mathlib.Analysis.Normed.Operator.Banach
 public import Mathlib.LinearAlgebra.Basis.SMul
 public import Mathlib.Topology.Baire.CompleteMetrizable
-public import Mathlib.Topology.Instances.AddCircle.DenseSubgroup
+public import Mathlib.GroupTheory.SpecificGroups.Cyclic.Subgroup
+public import Mathlib.Topology.Algebra.Order.ArchimedeanDiscrete
 public import Mathlib.Topology.Instances.RealVectorSpace
 public import Physlib.Electromagnetism.ThreeDimension.Observation
 
@@ -785,7 +786,9 @@ private lemma constant_increment (h : NoSpatialAlias D p) (L : Space →ₗ[ℝ]
   have per : Function.Periodic d r := hr
   have hz (z : ℝ) : HasDerivAt (fun t => f (t + r) - f t) 0 z := by
     have a := ((hf (z + r)).scomp z ((hasDerivAt_id' z).add_const r))
-    simpa [Function.comp_def, per z] using a.sub (hf z)
+    have e := a.sub (hf z)
+    simp [Function.comp_def, per z] at e
+    exact e
   exact is_const_of_deriv_eq_zero (fun z => (hz z).differentiableAt)
     (fun z => (hz z).deriv) u v
 
@@ -845,7 +848,9 @@ lemma four_not_invisible (F : FreeSpace) (hp : p ∈ D) (h : NoSpatialAlias D p)
   have eq (x : Space) (u : ℝ) (i : Fin 4) :
       r x i + u = ⟪x, (w i).dir.unit⟫_ℝ -
         F.c.1 * (Time.mk ((⟪x - p, (w 0).dir.unit⟫_ℝ - u) / F.c.1)).val := by
-    simp [r, q, relativeDelay, F.c.val_ne_zero, inner_sub_left]
+    change r x i + u = _ - F.c.1 * ((⟪x - p, (w 0).dir.unit⟫_ℝ - u) / F.c.1)
+    rw [mul_div_cancel₀ _ F.c.val_ne_zero]
+    simp [r, q, relativeDelay, inner_sub_left]
     ring
   have hz (x : Space) (hx : x ∈ D) (u : ℝ) :
       (∑ i, (w i).e (r x i + u)) = 0 ∧ (∑ i, (w i).b (r x i + u)) = 0 := by
@@ -907,7 +912,7 @@ private lemma dense_fifth_site (p : Space) (q : Fin 3 → Space)
     have eq : b i = q i - p := by simp [b]
     rw [eq, (a.property.2 i).choose_spec, (c.property.2 i).choose_spec]
     exact congrArg (fun k : ℤ => (k : ℝ)) (congrFun hac i)
-  letI : Countable A := inj.countable
+  let : Countable A := inj.countable
   let U (j : A × ℤ) := {y : Space | j.1.val (y - p) ≠ (j.2 : ℝ)}
   have ho (j) : IsOpen (U j) :=
     isOpen_ne_fun (j.1.val.continuous_of_finiteDimensional.comp
