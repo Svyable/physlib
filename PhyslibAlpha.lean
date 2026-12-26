@@ -929,6 +929,7 @@ public import PhyslibAlpha.Relativity.General.Metrics.Linearized.EinsteinCurv
 public import PhyslibAlpha.Relativity.General.Metrics.Linearized.EinsteinVacuum
 public import PhyslibAlpha.Relativity.General.Metrics.Linearized.GaugeInvariance
 public import PhyslibAlpha.Relativity.General.Metrics.Linearized.GaugeTransform
+public import PhyslibAlpha.Relativity.General.Metrics.Linearized.GravitomagneticGauge
 public import PhyslibAlpha.Relativity.General.Metrics.Linearized.GravitomagneticTidal
 public import PhyslibAlpha.Relativity.General.Metrics.Linearized.Linearity
 public import PhyslibAlpha.Relativity.General.Metrics.Linearized.LorenzGauge
