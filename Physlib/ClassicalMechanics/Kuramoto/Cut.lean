@@ -23,6 +23,8 @@ cut can supply the group's net mismatch. The converse is not asserted.
 - `cut_balance`: exact cancellation of internal flows.
 - `locked_cut_le`: capacity bound for any locked state.
 - `no_lock_of_overloaded_cut`: a phase-independent obstruction.
+- `twice_cut_overload_le`: total velocity-error certificate at the mean rate.
+- `twice_cut_overload_sharp`: positive-overload equality example.
 
 ## iii. Table of contents
 
