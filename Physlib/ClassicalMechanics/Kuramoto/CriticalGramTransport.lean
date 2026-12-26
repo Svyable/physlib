@@ -86,8 +86,8 @@ noncomputable def criticalChordEquiv : Fin 3 ≃ criticalNetwork.negativePairs c
   right_inv := by
     intro c
     apply Subtype.ext
-    have hc := c.property
-    rw [criticalNegativePairs_eq] at hc
+    have hc : c.val ∈ criticalChords := by
+      simpa only [criticalNegativePairs_eq] using c.property
     simp only [criticalChords,Finset.mem_insert,Finset.mem_singleton] at hc
     rcases hc with h|h|h <;> simp [criticalChordOf,criticalChordIndex,h]
 
@@ -119,20 +119,34 @@ def criticalWalk35 : criticalTree.Walk 3 5 :=
 /-- Indexed walk in the actual positive tree. -/
 noncomputable def criticalIndexedWalk (i : Fin 3) :
     criticalTree.Walk (criticalChordOf i).val.1 (criticalChordOf i).val.2 := by
-  fin_cases i
-  · exact criticalWalk13
-  · exact criticalWalk15
-  · exact criticalWalk35
+  by_cases h0 : i = 0
+  · subst i
+    exact criticalWalk13
+  · by_cases h1 : i = 1
+    · subst i
+      exact criticalWalk15
+    · have h2 : i = 2 := by fin_cases i <;> simp_all
+      subst i
+      exact criticalWalk35
 
 /-- An actual positive-tree walk for every negative chord. -/
 noncomputable def criticalDetour (c : criticalNetwork.negativePairs criticalPhases) :
     criticalTree.Walk c.val.1 c.val.2 :=
-  criticalChordEquiv.apply_symm_apply c ▸ criticalIndexedWalk (criticalChordEquiv.symm c)
+  (show criticalChordOf (criticalChordEquiv.symm c) = c from
+    criticalChordEquiv.apply_symm_apply c) ▸ criticalIndexedWalk (criticalChordEquiv.symm c)
 
-private lemma criticalDetour_indexed (i : Fin 3) :
-    criticalDetour (criticalChordOf i) = criticalIndexedWalk i := by
-  change criticalDetour (criticalChordEquiv i) = _
-  simp [criticalDetour]
+private lemma walkIncidence_transport {c d : criticalNetwork.negativePairs criticalPhases}
+    (h : c = d) (p : criticalTree.Walk c.val.1 c.val.2) (e : Fin 6 × Fin 6) :
+    walkIncidence (h ▸ p : criticalTree.Walk d.val.1 d.val.2) e = walkIncidence p e := by
+  subst d
+  rfl
+
+private lemma criticalDetour_indexed (i : Fin 3) (e : Fin 6 × Fin 6) :
+    walkIncidence (criticalDetour (criticalChordOf i)) e =
+      walkIncidence (criticalIndexedWalk i) e := by
+  rw [criticalDetour,walkIncidence_transport]
+  change walkIncidence (criticalIndexedWalk (criticalChordEquiv.symm (criticalChordEquiv i))) e = _
+  simp only [Equiv.symm_apply_apply]
 
 /-!
 ## B. Exact Gram and tariff transport
