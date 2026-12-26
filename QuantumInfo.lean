@@ -19,6 +19,7 @@ public import QuantumInfo.ClassicalInfo.Channel
 public import QuantumInfo.ClassicalInfo.Distribution
 public import QuantumInfo.ClassicalInfo.Entropy
 public import QuantumInfo.ClassicalInfo.ForMathlib.Analysis.SpecialFunctions.Log.NegMulLog
+public import QuantumInfo.ClassicalInfo.Postselection
 public import QuantumInfo.ClassicalInfo.Prob
 public import QuantumInfo.Entropy.DPI
 public import QuantumInfo.Entropy.Relative
