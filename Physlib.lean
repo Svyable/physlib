@@ -566,6 +566,8 @@ public import Physlib.QuantumMechanics.Hydrogen.Basic
 public import Physlib.QuantumMechanics.Hydrogen.LaplaceRungeLenzVector
 public import Physlib.QuantumMechanics.Hydrogen.Rydberg
 public import Physlib.QuantumMechanics.InfiniteSquareWell.Basic
+public import Physlib.QuantumMechanics.MirrorUltraviolet
+public import Physlib.QuantumMechanics.MovingCavity
 public import Physlib.QuantumMechanics.Operators.Basic
 public import Physlib.QuantumMechanics.Operators.Commutation
 public import Physlib.QuantumMechanics.Operators.Covariance
