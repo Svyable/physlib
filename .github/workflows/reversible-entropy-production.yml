@@ -57,7 +57,8 @@ jobs:
               rw [← Real.log_div (by norm_num : (3 : ℝ) / 2 ≠ 0)
                 (by norm_num : (1 : ℝ) / 2 ≠ 0)]
               norm_num
-            norm_num [entropyProduction, Fin.sum_univ_two, hq0, hq1] <;> linarith
+            norm_num [entropyProduction, Fin.sum_univ_two, hq0, hq1]
+            linarith
           theorem twoStateEquilibriumDissipation (kB : BoltzmannConstant) (T : Temperature) :
               entropyProduction ((twoState 0 0).probability kB T)
                 ((twoState 0 0).probability kB T) (fun i j => if i = j then 0 else 1) = 0 := by
