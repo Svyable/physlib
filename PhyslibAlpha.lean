@@ -162,6 +162,7 @@ public import PhyslibAlpha.ClassicalMechanics.ChargedParticle.Basic
 public import PhyslibAlpha.ClassicalMechanics.ChargedParticle.BoronBalance
 public import PhyslibAlpha.ClassicalMechanics.ChargedParticle.BoronExchange
 public import PhyslibAlpha.ClassicalMechanics.ChargedParticle.BoronRadiation
+public import PhyslibAlpha.ClassicalMechanics.ChargedParticle.BoronScreening
 public import PhyslibAlpha.ClassicalMechanics.ChargedParticle.BurnWindow
 public import PhyslibAlpha.ClassicalMechanics.ChargedParticle.CollectorCount
 public import PhyslibAlpha.ClassicalMechanics.ChargedParticle.CollectorOutput
