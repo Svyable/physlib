@@ -55,8 +55,8 @@ variable {ι : Type*} {e : ι → H}
 /-- Matrix coefficient as a complex linear functional. -/
 def entry (e : ι → H) (i j : ι) : (H →L[ℂ] H) →ₗ[ℂ] ℂ where
   toFun A := inner ℂ (e i) (A (e j))
-  map_add' A B := by simp [inner_add_right]
-  map_smul' a A := by simp [inner_smul_right]
+  map_add' A B := by simp
+  map_smul' a A := by simp
 
 variable [Fintype ι]
 
