@@ -593,7 +593,10 @@ public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.LindbladNet
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.LindbladReset
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.LindbladSpectrum
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.LindbladTransport
+public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.OptimalEntropy
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.QuantumEntropy
+public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.QubitEntropy
+public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.SharpEntropy
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.JointSpectral.Basic
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.OrthonormalMeasurement
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.State.Density
