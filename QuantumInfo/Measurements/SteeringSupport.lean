@@ -138,16 +138,24 @@ lemma fits_closed {X : Type} [TopologicalSpace X] (n : ℕ)
     demand (F p.1) (H p.1) (K p.1) f ≤ budget p.2.val f}
   have hs : IsClosed S := by
     unfold S
-    rw [Set.setOf_forall]
+    rw [Set.ofPred_forall]
     apply isClosed_iInter
     intro f
     unfold demand budget
-    apply isClosed_le <;> fun_prop
+    apply isClosed_le
+    · fun_prop
+    apply Continuous.mul
+    · exact continuous_const
+    refine continuous_finsetSum (f := fun i (p : X × parentSet n) => |f (p.2.val i)|)
+      Finset.univ ?_
+    intro i _
+    exact (f.continuous.comp ((continuous_apply i).comp
+      (continuous_subtype_val.comp continuous_snd))).abs
   have he : {x | FitsLabels (F x) (H x) (K x) n} = Prod.fst '' S := by
     ext x
     have ht := fits_support (A := F x) (B := H x) (C := K x) (n := n) zero_le_one
     simp only [one_smul, one_mul] at ht
-    rw [Set.mem_setOf_eq, ht]
+    rw [Set.mem_ofPred_eq, ht]
     constructor
     · rintro ⟨G, hg, he⟩
       exact ⟨(x, ⟨G, hg⟩), he, rfl⟩
