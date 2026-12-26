@@ -49,7 +49,7 @@ fails the test, a solution cannot cross it in either time direction.
 
 namespace ClassicalMechanics.ChargedParticle
 
-open Time Space InnerProductSpace Electromagnetism
+open Time Space InnerProductSpace Electromagnetism Matrix
 
 variable {S : ChargedParticle} {φ ψ : Space → ℝ} {o : Space}
   {ω a : EuclideanSpace ℝ (Fin 3)} {P H : ℝ}
@@ -105,7 +105,8 @@ lemma exists_velocity_iff_screwAdmissible {y : Space} :
       · unfold screwMomentum momentum
         change ⟪S.mass • ((_ : ℝ) • k), k⟫_ℝ + S.charge * ψ y = P
         rw [real_inner_smul_left, real_inner_smul_left, real_inner_self_eq_norm_sq]
-        field_simp <;> ring
+        field_simp
+        ring
       · rw [energy, ← le_sub_iff_add_le, kineticEnergy, norm_smul, Real.norm_eq_abs,
           mul_pow, sq_abs]
         field_simp
