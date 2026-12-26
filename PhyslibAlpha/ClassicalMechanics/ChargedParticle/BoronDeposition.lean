@@ -88,8 +88,10 @@ lemma witness_drag_lower : 1 / 3 ≤ witnessDrag := by
   have h : 1.27 ≤ √z := (Real.le_sqrt (by norm_num) (by unfold z; norm_num)).mpr
     (by unfold z; norm_num)
   change 1 / 3 ≤ z * √z / (8 * (((7 : ℝ) + 25 / 11) / (7 + 5)))
-  unfold z at *
-  linarith only [h]
+  calc
+    _ ≤ z * 1.27 / (8 * (((7 : ℝ) + 25 / 11) / (7 + 5))) := by norm_num [z]
+    _ ≤ _ := div_le_div_of_nonneg_right
+      (mul_le_mul_of_nonneg_left h (by norm_num [z])) (by norm_num)
 
 /-- Fraction of the total birth energy delivered to ions by passive slowing. -/
 def passiveShare (v : Fin 3 → ℝ) : ℝ := (∑ j, ionDeposit witnessDrag (v j)) / 3
@@ -124,8 +126,11 @@ lemma required_share_eq {i e d : ℝ} (h : i + e = 7 * boronHeating 295)
     requiredShare = i / (7 * boronHeating 295) := by
   unfold requiredShare
   dsimp only
-  congr 1
-  linarith
+  have hd : (7 * boronHeating 295 - boronRadiation 295 (295 * 0.406) 7) /
+      (8 + 12 * 0.406) = d := by
+    rw [div_eq_iff (by norm_num : (8 : ℝ) + 12 * 0.406 ≠ 0)]
+    linarith only [h, hi, he]
+  rw [hd, show (8 : ℝ) = 7 + 1 by norm_num, ← hi]
 
 lemma required_share_bounds : requiredShare ∈ Ioo (0.94 : ℝ) 0.99 := by
   obtain ⟨i, e, d, _, _, _, h, hi, he⟩ := shared_witness
@@ -162,10 +167,12 @@ lemma routing_fraction_unique (v : Fin 3 → ℝ) (hv : ∀ j, 0 ≤ v j)
   have hf := passive_share_bound v hv he
   have hp : 0 < 1 - passiveShare v := by linarith [hf.2]
   refine ⟨(requiredShare - passiveShare v) / (1 - passiveShare v), ?_, ?_⟩
-  · rw [redirectedShare, div_mul_cancel₀ _ hp.ne']
+  · change passiveShare v + (requiredShare - passiveShare v) /
+      (1 - passiveShare v) * (1 - passiveShare v) = requiredShare
+    rw [div_mul_cancel₀ _ hp.ne']
     ring
   intro θ h
-  unfold redirectedShare at h
+  change passiveShare v + θ * (1 - passiveShare v) = requiredShare at h
   rw [eq_div_iff hp.ne']
   linarith
 
