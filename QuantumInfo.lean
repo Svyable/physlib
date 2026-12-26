@@ -98,6 +98,7 @@ public import QuantumInfo.Measurements.SteeringCuts
 public import QuantumInfo.Measurements.SteeringDisk
 public import QuantumInfo.Measurements.SteeringEnsemble
 public import QuantumInfo.Measurements.SteeringExclusions
+public import QuantumInfo.Measurements.SteeringFive
 public import QuantumInfo.Measurements.SteeringFourExclusion
 public import QuantumInfo.Measurements.SteeringGrid
 public import QuantumInfo.Measurements.SteeringInterior

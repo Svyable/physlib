@@ -16,8 +16,8 @@ A finite certificate forces the occurrence of at least one pattern from a specif
 
 A score is affine in each response bias. Round a bias to zero or to its
 signed endpoint, whichever increases the score. An integer check on the
-27 resulting nodes bounds every score above the target unless all three
-signs are nonzero and the original label has an allowed pattern.
+27 resulting nodes bounds every score above the target unless the original
+label has an allowed pattern. At each zero coordinate we test both adjacent signs.
 
 ## ii. Key results
 
@@ -97,12 +97,12 @@ def nodeSafe (D : Separator) (i j k : Fin 3) : Prop :=
     (atTips D i j k ProbeRow.x) ^ 2 + (atTips D i j k ProbeRow.y) ^ 2 +
       (atTips D i j k ProbeRow.z) ^ 2 ≤ (100005 + atTips D i j k ProbeRow.b) ^ 2
 
-/-- Every node is either safe or certifies an allowed pattern with no zero entries. -/
+/-- Each unsafe node forces all patterns compatible with its nonzero entries. -/
 def Separates (D : Separator) (L : List ℕ) : Prop :=
   ∀ i j k : Fin 3, nodeSafe D i j k ∨
-    (tip i ≠ 0 ∧ tip j ≠ 0 ∧ tip k ≠ 0 ∧
-      ((if 0 < tip i then 4 else 0) + (if 0 < tip j then 2 else 0) +
-        (if 0 < tip k then 1 else 0) : ℕ) ∈ L)
+    ∀ a b c : Bool, (tip i ≠ 0 → (a = true ↔ 0 < tip i)) →
+      (tip j ≠ 0 → (b = true ↔ 0 < tip j)) → (tip k ≠ 0 → (c = true ↔ 0 < tip k)) →
+      ((if a then 4 else 0) + (if b then 2 else 0) + (if c then 1 else 0) : ℕ) ∈ L
 
 lemma ball_score {x y z a b c w : ℝ} (h : x^2 + y^2 + z^2 ≤ 1) (hw : 0 ≤ w)
     (he : a^2 + b^2 + c^2 ≤ w^2) : a*x + b*y + c*z ≤ w := by
@@ -136,8 +136,11 @@ lemma separator_sound {D : Separator} {L : List ℕ} (hs : Separates D L)
   obtain ⟨i, hi, ei⟩ := endpoint_gain hr (rowGain D.r x y z)
   obtain ⟨j, hj, ej⟩ := endpoint_gain hs' (rowGain D.s x y z)
   obtain ⟨k, hk, ek⟩ := endpoint_gain ht (rowGain D.t x y z)
-  rcases hs i j k with h | ⟨mi, mj, mk, h⟩
+  rcases hs i j k with h | h
   · exact (hg.not_ge ((add_le_add (add_le_add hi hj) hk).trans (node_score h hb))).elim
-  · simpa only [patternId, ei mi, ej mj, ek mk] using h
+  · have hh := h (decide (0 < r)) (decide (0 < s)) (decide (0 < t))
+      (fun hi => by simpa using ei hi) (fun hj => by simpa using ej hj)
+      (fun hk => by simpa using ek hk)
+    simpa [patternId] using hh
 
 end Steering
