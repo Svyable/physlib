@@ -171,6 +171,7 @@ public import PhyslibAlpha.ClassicalMechanics.ChargedParticle.Momentum
 public import PhyslibAlpha.ClassicalMechanics.ChargedParticle.Multistage
 public import PhyslibAlpha.ClassicalMechanics.ChargedParticle.PlantBalance
 public import PhyslibAlpha.ClassicalMechanics.ChargedParticle.RecoveryLoss
+public import PhyslibAlpha.ClassicalMechanics.ChargedParticle.SpaceCharge
 public import PhyslibAlpha.ClassicalMechanics.CoupledSpringPotential
 public import PhyslibAlpha.ClassicalMechanics.LiouvilleIntegrable.Basic
 public import PhyslibAlpha.ClassicalMechanics.MomentMap.Basic
