@@ -1,7 +1,7 @@
 name: Multistage direct conversion
 on:
   pull_request:
-    branches: ['research/mirror-collector', 'research/multistage-voltage', 'research/multistage-loss', 'research/multistage-output', 'research/multistage-plant', 'research/space-charge-feedback', 'research/plasma-ignition', 'research/plasma-stability']
+    branches: ['research/mirror-collector', 'research/multistage-voltage', 'research/multistage-loss', 'research/multistage-output', 'research/multistage-plant', 'research/space-charge-feedback', 'research/plasma-ignition', 'research/plasma-stability', 'research/sustained-conversion']
 permissions:
   contents: read
 jobs:
@@ -35,7 +35,7 @@ jobs:
           python3 scripts/lint/required/alpha/noAlphaImports.py
           scripts/lint/required/alpha/alphaPythonLinters.sh
           git diff --exit-code
-          for mod in Multistage RecoveryLoss CollectorOutput PlantBalance SpaceCharge IgnitionThreshold OperatingStability SustainedConversion; do
+          for mod in Multistage RecoveryLoss CollectorOutput PlantBalance SpaceCharge IgnitionThreshold OperatingStability SustainedConversion PlasmaResponse; do
             src="$dir/$mod.lean"
             if grep -nE '\b(sorry|admit|axiom|native_decide)\b' "$src"; then exit 1; fi
             lake build "$ns.$mod"
@@ -48,7 +48,7 @@ jobs:
           python3 - <<'PY'
           import re
           rows = re.findall(r"'([^']+)' depends on axioms:\s*\[([^\]]*)\]", open("/tmp/axioms.log").read())
-          assert len({name for name, _ in rows}) == 68, rows
+          assert len({name for name, _ in rows}) == 72, rows
           for name, axioms in rows:
               assert set(map(str.strip, axioms.split(','))) <= {'propext', 'Classical.choice', 'Quot.sound'}, name
           print('Audited',len(rows),'declarations.')
@@ -259,5 +259,28 @@ jobs:
               (by norm_num [sourceGain, demoPlant, voltage, amps]) (by norm_num [demand, demoPlant]),
               demo_capacity]
             norm_num [demoPlant, sourceGain, voltage, amps, margin, demand]
+          LEAN
+          lake env lean -DwarningAsError=true /tmp/Check.lean
+          cat >/tmp/Check.lean <<'LEAN'
+          import PhyslibAlpha.ClassicalMechanics.ChargedParticle.PlasmaResponse
+          import Mathlib.Tactic.NormNum
+          open ClassicalMechanics.DirectConverter
+          noncomputable def sample : Burn := ⟨1, 1, 1, 1, fun t => 15 * min t 1 + t, 1⟩
+          noncomputable def plant : Plant := ⟨0, 1 / 2, 1 / 2, 1 / 8, 3 / 8⟩
+          noncomputable def u (_ : Unit) : ℝ := 4
+          noncomputable def i (_ : Unit) : ℝ := 1
+          example : plasmaCycle sample u i plant 1 {3} 2 1 (1 / 8) (4, 3) = (4, 3) := by
+            have hs : Real.sqrt 4 = 2 := by
+              rw [show (4 : ℝ) = 2 ^ 2 by norm_num]
+              exact Real.sqrt_sq (by norm_num)
+            rw [plasmaCycle_eq _ _ _ _ _ _ _ _ _ (by norm_num [sample]),
+              thermal_fixed_iff _ _ (by norm_num [sample]), strictPower_singleton _ _ (by norm_num)]
+            norm_num [cooling, sample, sourceGain, u, i, hs, margin, plant, heaterStep, demand,
+              saturationDrive, power]
+          example : advanceTemperature sample u i (1 / 8) 4 2 = 31 / 8 := by
+            have hs : Real.sqrt 4 = 2 := by
+              rw [show (4 : ℝ) = 2 ^ 2 by norm_num]
+              exact Real.sqrt_sq (by norm_num)
+            norm_num [advanceTemperature, sample, u, i, hs]
           LEAN
           lake env lean -DwarningAsError=true /tmp/Check.lean
