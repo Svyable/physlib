@@ -225,7 +225,7 @@ lemma escapeRateAtTemperature_eq (kB : BoltzmannConstant) (E ν : ι → ℝ)
 
 private lemma exact_exp_barrier (n : ℕ) :
     Real.exp (-(n : ℝ)*Real.log (4/3 : ℝ)) = (3/4 : ℝ)^n := by
-  rw [neg_mul, Real.exp_neg, Real.exp_nat_mul, Real.exp_log (by norm_num : 0<(4/3 : ℝ)),
+  rw [neg_mul, Real.exp_neg, Real.exp_natCast_mul, Real.exp_log (by norm_num : 0<(4/3 : ℝ)),
     ← inv_pow]
   norm_num
 
@@ -249,6 +249,8 @@ lemma temperature_average_counterexample :
     have hb := exact_exp_barrier 2
     have hc := exact_exp_barrier 3
     norm_num at ha hb hc
-    linarith
+    simp only [neg_mul]
+    rw [ha, hb, hc]
+    norm_num
 
 end ActivatedEscape
