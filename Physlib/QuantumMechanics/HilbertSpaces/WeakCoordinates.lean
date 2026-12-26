@@ -123,7 +123,7 @@ lemma exists_weakCoordinate_sharp (B : OrthonormalBasis ι ℂ H) (w : ι → �
     · simp [y, hi]
     · have hi' : (‖w i‖ : ℂ) ≠ 0 := by exact_mod_cast norm_ne_zero_iff.mpr hi
       have hconj : star (y i) = (w i / (‖w i‖ : ℂ)) * x i := by
-        simp [y, hi, x, Complex.star_def]
+        simp [y, hi, x]
       have hxx : x i * x i = ((‖w i‖ / L : ℝ) : ℂ) := by
         change (Real.sqrt (‖w i‖ / L) : ℂ) * (Real.sqrt (‖w i‖ / L) : ℂ) = _
         exact_mod_cast Real.mul_self_sqrt (div_nonneg (norm_nonneg _) hL.le)
@@ -136,12 +136,10 @@ lemma exists_weakCoordinate_sharp (B : OrthonormalBasis ι ℂ H) (w : ι → �
     rw [← B.repr_apply_apply]
     change B.repr (B.repr.symm (WithLp.toLp 2 x)) i = x i
     rw [LinearIsometryEquiv.apply_symm_apply]
-    rfl
   have hb i : ⟪b, B i⟫_ℂ = star (y i) := by
     rw [← inner_conj_symm, ← B.repr_apply_apply]
     change star (B.repr (B.repr.symm (WithLp.toLp 2 y)) i) = star (y i)
     rw [LinearIsometryEquiv.apply_symm_apply]
-    rfl
   have haNorm : ‖a‖ = 1 := by
     have hs : ‖a‖ ^ 2 = 1 := by
       rw [← B.sum_sq_norm_inner_right]
@@ -177,8 +175,9 @@ lemma confidence_constraint_re (k : ℝ) (hk0 : 0 ≤ k) (hk1 : k ≤ 1) (z : �
     (h : ‖1 - z‖ ≤ k * ‖z‖) : |1 - z.re| ≤ k * |z.re| := by
   have hsq : ‖1 - z‖ ^ 2 ≤ (k * ‖z‖) ^ 2 :=
     pow_le_pow_left₀ (norm_nonneg _) h 2
-  rw [mul_pow, Complex.sq_norm, Complex.sq_norm, Complex.normSq_apply,
-    Complex.sub_re, Complex.sub_im, Complex.one_re, Complex.one_im] at hsq
+  rw [mul_pow, Complex.sq_norm, Complex.sq_norm] at hsq
+  simp only [Complex.normSq_apply, Complex.sub_re, Complex.sub_im, Complex.one_re,
+    Complex.one_im] at hsq
   have hk : 0 ≤ 1 - k ^ 2 := by nlinarith only [hk0, hk1, mul_nonneg hk0 (sub_nonneg.mpr hk1)]
   have hz := mul_nonneg hk (sq_nonneg z.im)
   have hreal : (1 - z.re) ^ 2 ≤ k ^ 2 * z.re ^ 2 := by nlinarith only [hsq, hz]
@@ -247,7 +246,8 @@ lemma real_lift_confidence {τ : Type*} (x : ι → ℝ) (hx : ∑ i, x i = 1)
     ∃ w : ι → ℂ, (∑ i, w i = 1) ∧ (∑ i, ‖w i‖ = ∑ i, |x i|) ∧
       ∀ j, ‖1 - ∑ i ∈ S j, w i‖ ≤ k j * ‖∑ i ∈ S j, w i‖ := by
   refine ⟨fun i => (x i : ℂ), ?_, ?_, ?_⟩
-  · exact_mod_cast hx
+  · change ∑ i, (x i : ℂ) = 1
+    rw [← Complex.ofReal_sum, hx, Complex.ofReal_one]
   · simp [Complex.norm_real, Real.norm_eq_abs]
   · intro j
     have hsum : (∑ i ∈ S j, (x i : ℂ)) = ((∑ i ∈ S j, x i : ℝ) : ℂ) := by
