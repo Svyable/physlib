@@ -1,0 +1,73 @@
+name: Kuramoto weighted-overlap replay
+on:
+  push:
+    branches: ['research/kuramoto-weighted-overlap']
+  pull_request:
+    paths:
+      - 'Physlib/ClassicalMechanics/Kuramoto/WeightedOverlap*.lean'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  kernel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Exact head and toolchain
+        run: |
+          set -euxo pipefail
+          test "$(git rev-parse HEAD)" = "${{ github.event.pull_request.head.sha || github.sha }}"
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Build actual Physlib weighted-overlap modules
+        run: |
+          set -euxo pipefail
+          lake exe cache get
+          lake build Physlib.ClassicalMechanics.Kuramoto.WeightedOverlapRegression Physlib.ClassicalMechanics.Kuramoto.WeightedOverlapCritical
+          for f in WeightedOverlap WeightedOverlapRegression WeightedOverlapCritical; do
+            lake env lean -DwarningAsError=true "Physlib/ClassicalMechanics/Kuramoto/$f.lean"
+            if grep -nE '\b(sorry|admit|native_decide)\b|^[[:space:]]*axiom ' "Physlib/ClassicalMechanics/Kuramoto/$f.lean"; then exit 1; fi
+          done
+      - name: Audit and replay actual modules
+        run: |
+          set -euxo pipefail
+          cat > /tmp/KuramotoWeightedOverlapAudit.lean <<'LEAN'
+          import Physlib.ClassicalMechanics.Kuramoto.WeightedOverlapRegression
+          import Physlib.ClassicalMechanics.Kuramoto.WeightedOverlapCritical
+          open ClassicalMechanics
+          #print axioms KuramotoNetwork.eigenvalue_le_of_weightedRows
+          #print axioms KuramotoNetwork.hermitian_eigenvalues_le_weightedRows
+          #print axioms KuramotoNetwork.weightedRowTariff_eq_mulVec_div
+          #print axioms KuramotoNetwork.weightedRows_le_one_iff_nonneg_mulVec
+          #print axioms KuramotoNetwork.signedEnergy_nonneg_of_weightedRows
+          #print axioms KuramotoNetwork.rankOneControl_gram
+          #print axioms KuramotoNetwork.rankOne_weighted_sharp
+          #print axioms KuramotoNetwork.rankOne_unweighted_failure
+          #print axioms KuramotoNetwork.rankOne_unit_eigenvector
+          #print axioms KuramotoNetwork.signedProjectionControl_gram
+          #print axioms KuramotoNetwork.signedProjection_norm_le_one
+          #print axioms KuramotoNetwork.signedProjection_no_positive_weights
+          #print axioms KuramotoNetwork.criticalNetwork_locked
+          #print axioms KuramotoNetwork.criticalNetwork_stiffness
+          #print axioms KuramotoNetwork.criticalTree_isTree
+          #print axioms KuramotoNetwork.criticalNetwork_positive_support
+          #print axioms KuramotoNetwork.criticalNetwork_energy_squares
+          #print axioms KuramotoNetwork.criticalNetwork_energy_nonneg
+          #print axioms KuramotoNetwork.criticalNetwork_nonconstant_null
+          LEAN
+          lake env lean -DwarningAsError=true /tmp/KuramotoWeightedOverlapAudit.lean | tee audit.log
+          python3 - <<'PY'
+          import re
+          s=open("audit.log").read()
+          rows=re.findall(r"'([^']+)' (?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)",s)
+          assert len(rows)==19,rows
+          for n,a in rows:
+              assert set(filter(None,map(str.strip,a.split(",")))) <= {"propext","Classical.choice","Quot.sound"},(n,a)
+          PY
+          lake env leanchecker --verbose Physlib.ClassicalMechanics.Kuramoto.WeightedOverlap
+          lake env leanchecker --verbose Physlib.ClassicalMechanics.Kuramoto.WeightedOverlapRegression
+          lake env leanchecker --verbose Physlib.ClassicalMechanics.Kuramoto.WeightedOverlapCritical

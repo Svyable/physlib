@@ -43,6 +43,9 @@ public import Physlib.ClassicalMechanics.Kuramoto.SignedDetour
 public import Physlib.ClassicalMechanics.Kuramoto.SignedDetourRegression
 public import Physlib.ClassicalMechanics.Kuramoto.SignedOverlap
 public import Physlib.ClassicalMechanics.Kuramoto.SignedOverlapRegression
+public import Physlib.ClassicalMechanics.Kuramoto.WeightedOverlap
+public import Physlib.ClassicalMechanics.Kuramoto.WeightedOverlapCritical
+public import Physlib.ClassicalMechanics.Kuramoto.WeightedOverlapRegression
 public import Physlib.ClassicalMechanics.Lagrangian.Basic
 public import Physlib.ClassicalMechanics.Lagrangian.Chart
 public import Physlib.ClassicalMechanics.Lagrangian.CriticalPoint
