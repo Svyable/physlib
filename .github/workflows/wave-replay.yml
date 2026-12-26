@@ -15,12 +15,12 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
-          ref: fd73b658e65f30b329be6d163b1e4a4d505bd583
+          ref: cf9dbd8e364ed9964bca793f04678f896187601e
       - name: Confirm source and install Lean
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "fd73b658e65f30b329be6d163b1e4a4d505bd583"
-          if grep -nE '\b(sorry|admit|native_decide|axiom)\b' PhyslibAlpha/Relativity/General/Metrics/Linearized/PlaneWaveCurvature.lean PhyslibAlpha/Relativity/General/Metrics/Linearized/PlaneWaveVacuum.lean PhyslibAlpha/Relativity/General/Metrics/Linearized/PlaneWaveMemory.lean; then exit 1; fi
+          test "$(git rev-parse HEAD)" = "cf9dbd8e364ed9964bca793f04678f896187601e"
+          if grep -nE '\b(sorry|admit|native_decide|axiom)\b' PhyslibAlpha/Relativity/General/Metrics/Linearized/PlaneWaveCurvature.lean PhyslibAlpha/Relativity/General/Metrics/Linearized/PlaneWaveVacuum.lean PhyslibAlpha/Relativity/General/Metrics/Linearized/PlaneWaveMemory.lean PhyslibAlpha/Relativity/General/Metrics/Linearized/PlaneWaveBound.lean PhyslibAlpha/Relativity/General/Metrics/Linearized/PlaneWaveSharpness.lean; then exit 1; fi
           cat lean-toolchain
           curl --retry 5 --retry-all-errors -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
@@ -32,13 +32,26 @@ jobs:
           LAKE_CONFIG="$PWD/lake-cache.toml" lake cache get --scope="$scope/physlib" || echo "No core cache"
           if test -d .lake/cache/revisions/Physlib; then mv .lake/cache/revisions/Physlib /tmp/core-revisions; fi
           LAKE_CONFIG="$PWD/lake-cache.toml" lake cache get --scope="$scope/alpha" || echo "No alpha cache"
-          lake build PhyslibAlpha.Relativity.General.Metrics.Linearized.PlaneWaveCurvature PhyslibAlpha.Relativity.General.Metrics.Linearized.PlaneWaveVacuum PhyslibAlpha.Relativity.General.Metrics.Linearized.PlaneWaveMemory
+          if ! lake build PhyslibAlpha.Relativity.General.Metrics.Linearized.PlaneWaveCurvature PhyslibAlpha.Relativity.General.Metrics.Linearized.PlaneWaveVacuum PhyslibAlpha.Relativity.General.Metrics.Linearized.PlaneWaveMemory PhyslibAlpha.Relativity.General.Metrics.Linearized.PlaneWaveBound PhyslibAlpha.Relativity.General.Metrics.Linearized.PlaneWaveSharpness; then
+            echo 'import PhyslibAlpha.Relativity.General.Metrics.Linearized.PlaneWaveMemory' > /tmp/WindowCheck.lean
+            echo 'import PhyslibAlpha.Relativity.General.Metrics.Linearized.PlaneWaveVacuum' >> /tmp/WindowCheck.lean
+            echo 'import Mathlib.Analysis.Calculus.Taylor' >> /tmp/WindowCheck.lean
+            echo 'import Mathlib.Analysis.SpecialFunctions.Sqrt' >> /tmp/WindowCheck.lean
+            sed -n '/^namespace GeneralRelativity.Metrics.Linearized.PlaneWave/,$p' PhyslibAlpha/Relativity/General/Metrics/Linearized/PlaneWaveBound.lean >> /tmp/WindowCheck.lean
+            sed -n '/^namespace GeneralRelativity.Metrics.Linearized.PlaneWave/,$p' PhyslibAlpha/Relativity/General/Metrics/Linearized/PlaneWaveSharpness.lean >> /tmp/WindowCheck.lean
+            lake env lean /tmp/WindowCheck.lean
+            exit 1
+          fi
           lake env lean -DwarningAsError=true PhyslibAlpha/Relativity/General/Metrics/Linearized/PlaneWaveCurvature.lean
           lake env leanchecker --verbose PhyslibAlpha.Relativity.General.Metrics.Linearized.PlaneWaveCurvature
           lake env lean -DwarningAsError=true PhyslibAlpha/Relativity/General/Metrics/Linearized/PlaneWaveVacuum.lean
           lake env leanchecker --verbose PhyslibAlpha.Relativity.General.Metrics.Linearized.PlaneWaveVacuum
           lake env lean -DwarningAsError=true PhyslibAlpha/Relativity/General/Metrics/Linearized/PlaneWaveMemory.lean
           lake env leanchecker --verbose PhyslibAlpha.Relativity.General.Metrics.Linearized.PlaneWaveMemory
+          lake env lean -DwarningAsError=true PhyslibAlpha/Relativity/General/Metrics/Linearized/PlaneWaveBound.lean
+          lake env leanchecker --verbose PhyslibAlpha.Relativity.General.Metrics.Linearized.PlaneWaveBound
+          lake env lean -DwarningAsError=true PhyslibAlpha/Relativity/General/Metrics/Linearized/PlaneWaveSharpness.lean
+          lake env leanchecker --verbose PhyslibAlpha.Relativity.General.Metrics.Linearized.PlaneWaveSharpness
       - name: Audit public declarations
         run: |
           set -euo pipefail
@@ -46,6 +59,8 @@ jobs:
           import PhyslibAlpha.Relativity.General.Metrics.Linearized.PlaneWaveCurvature
           import PhyslibAlpha.Relativity.General.Metrics.Linearized.PlaneWaveVacuum
           import PhyslibAlpha.Relativity.General.Metrics.Linearized.PlaneWaveMemory
+          import PhyslibAlpha.Relativity.General.Metrics.Linearized.PlaneWaveBound
+          import PhyslibAlpha.Relativity.General.Metrics.Linearized.PlaneWaveSharpness
           #print axioms GeneralRelativity.Metrics.Linearized.PlaneWave.hComp_eq
           #print axioms GeneralRelativity.Metrics.Linearized.PlaneWave.linearizedRiemann_eq
           #print axioms GeneralRelativity.Metrics.Linearized.PlaneWave.tidal_eq
@@ -59,12 +74,15 @@ jobs:
           #print axioms GeneralRelativity.Metrics.Linearized.PlaneWave.integral_tide
           #print axioms GeneralRelativity.Metrics.Linearized.PlaneWave.integral_weighted_tide
           #print axioms GeneralRelativity.Metrics.Linearized.PlaneWave.memory_of_rest
+          #print axioms GeneralRelativity.Metrics.Linearized.PlaneWave.strain_remainder
+          #print axioms GeneralRelativity.Metrics.Linearized.PlaneWave.strain_change_le
+          #print axioms GeneralRelativity.Metrics.Linearized.PlaneWave.strain_change_sharp
           LEAN
           lake env lean -DwarningAsError=true /tmp/TidalAudit.lean | tee audit.log
           python3 - <<'PY'
           import re
           rows=re.findall(r"'([^']+)' (?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)",open("audit.log").read())
-          assert len(rows)==13,rows
+          assert len(rows)==16,rows
           for n,a in rows:
               assert set(filter(None,map(str.strip,a.split(",")))) <= {"propext","Classical.choice","Quot.sound"},(n,a)
           PY
