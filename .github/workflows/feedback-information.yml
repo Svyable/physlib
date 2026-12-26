@@ -1,0 +1,89 @@
+name: FeedbackInformation and kernel replay
+on:
+  push:
+    branches: ['research/feedback-information']
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      LAKE_CACHE_DIR: .lake/cache
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Check exact head and install Lean
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Restore caches
+        run: |
+          lake exe cache get
+          LAKE_CONFIG="$PWD/lake-cache.toml" lake cache get --scope="physlib-master/$(tr '/:' '--' < lean-toolchain | tr -d '[:space:]')/physlib" || echo "Building locally"
+      - name: Compile and replay
+        run: |
+          set -euo pipefail
+          if grep -nE '\b(sorry|admit|native_decide|axiom)\b' QuantumInfo/Measurements/FeedbackInformation.lean; then exit 1; fi
+          lake build QuantumInfo.Measurements.FeedbackInformation
+          lake env lean -DwarningAsError=true QuantumInfo/Measurements/FeedbackInformation.lean
+          lake env leanchecker --verbose QuantumInfo.Measurements.FeedbackInformation
+          lake exe module_doc_lint
+          bash scripts/lint/required/lint-style.sh
+      - name: Audit axioms and regression tests
+        run: |
+          set -euo pipefail
+          cat > /tmp/CheckModel.lean <<'LEAN'
+          import QuantumInfo.Measurements.FeedbackInformation
+          noncomputable section
+          #print axioms GuessTrial.BinaryChannel.Feedback.hit
+          #print axioms GuessTrial.BinaryChannel.Feedback.miss
+          #print axioms GuessTrial.BinaryChannel.Feedback.uncertainty
+          #print axioms GuessTrial.BinaryChannel.Feedback.residual
+          #print axioms GuessTrial.BinaryChannel.Feedback.information
+          #print axioms GuessTrial.BinaryChannel.Feedback.length
+          #print axioms GuessTrial.BinaryChannel.Feedback.step
+          #print axioms GuessTrial.BinaryChannel.Feedback.split_entropy
+          #print axioms GuessTrial.BinaryChannel.Feedback.chain
+          #print axioms GuessTrial.BinaryChannel.Feedback.mass_split
+          #print axioms GuessTrial.BinaryChannel.Feedback.step_prior
+          #print axioms GuessTrial.BinaryChannel.Feedback.step_scale
+          #print axioms GuessTrial.BinaryChannel.Feedback.posterior
+          #print axioms GuessTrial.BinaryChannel.Feedback.Within
+          #print axioms GuessTrial.BinaryChannel.Feedback.step_le
+          #print axioms GuessTrial.BinaryChannel.Feedback.adaptive_le
+          #print axioms GuessTrial.BinaryChannel.Feedback.uncertainty_scale
+          #print axioms GuessTrial.BinaryChannel.Feedback.residual_nonneg
+          #print axioms GuessTrial.BinaryChannel.Feedback.detect
+          #print axioms GuessTrial.BinaryChannel.Feedback.detect_within
+          #print axioms GuessTrial.BinaryChannel.Feedback.sensor_bound
+          open GuessTrial GuessTrial.BinaryChannel GuessTrial.BinaryChannel.Feedback Real
+
+          def adaptive : Feedback.Tree Bool :=
+            .ask (fun i ↦ if i then 1 else 0) (.ask (fun _ ↦ 1) .stop .stop) .stop
+
+          example : Feedback.length adaptive (fun _ ↦ 1/2) = 3/2 := by
+            norm_num [adaptive, Feedback.length, hit, miss, Fintype.sum_bool]
+
+          example : information adaptive (fun _ ↦ 1/2) = log 2 := by
+            norm_num [information, uncertainty, Feedback.residual, adaptive, hit, miss, Fintype.sum_bool,
+              negMulLog_def, Real.log_div]
+            ring
+
+          example (t : Feedback.Tree Bool) (μ : ProbDistribution Bool) (a : Prob) :
+              information (detect a a t) (fun i ↦ (μ i : ℝ)) ≤ 0 := by
+            have h := adaptive_le _ (detect_within a a t) (fun i ↦ (μ i : ℝ)) (fun i ↦ (μ i).2.1)
+            rwa [(capacity_zero_iff a a).mpr rfl, mul_zero] at h
+          LEAN
+          lake env lean -DwarningAsError=true /tmp/CheckModel.lean | tee audit.log
+          python3 - <<'PY'
+          import re
+          results = re.findall(r"'([^']+)' (?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)", open("audit.log").read())
+          assert len(results) == 21, results
+          for name, axioms in results:
+              assert set(filter(None, map(str.strip, axioms.split(",")))) <= {"propext", "Classical.choice", "Quot.sound"}, name
+          PY
