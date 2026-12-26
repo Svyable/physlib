@@ -109,8 +109,8 @@ lemma channel_le (μ : ProbDistribution M) (x : M → MState D) (Φ : CPTPMap D 
     sandwichedRenyiEntropy_DPI_eq_one _ _ _
   rw [average_channel] at hd
   have h := EReal.coe_ennreal_le_coe_ennreal_iff.mpr hd
-  rw [relative_term _ _ (support_average μ _ i hi),
-    relative_term _ _ (support_average μ _ i hi), EReal.coe_le_coe_iff] at h
+  rw [relative_term _ _ (support_average μ (fun j ↦ Φ (x j)) i hi),
+    relative_term _ _ (support_average μ x i hi), EReal.coe_le_coe_iff] at h
   exact h
 
 /-- Exact recovery on the signal states suffices for equality. -/
