@@ -124,14 +124,16 @@ private lemma moment_bound (he : 0 < e) :
     apply intervalIntegral.integral_congr
     rw [uIcc_of_le (by norm_num : (0 : ℝ) ≤ 1 / 2)]
     intro x hx
-    unfold G
+    change (x - 1 / 2) * profile e x = (1 - x - 1 / 2) * profile e (1 - x)
     rw [reflect e ⟨hx.1, by linarith [hx.2]⟩]
     ring
   have ht : (∫ x in (0 : ℝ)..1, G x) = ∫ x in (0 : ℝ)..1, x * profile e x := by
     unfold G
     simp only [sub_mul]
-    rw [intervalIntegral.integral_sub ((continuous_id.mul hc).intervalIntegrable _ _)
-      ((continuous_const.mul hc).intervalIntegrable _ _), intervalIntegral.integral_const_mul,
+    have hf : Continuous (fun x => x * profile e x) := continuous_id.mul hc
+    have hk : Continuous (fun x => 1 / 2 * profile e x) := continuous_const.mul hc
+    rw [intervalIntegral.integral_sub (hf.intervalIntegrable _ _)
+      (hk.intervalIntegrable _ _), intervalIntegral.integral_const_mul,
       half_zero, mul_zero, sub_zero]
   rw [← ht, ← intervalIntegral.integral_add_adjacent_intervals (hg.intervalIntegrable 0 (1 / 2))
     (hg.intervalIntegrable _ 1), ← hr]
