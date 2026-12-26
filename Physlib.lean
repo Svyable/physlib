@@ -33,6 +33,7 @@ public import Physlib.ClassicalMechanics.HarmonicOscillator.Solution.SpecialPoin
 public import Physlib.ClassicalMechanics.HarmonicOscillator.Solution.Uniqueness
 public import Physlib.ClassicalMechanics.HarmonicOscillator.WithDim
 public import Physlib.ClassicalMechanics.Kuramoto.Basic
+public import Physlib.ClassicalMechanics.Kuramoto.CriticalGramTransport
 public import Physlib.ClassicalMechanics.Kuramoto.Cut
 public import Physlib.ClassicalMechanics.Kuramoto.DirectedShipment
 public import Physlib.ClassicalMechanics.Kuramoto.JointChord
