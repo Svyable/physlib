@@ -44,7 +44,7 @@ jobs:
           example (ω t : ℝ) (x : ℂ) : orbit ω t (0, x) = (0, x) := by
             simp [orbit]
           example (ω t : ℝ) (v x : ℂ) : ‖(orbit ω t (v, x)).1‖ = ‖v‖ := by
-            simp [orbit, norm_mul, norm_spin]
+            simp [orbit, norm_spin]
           example (ω t : ℝ) (p : ℂ × ℂ) : orbit ω (-t) (orbit ω t p) = p :=
             orbit_leftInverse ω t p
           EOF
