@@ -24,19 +24,19 @@ is denoted by `k`. Disparity and focal length use the same image units.
 
 ## ii. Key results
 
-* `Optics.Stereo.compatible_iff` gives both endpoints when the error is below the reading.
-* `Optics.Stereo.unbounded_iff` characterizes loss of any finite upper depth bound.
-* `Optics.Stereo.guarantee_iff` tests a proposed estimate against the two extreme depths.
-* `Optics.Stereo.minimax_iff` identifies the unique optimal absolute error estimate.
+- `Optics.Stereo.compatible_iff` gives both endpoints when the error is below the reading.
+- `Optics.Stereo.unbounded_iff` characterizes loss of any finite upper depth bound.
+- `Optics.Stereo.guarantee_iff` tests a proposed estimate against the two extreme depths.
+- `Optics.Stereo.minimax_iff` identifies the unique optimal absolute error estimate.
 
 ## iii. Table of contents
 
-* A. Projection and disparity
-* B. Depth bounds
+- A. Projection and disparity
+- B. Depth bounds
 
 ## iv. References
 
-* Basic 3D Geometry for One and Two Cameras, equation (7).
+- Basic 3D Geometry for One and Two Cameras, equation (7).
   https://www.ski.org/sites/default/files/publications/3dgeometry.pdf
 
 -/
