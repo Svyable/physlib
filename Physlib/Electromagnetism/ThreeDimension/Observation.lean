@@ -26,7 +26,7 @@ using electric differences and the magnetic value at one reference time.
 - `delayed_vacuum_wave` constructs a delayed solution of all four equations.
 - `invisible_iff_directional_sum` tests the magnetic and electric records.
 - `invisible_iff_mode_sums` tests independent temporal modes.
-- `invisible_four` gives an explicit nonzero example.
+- `least_invisible_count` proves that four waves are necessary and sufficient.
 
 ## iii. Table of contents
 
@@ -34,9 +34,11 @@ using electric differences and the magnetic value at one reference time.
 - B. Delayed signals
 - C. Cancellation at a stationary detector
 - D. Independent temporal modes
-- E. A nonzero invisible superposition
+- E. Propagation directions
 - F. Rigidity of three polarizations
 - G. From the curl laws to polarization
+- H. Grouping by direction
+- I. The sharp minimum
 
 ## iv. References
 
@@ -236,7 +238,7 @@ lemma invisible_iff_mode_sums {ι κ J : Type} [Fintype ι] [Fintype κ]
     simp [hsum, h]
 
 /-!
-## E. A nonzero invisible superposition
+## E. Propagation directions
 -/
 
 private def axisDirection (i : Fin 3) : Direction :=
@@ -244,45 +246,6 @@ private def axisDirection (i : Fin 3) : Direction :=
 
 private def reverseDirection (s : Direction) : Direction :=
   ⟨-s.unit, by rw [norm_neg, s.norm]⟩
-
-set_option maxHeartbeats 1600000 in
-/-- Four quadratic plane waves in two opposite pairs give zero electric and
-magnetic records for all time at the origin, yet have nonzero total electric
-field one unit along the first axis. -/
-lemma invisible_four (F : FreeSpace) :
-    ∃ E B : Fin 4 → Time → Space → V, (∀ k, VacuumFields F (E k) (B k)) ∧
-      (∀ t, (∑ k, E k t 0) = 0 ∧ (∑ k, B k t 0) = 0) ∧
-      (∑ k, E k 0 (Space.basis 0) 2) ≠ 0 := by
-  let s : Fin 4 → Direction := ![axisDirection 0, reverseDirection (axisDirection 0),
-    axisDirection 1, reverseDirection (axisDirection 1)]
-  let z : V := WithLp.toLp 2 ![0, 0, F.c.1]
-  let x : V := WithLp.toLp 2 ![(1 : ℝ), 0, 0]
-  let y : V := WithLp.toLp 2 ![0, (1 : ℝ), 0]
-  let a : Fin 4 → V := ![z, z, -z, -z]
-  let b : Fin 4 → V := ![-y, y, -x, x]
-  let wave := fun (v : Fin 4 → V) (k : Fin 4) =>
-    planeWave (fun u => u ^ 2 • v k) F.c (s k)
-  have hc : F.μ₀ * F.ε₀ * F.c.1 * F.c.1 = 1 := by
-    rw [mul_assoc (F.μ₀ * F.ε₀), ← sq, F.c_sq]
-    field_simp
-  refine ⟨wave a, wave b, ?_, ?_, ?_⟩
-  · intro k
-    refine polarized_vacuum F (s k) (a k) (b k) ?_ ?_ ?_ ?_
-      (f := fun u => u ^ 2) (by fun_prop)
-    · fin_cases k <;> norm_num [s, a, z, axisDirection, reverseDirection,
-        Fin.sum_univ_succ, Space.basis_apply]
-    · fin_cases k <;> norm_num [s, b, x, y, axisDirection, reverseDirection,
-        Fin.sum_univ_succ, Space.basis_apply]
-    · intro i
-      fin_cases k <;> fin_cases i <;> norm_num [s, a, b, x, y, z, axisDirection,
-        reverseDirection, Space.basis_apply, neg_mul, mul_neg, hc]
-    · intro i
-      fin_cases k <;> fin_cases i <;> norm_num [s, a, b, x, y, z, axisDirection,
-        reverseDirection, Space.basis_apply]
-  · intro t
-    simp [wave, planeWave, a, b, Fin.sum_univ_succ, smul_neg]
-  · norm_num [wave, planeWave, s, a, z, axisDirection, reverseDirection,
-      inner_neg_right, Fin.sum_univ_succ, Space.basis_apply]
 
 /-!
 ## F. Rigidity of three polarizations
@@ -464,5 +427,206 @@ private lemma wave_polar {F : FreeSpace} (w : VacuumWave F) (u : ℝ) :
     linarith
   · simp
     linear_combination F.c.1 * a + deriv w.e u i * hspeed
+
+/-!
+## H. Grouping by direction
+-/
+
+private lemma encode_zero (F : FreeSpace) (e b : V) :
+    encode F e b = 0 ↔ e = 0 ∧ b = 0 := by
+  constructor
+  · intro h
+    constructor
+    · apply PiLp.ext
+      intro i
+      have hi := congrArg Complex.re (congrFun h i)
+      simpa [encode] using hi
+    · apply PiLp.ext
+      intro i
+      have hi := congrArg Complex.im (congrFun h i)
+      simpa [encode, F.c.val_ne_zero] using hi
+  · rintro ⟨rfl, rfl⟩
+    funext i
+    simp [encode]
+
+private lemma encode_sum {ι : Type} (F : FreeSpace) (e b : ι → V) (S : Finset ι) :
+    (∑ i ∈ S, encode F (e i) (b i)) = encode F (∑ i ∈ S, e i) (∑ i ∈ S, b i) := by
+  classical
+  induction S using Finset.induction_on with
+  | empty => simp [(encode_zero F 0 0).mpr ⟨rfl, rfl⟩]
+  | @insert i S hi ih =>
+    rw [Finset.sum_insert hi, Finset.sum_insert hi, Finset.sum_insert hi, ih]
+    funext j
+    simp [encode]
+    ring
+
+section
+
+variable {ι : Type} [Fintype ι] {F : FreeSpace}
+
+private lemma group_zero (hn : Fintype.card ι ≤ 3) (s : ι → Direction) (v : ι → Z)
+    (hp : ∀ i, Polar (s i) (v i)) (hz : ∑ i, v i = 0)
+    (S : Finset ι) (hs : ∀ i ∈ S, ∀ j, (s i).unit = (s j).unit → j ∈ S) :
+    ∑ i ∈ S, v i = 0 := by
+  classical
+  by_cases h : ∀ i ∈ S, v i = 0
+  · exact Finset.sum_eq_zero h
+  push Not at h
+  obtain ⟨i, hi, hvi⟩ := h
+  refine (Finset.sum_subset (Finset.subset_univ S) ?_).trans hz
+  intro j _ hj
+  by_contra hvj
+  exact hj (hs i hi j (direction_of_small_sum hn s v hp hz i j hvi hvj))
+
+private lemma shifted_sum_deriv (p : ι → ℝ → V) (hp : ∀ i, Differentiable ℝ (p i))
+    (q : ι → ℝ) (S : Finset ι) (u : ℝ) :
+    HasDerivAt (fun z => ∑ i ∈ S, p i (q i + z))
+      (∑ i ∈ S, deriv (p i) (q i + u)) u := by
+  refine HasDerivAt.fun_sum fun i _ => ?_
+  simpa using ((hp i (q i + u)).hasDerivAt.scomp u
+    ((hasDerivAt_id' u).const_add (q i)))
+
+private lemma constant_group (w : ι → VacuumWave F) (hn : Fintype.card ι ≤ 3)
+    (q : ι → ℝ) (he : ∀ u, (∑ i, (w i).e (q i + u)) = 0)
+    (hb : ∀ u, (∑ i, (w i).b (q i + u)) = 0)
+    (S : Finset ι) (hs : ∀ i ∈ S, ∀ j, (w i).dir.unit = (w j).dir.unit → j ∈ S)
+    (u v : ℝ) :
+    (∑ i ∈ S, (w i).e (q i + u)) = (∑ i ∈ S, (w i).e (q i + v)) ∧
+    (∑ i ∈ S, (w i).b (q i + u)) = (∑ i ∈ S, (w i).b (q i + v)) := by
+  have de := shifted_sum_deriv (fun i => (w i).e) (fun i => (w i).de) q
+  have db := shifted_sum_deriv (fun i => (w i).b) (fun i => (w i).db) q
+  have dz (z : ℝ) :
+      (∑ i ∈ S, deriv (w i).e (q i + z)) = 0 ∧
+      (∑ i ∈ S, deriv (w i).b (q i + z)) = 0 := by
+    have e := (de Finset.univ z).deriv.symm
+    have b := (db Finset.univ z).deriv.symm
+    rw [funext he, deriv_const'] at e
+    rw [funext hb, deriv_const'] at b
+    apply (encode_zero F _ _).mp
+    rw [← encode_sum]
+    refine group_zero hn (fun i => (w i).dir) _ (fun i => wave_polar (w i) (q i + z)) ?_ S hs
+    rw [encode_sum]
+    exact (encode_zero F _ _).mpr ⟨e, b⟩
+  exact ⟨is_const_of_deriv_eq_zero (fun z => (de S z).differentiableAt)
+    (fun z => (de S z).deriv.trans (dz z).1) u v,
+    is_const_of_deriv_eq_zero (fun z => (db S z).differentiableAt)
+    (fun z => (db S z).deriv.trans (dz z).2) u v⟩
+
+/-- For at most three vacuum plane waves, zero electric and magnetic histories
+at one point force cancellation throughout spacetime, even with repeated directions. -/
+lemma invisible_small (w : ι → VacuumWave F) (hn : Fintype.card ι ≤ 3)
+    (x : Space)
+    (he : ∀ t, (∑ i, planeWave (w i).e F.c (w i).dir t x) = 0)
+    (hb : ∀ t, (∑ i, planeWave (w i).b F.c (w i).dir t x) = 0)
+    (t : Time) (y : Space) :
+    (∑ i, planeWave (w i).e F.c (w i).dir t y) = 0 ∧
+    (∑ i, planeWave (w i).b F.c (w i).dir t y) = 0 := by
+  classical
+  let q := fun i => ⟪x, (w i).dir.unit⟫_ℝ
+  let g := fun i => ⟪y, (w i).dir.unit⟫_ℝ - F.c.1 * t.val - q i
+  have ht (u : ℝ) : F.c.1 * (Time.mk (-u / F.c.1)).val = -u :=
+    mul_div_cancel₀ _ F.c.val_ne_zero
+  have e (u : ℝ) : (∑ i, (w i).e (q i + u)) = 0 := by
+    simpa only [planeWave, ht, sub_neg_eq_add, q] using he ⟨-u / F.c.1⟩
+  have b (u : ℝ) : (∑ i, (w i).b (q i + u)) = 0 := by
+    simpa only [planeWave, ht, sub_neg_eq_add, q] using hb ⟨-u / F.c.1⟩
+  have h (p : ι → ℝ → V) (h0 : (∑ i, p i (q i + 0)) = 0)
+      (hc : ∀ S : Finset ι, (∀ i ∈ S, ∀ j, (w i).dir.unit = (w j).dir.unit → j ∈ S) →
+        ∀ z, (∑ i ∈ S, p i (q i + z)) = ∑ i ∈ S, p i (q i + 0)) :
+      (∑ i, planeWave (p i) F.c (w i).dir t y) = 0 := by
+    have hm : ∀ i ∈ Finset.univ, g i ∈ Finset.univ.image g :=
+      fun i hi => Finset.mem_image_of_mem g hi
+    rw [← Finset.sum_fiberwise_of_maps_to hm]
+    refine Eq.trans ?_ h0
+    rw [← Finset.sum_fiberwise_of_maps_to hm (fun i => p i (q i + 0))]
+    refine Finset.sum_congr rfl fun z _ => ?_
+    refine Eq.trans ?_ (hc _ ?_ z)
+    · refine Finset.sum_congr rfl fun i hi => ?_
+      rw [← (Finset.mem_filter.mp hi).2]
+      unfold g planeWave
+      rw [add_sub_cancel]
+    · intro i hi j hij
+      have hz := (Finset.mem_filter.mp hi).2
+      refine Finset.mem_filter.mpr ⟨Finset.mem_univ j, ?_⟩
+      simpa only [g, q, ← hij] using hz
+  exact ⟨h _ (e 0) (fun S hs z => (constant_group w hn q e b S hs z 0).1),
+    h _ (b 0) (fun S hs z => (constant_group w hn q e b S hs z 0).2)⟩
+
+end
+
+
+/-!
+## I. The sharp minimum
+-/
+
+set_option maxHeartbeats 1800000 in
+private lemma four_profiles (F : FreeSpace) :
+    ∃ w : Fin 4 → VacuumWave F,
+      (∀ t, (∑ k, planeWave (w k).e F.c (w k).dir t 0) = 0 ∧
+        (∑ k, planeWave (w k).b F.c (w k).dir t 0) = 0) ∧
+      (∑ k, planeWave (w k).e F.c (w k).dir 0 (Space.basis 0) 2) ≠ 0 := by
+  let s : Fin 4 → Direction := ![axisDirection 0, reverseDirection (axisDirection 0),
+    axisDirection 1, reverseDirection (axisDirection 1)]
+  let z : V := WithLp.toLp 2 ![0, 0, F.c.1]
+  let x : V := WithLp.toLp 2 ![(1 : ℝ), 0, 0]
+  let y : V := WithLp.toLp 2 ![0, (1 : ℝ), 0]
+  let a : Fin 4 → V := ![z, z, -z, -z]
+  let b : Fin 4 → V := ![-y, y, -x, x]
+  let wave := fun (v : Fin 4 → V) (k : Fin 4) =>
+    planeWave (fun u => u ^ 2 • v k) F.c (s k)
+  have hc : F.μ₀ * F.ε₀ * F.c.1 * F.c.1 = 1 := by
+    rw [mul_assoc (F.μ₀ * F.ε₀), ← sq, F.c_sq]
+    field_simp
+  have laws (k) : VacuumFields F (wave a k) (wave b k) := by
+    refine polarized_vacuum F (s k) (a k) (b k) ?_ ?_ ?_ ?_
+      (f := fun u => u ^ 2) (by fun_prop)
+    · fin_cases k <;> norm_num [s, a, z, axisDirection, reverseDirection,
+        Fin.sum_univ_succ, Space.basis_apply]
+    · fin_cases k <;> norm_num [s, b, x, y, axisDirection, reverseDirection,
+        Fin.sum_univ_succ, Space.basis_apply]
+    · intro i
+      fin_cases k <;> fin_cases i <;> norm_num [s, a, b, x, y, z, axisDirection,
+        reverseDirection, Space.basis_apply, neg_mul, mul_neg, hc]
+    · intro i
+      fin_cases k <;> fin_cases i <;> norm_num [s, a, b, x, y, z, axisDirection,
+        reverseDirection, Space.basis_apply]
+  let w : Fin 4 → VacuumWave F := fun k =>
+    ⟨s k, fun u => u ^ 2 • a k, fun u => u ^ 2 • b k, by fun_prop, by fun_prop, laws k⟩
+  refine ⟨w, ?_, ?_⟩
+  · intro t
+    simp [w, planeWave, a, b, Fin.sum_univ_succ, smul_neg]
+  · norm_num [w, planeWave, s, a, z, axisDirection, reverseDirection,
+      inner_neg_right, Fin.sum_univ_succ, Space.basis_apply]
+
+/-- Four quadratic plane waves in two opposite pairs give zero electric and
+magnetic records for all time at the origin, yet have nonzero total electric
+field one unit along the first axis. -/
+lemma invisible_four (F : FreeSpace) :
+    ∃ E B : Fin 4 → Time → Space → V, (∀ k, VacuumFields F (E k) (B k)) ∧
+      (∀ t, (∑ k, E k t 0) = 0 ∧ (∑ k, B k t 0) = 0) ∧
+      (∑ k, E k 0 (Space.basis 0) 2) ≠ 0 := by
+  obtain ⟨w, h, hn⟩ := four_profiles F
+  exact ⟨fun k => planeWave (w k).e F.c (w k).dir,
+    fun k => planeWave (w k).b F.c (w k).dir, fun k => (w k).laws, h, hn⟩
+
+/-- Four is the least number of differentiable vacuum plane waves whose
+combined field vanishes for all time at one detector but is nonzero elsewhere. -/
+lemma least_invisible_count (F : FreeSpace) :
+    IsLeast {n : ℕ | ∃ (w : Fin n → VacuumWave F) (x : Space),
+      (∀ t, (∑ i, planeWave (w i).e F.c (w i).dir t x) = 0 ∧
+        (∑ i, planeWave (w i).b F.c (w i).dir t x) = 0) ∧
+      ∃ t y, ¬ ((∑ i, planeWave (w i).e F.c (w i).dir t y) = 0 ∧
+        (∑ i, planeWave (w i).b F.c (w i).dir t y) = 0)} 4 := by
+  constructor
+  · obtain ⟨w, h, hn⟩ := four_profiles F
+    refine ⟨w, 0, h, 0, Space.basis 0, ?_⟩
+    intro hz
+    apply hn
+    have h₂ := congrArg (fun v : V => v 2) hz.1
+    simpa [Fin.sum_univ_succ] using h₂
+  · rintro n ⟨w, x, h, t, y, hn⟩
+    by_contra! hlt
+    exact hn (invisible_small w (by rw [Fintype.card_fin]; omega) x
+      (fun u => (h u).1) (fun u => (h u).2) t y)
 
 end Electromagnetism.ThreeDimension

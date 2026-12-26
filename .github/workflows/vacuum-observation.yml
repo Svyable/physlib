@@ -36,14 +36,14 @@ jobs:
         run: |
           set -euo pipefail
           echo 'import Physlib.Electromagnetism.ThreeDimension.Observation' > /tmp/Detector.lean
-          for n in polarized_vacuum delayed_vacuum_wave magnetic_change_sum invisible_iff_directional_sum invisible_iff_mode_sums invisible_four; do
+          for n in polarized_vacuum delayed_vacuum_wave magnetic_change_sum invisible_iff_directional_sum invisible_iff_mode_sums invisible_small invisible_four least_invisible_count; do
             echo "#print axioms Electromagnetism.ThreeDimension.$n" >> /tmp/Detector.lean
           done
           lake env lean /tmp/Detector.lean | tee audit.log
           python3 - <<'PY'
           import re
           rows = re.findall(r"depends on axioms:\s*\[([^\]]*)\]", open("audit.log").read())
-          assert len(rows) == 6, rows
+          assert len(rows) == 8, rows
           for row in rows:
               assert set(map(str.strip, row.split(","))) <= {"propext", "Classical.choice", "Quot.sound"}, row
           PY
