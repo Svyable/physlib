@@ -40,6 +40,7 @@ noncomputable section
 
 /-! ## A. Sharp two-body decay -/
 
+/-- The coupled two-body Rayleigh inequality has gap two. -/
 lemma coupled_hasGap : coupled.HasGap 2 := by
   intro T hT
   norm_num [heat, coupled, Fintype.sum_bool] at hT
@@ -54,6 +55,7 @@ def exponentialTrajectory (t : ℝ) (i : Bool) : ℝ :=
 def exponentialRate (t : ℝ) (i : Bool) : ℝ :=
   if i then -2 * Real.exp (-2 * t) else 2 * Real.exp (-2 * t)
 
+/-- The explicit exponential trajectory satisfies the balance law at every real time. -/
 lemma exponential_heatBalance (t : ℝ) :
     coupled.IsHeatBalanceAt exponentialTrajectory (exponentialRate t) t := by
   have he : HasDerivAt (fun s : ℝ ↦ Real.exp (-2 * s))
@@ -70,7 +72,7 @@ lemma exponential_heatBalance (t : ℝ) :
       convert he.const_add 2 using 1
       ring
   · intro i
-    cases i <;> simp [inflow, coupled, exponentialTrajectory, exponentialRate, Fintype.sum_bool]
+    cases i <;> simp [inflow, coupled, exponentialTrajectory, exponentialRate]
       <;> ring
 
 /-- The gap-two exponential upper bound is attained by the explicit trajectory. -/
@@ -85,7 +87,7 @@ lemma coupled_exact_decay (t : ℝ) :
     ring
   rw [hm, hE, hE]
   norm_num
-  rw [← Real.exp_nat_mul]
+  rw [← Real.exp_natCast_mul]
   congr 1
   ring
 

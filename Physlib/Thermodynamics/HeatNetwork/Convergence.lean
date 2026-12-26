@@ -55,19 +55,23 @@ The denominator of the Rayleigh quotient is twice the quadratic deviation. -/
 def HasGap (gap : ℝ) : Prop :=
   ∀ T : ι → ℝ, N.heat T = 0 → 2 * gap * N.deviation 0 T ≤ N.dissipation T
 
+/-- The sum of positive heat capacities on a nonempty network is positive. -/
 lemma sum_capacity_pos [Nonempty ι] : 0 < ∑ i, N.capacity i :=
   Finset.sum_pos (fun i _ ↦ N.capacity_pos i) Finset.univ_nonempty
 
+/-- Subtracting a common temperature changes total heat by its capacity-weighted amount. -/
 lemma heat_sub_ref (r : ℝ) (T : ι → ℝ) :
     N.heat (fun i ↦ T i - r) = N.heat T - (∑ i, N.capacity i) * r := by
   simp only [heat, mul_sub, Finset.sum_sub_distrib, Finset.sum_mul]
 
+/-- Centering temperatures at their weighted mean gives zero total heat. -/
 lemma heat_sub_mean_eq_zero [Nonempty ι] (T : ι → ℝ) :
     N.heat (fun i ↦ T i - N.mean T) = 0 := by
   rw [N.heat_sub_ref, mean]
   field_simp [N.sum_capacity_pos.ne']
   ring
 
+/-- Dissipation depends only on pairwise differences. -/
 lemma dissipation_sub_ref (r : ℝ) (T : ι → ℝ) :
     N.dissipation (fun i ↦ T i - r) = N.dissipation T := by
   unfold dissipation
@@ -78,6 +82,7 @@ lemma dissipation_sub_ref (r : ℝ) (T : ι → ℝ) :
   intro j _
   ring
 
+/-- Centering a temperature vector is equivalent to shifting the deviation reference. -/
 lemma deviation_zero_sub_ref (r : ℝ) (T : ι → ℝ) :
     N.deviation 0 (fun i ↦ T i - r) = N.deviation r T := by
   simp only [deviation, sub_zero]
