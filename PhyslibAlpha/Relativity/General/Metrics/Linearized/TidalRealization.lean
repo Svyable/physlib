@@ -156,7 +156,8 @@ private lemma field_vacuum {T : Fin 3 → Fin 3 → ℝ}
   intro x a b
   have hr (i j : Ix) : linearizedRicci (field (extend T)) x i j = 0 := by
     rw [field_ricci hs, hη, htr]
-    cases i <;> cases j <;> simp [extend] <;> ring
+    cases i <;> cases j <;> simp [extend]
+    ring
   simp [linearizedEinstein, linearizedRicciScalar, hr]
 
 /-- Every symmetric trace-free block occurs at every point of a single smooth vacuum
