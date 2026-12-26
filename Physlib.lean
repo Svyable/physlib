@@ -176,6 +176,7 @@ public import Physlib.FluidDynamics.FluidFlow.Basic
 public import Physlib.FluidDynamics.FluidFlow.Continuity
 public import Physlib.FluidDynamics.FluidFlow.Incompressible
 public import Physlib.FluidDynamics.FluidFlow.IntervalBalance
+public import Physlib.FluidDynamics.FluidFlow.WholeLineBalance
 public import Physlib.FluidDynamics.FluidFlow.Kinematics
 public import Physlib.FluidDynamics.FluidFlow.Momentum
 public import Physlib.FluidDynamics.FluidFlow.Newtonian
