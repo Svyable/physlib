@@ -584,6 +584,7 @@ public import PhyslibAlpha.ProbabilisticTheory.Examples.GBit
 public import PhyslibAlpha.ProbabilisticTheory.Examples.NormCone
 public import PhyslibAlpha.ProbabilisticTheory.Examples.Qubit
 public import PhyslibAlpha.ProbabilisticTheory.Examples.Square
+public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.AdaptiveCompleteness
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.Automorphism
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.EntropyBlindness
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.EntropyBracket
@@ -611,10 +612,13 @@ public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.QuantumEntr
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.QubitEntropy
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.RationalEntropy
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.RationalFrames
+public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ResetCompactness
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ResetDecision
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ResetQutrit
+public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ResetSharpWidth
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ResetSpectrum
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ResetThreshold
+public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ResetVariation
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ResetWidth
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.SharpEntropy
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.SplitEntropy
