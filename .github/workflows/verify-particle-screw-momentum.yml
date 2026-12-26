@@ -15,11 +15,11 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
-          ref: fa2a21f7304f9f3b84789faea98aaeb482334c8f
+          ref: dba04993fc1125b4e936721613808dfc8d7adc88
       - name: Verify source revision and install elan
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = fa2a21f7304f9f3b84789faea98aaeb482334c8f
+          test "$(git rev-parse HEAD)" = dba04993fc1125b4e936721613808dfc8d7adc88
           curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
       - name: Fetch the Mathlib cache
@@ -48,12 +48,13 @@ jobs:
           #print axioms ClassicalMechanics.ChargedParticle.deriv_screwField
           #print axioms ClassicalMechanics.ChargedParticle.IsSolution.deriv_screwMomentum
           #print axioms ClassicalMechanics.ChargedParticle.IsSolution.screwMomentum_conserved
-          open ClassicalMechanics ClassicalMechanics.ChargedParticle Time Space InnerProductSpace
+          open ClassicalMechanics ClassicalMechanics.ChargedParticle Time Space InnerProductSpace Matrix
           example (o y : Space) (a : EuclideanSpace ℝ (Fin 3)) : screwField o 0 a y = a := by
-            unfold screwField
-            simp
+            ext i
+            fin_cases i <;> simp [screwField, cross_apply]
           example (o : Space) (ω : EuclideanSpace ℝ (Fin 3)) : screwField o ω 0 o = 0 := by
-            simp [screwField]
+            ext i
+            fin_cases i <;> simp [screwField, cross_apply]
           EOF
           lake env lean -DwarningAsError=true /tmp/StreamingTest.lean | tee /tmp/audit.log
           python3 - <<'PY'
