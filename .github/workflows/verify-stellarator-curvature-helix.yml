@@ -12,11 +12,11 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
-          ref: e9f1c8d053fa59c3213e9e7b4701ae38f7caee69
+          ref: 424850827d29a737181a4e644a0175e8930c3679
       - name: Verify source revision and install elan
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = e9f1c8d053fa59c3213e9e7b4701ae38f7caee69
+          test "$(git rev-parse HEAD)" = 424850827d29a737181a4e644a0175e8930c3679
           curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
       - name: Compile with warnings as errors
