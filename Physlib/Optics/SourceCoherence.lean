@@ -26,6 +26,7 @@ sources, atoms and mixtures without a pixel approximation.
 ## ii. Key results
 
 - `Optics.SourceCoherence.variance` gives the exact coherence deficit.
+- `Optics.SourceCoherence.leakage` bounds diffuse flux outside a noisy phase region.
 - `Optics.SourceCoherence.full_iff` describes all full contrast sources.
 - `Optics.SourceCoherence.lattice_support` localizes a planar distribution at full contrast.
 
@@ -94,6 +95,40 @@ lemma variance {θ : X → ℝ} (h : Measurable θ) :
   simp only [integral_const, probReal_univ, one_smul]
   ring
 
+/-- Mean squared discrepancy from a measured complex visibility. The squared
+measurement error adds exactly to the intrinsic contrast deficit. -/
+lemma measured_variance {θ : X → ℝ} (h : Measurable θ) (y : ℂ) :
+    (∫ x, ‖phasor (θ x) - y‖ ^ 2 ∂μ) =
+      1 - ‖coherence μ θ‖ ^ 2 + ‖coherence μ θ - y‖ ^ 2 := by
+  have hi := (integrable_phase μ h).mul_const (conj y)
+  rw [deviation θ y, integral_sub (integrable_const _) (hi.re.const_mul 2),
+    integral_const_mul, integral_re hi, integral_mul_const]
+  change (∫ _ : X, (1 + ‖y‖ ^ 2) ∂μ) - 2 * (coherence μ θ * conj y).re = _
+  simp only [integral_const, probReal_univ, one_smul, Complex.sq_norm,
+    Complex.normSq_apply, Complex.sub_re, Complex.sub_im, Complex.mul_re,
+    Complex.conj_re, Complex.conj_im]
+  ring
+
+/-- Upper bound on the brightness outside a joint phase tolerance region from
+finite noisy visibility data. The threshold is in summed squared chord units. -/
+lemma leakage {K : Type*} (B : Finset K) (θ : K → X → ℝ) (h : ∀ k, Measurable (θ k))
+    (y : K → ℂ) (ε : K → ℝ) (he : ∀ k ∈ B, ‖coherence μ (θ k) - y k‖ ≤ ε k)
+    (d : ℝ) :
+    d * μ.real {x | d ≤ ∑ k ∈ B, ‖phasor (θ k x) - y k‖ ^ 2} ≤
+      ∑ k ∈ B, (1 - ‖coherence μ (θ k)‖ ^ 2 + ε k ^ 2) := by
+  have hi (k : K) (_ : k ∈ B) : Integrable (fun x => ‖phasor (θ k x) - y k‖ ^ 2) μ := by
+    rw [deviation]
+    exact (integrable_const _).sub
+      (((integrable_phase μ (h k)).mul_const (conj (y k))).re.const_mul 2)
+  have hn : 0 ≤ᵐ[μ] fun x => ∑ k ∈ B, ‖phasor (θ k x) - y k‖ ^ 2 :=
+    Filter.Eventually.of_forall fun _ => Finset.sum_nonneg fun _ _ => sq_nonneg _
+  apply (mul_meas_ge_le_integral_of_nonneg hn (integrable_finsetSum _ hi) d).trans
+  rw [integral_finsetSum _ hi]
+  apply Finset.sum_le_sum
+  intro k hk
+  rw [measured_variance μ (h k)]
+  exact add_le_add le_rfl (pow_le_pow_left₀ (norm_nonneg _) (he k hk) _)
+
 /-!
 
 ## B. Equality and phase support
@@ -133,7 +168,8 @@ lemma full_iff {θ : X → ℝ} (h : Measurable θ) :
 
 open SpatialAliasing
 
-private lemma phase_class (u x y : Point) :
+/-- Two positions agree in phase exactly at an integral cycle offset. -/
+lemma phase_class (u x y : Point) :
     phasor (phase u x) = phasor (phase u y) ↔ ∃ m : ℤ, cycles u (x - y) = m := by
   have he : phase u (x - y) = phase u x - phase u y := by
     simp only [phase, cycles, Prod.fst_sub, Prod.snd_sub]
