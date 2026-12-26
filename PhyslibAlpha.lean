@@ -585,6 +585,7 @@ public import PhyslibAlpha.Plasma.ProjectedCurvature
 public import PhyslibAlpha.Plasma.RadialEscape
 public import PhyslibAlpha.Plasma.RadialProfile
 public import PhyslibAlpha.Plasma.Stellarator
+public import PhyslibAlpha.Plasma.UniformMoment
 public import PhyslibAlpha.ProbabilisticTheory.Algebra.Alternative
 public import PhyslibAlpha.ProbabilisticTheory.Algebra.Derivation
 public import PhyslibAlpha.ProbabilisticTheory.Algebra.NuclearInvolution
