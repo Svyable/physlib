@@ -572,6 +572,7 @@ public import PhyslibAlpha.Plasma.BoundaryReflection
 public import PhyslibAlpha.Plasma.CathodeStability
 public import PhyslibAlpha.Plasma.ChargeTransport
 public import PhyslibAlpha.Plasma.CubicTransport
+public import PhyslibAlpha.Plasma.CurrentExtrema
 public import PhyslibAlpha.Plasma.FieldZero
 public import PhyslibAlpha.Plasma.JoinIdentification
 public import PhyslibAlpha.Plasma.KineticDrift
