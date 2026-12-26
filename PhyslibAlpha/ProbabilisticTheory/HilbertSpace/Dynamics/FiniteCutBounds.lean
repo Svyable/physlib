@@ -154,4 +154,70 @@ lemma zero_iff_cut : optimum e Q R = 0 ↔ cutMin (Cut.flux q r) = 0 := by
   refine le_antisymm ((upper_sound_cuts e hq hb hn hr).trans (by exact_mod_cast hu)) ?_
   simpa [lowerCut,hz] using hl
 
+
+omit e hb hr in
+/-- The enclosure has a rate-independent multiplicative guarantee. -/
+lemma cut_factor {m : ℚ} (hm : 0 < m) (hf : ∀ i, m ≤ q i)
+    (hr' : ∀ i j, 0 ≤ r i j) :
+    m^3 * upperCut q r ≤ ((Fintype.card ι : ℚ)-1) * lowerCut q r := by
+  obtain ⟨s,hs,he⟩ := min_realized (Cut.flux q r)
+  obtain ⟨_,ha,hb'⟩ := mem_filter.mp hs
+  have side (b : Bool) (h : ∃ i, s i = b) : m ≤ sideMass q s b := by
+    obtain ⟨i,hi⟩ := h
+    exact (hf i).trans (single_le_sum (f := q) (fun j _ => (hq j).le)
+      (mem_filter.mpr ⟨mem_univ _,hi⟩))
+  let P := sideMass q s true
+  let T := sideMass q s false
+  have hp : m ≤ P := side true ha
+  have ht : m ≤ T := side false hb'
+  have hsum : P + T = 1 := by
+    unfold P T sideMass Cut.side
+    rw [sum_filter,sum_filter,← sum_add_distrib,← hn]
+    refine sum_congr rfl fun i _ => ?_
+    cases s i <;> simp
+  have hd : m ≤ 2 * (P*T) := by
+    have h1 := mul_le_mul_of_nonneg_right hp (hm.trans_le ht).le
+    have h2 := mul_le_mul_of_nonneg_right ht (hm.trans_le hp).le
+    linarith only [h1,h2,congrArg (fun x => m*x) hsum]
+  let M := (univ.image q).min' (univ_nonempty.image q)
+  have hM : m ≤ M := by
+    obtain ⟨i,_,hi⟩ := mem_image.mp (show M ∈ univ.image q from min'_mem _ _)
+    exact (hf i).trans_eq hi
+  have hu : upperCut q r ≤ Cut.flux q r s / (P*T) :=
+    min'_le _ _ (mem_image_of_mem (cutRate q r) hs)
+  have hF := flux_nonnegative hq hr' s
+  have hn' : 0 < (Fintype.card ι : ℚ)-1 :=
+    sub_pos.mpr (by exact_mod_cast Fintype.one_lt_card (α := ι))
+  have hl : ((Fintype.card ι : ℚ)-1) * lowerCut q r = M^2 * (2 * Cut.flux q r s) := by
+    rw [he]
+    unfold lowerCut M
+    field_simp <;> ring
+  rw [hl]
+  apply le_trans (mul_le_mul_of_nonneg_left hu (pow_nonneg hm.le 3))
+  rw [← mul_div_assoc,div_le_iff₀ (mul_pos (hm.trans_le hp) (hm.trans_le ht))]
+  have h3 := mul_le_mul (pow_le_pow_left₀ hm.le hM 2) hd hm.le (sq_nonneg M)
+  linarith only [mul_le_mul_of_nonneg_right h3 hF]
+
+/-- A multiplicative promise suffices without knowing any spectral gap. -/
+lemma factor_decision {m t : ℚ} (hm : 0 < m) (hf : ∀ i, m ≤ q i)
+    (ht : (t : ℝ) ≤ optimum e Q R ∨
+      ((Fintype.card ι : ℝ)-1) * optimum e Q R < (m : ℝ)^3 * t)
+    {n : ℕ} (hd : scanDepth q r t ≤ n) :
+    level q r t n = true ↔ (t : ℝ) ≤ optimum e Q R := by
+  rcases ht with h | h
+  · refine ⟨fun _ => h,fun _ => ?_⟩
+    by_contra hh
+    rw [Bool.not_eq_true] at hh
+    exact h.not_gt ((refutation_iff e q r hq hn hr hb t).mp ⟨n,hh⟩)
+  refine scan_decision e hq hb hn hr ?_ hd
+  right
+  have hu : (m : ℝ)^3 * upperCut q r ≤ ((Fintype.card ι : ℝ)-1) * lowerCut q r := by
+    exact_mod_cast cut_factor hq hn hm hf hr
+  have hd' : 0 < (Fintype.card ι : ℝ)-1 :=
+    sub_pos.mpr (by exact_mod_cast Fintype.one_lt_card (α := ι))
+  have hlt := (hu.trans (mul_le_mul_of_nonneg_left
+    (lower_sound_cuts e hq hb hn hr) hd'.le)).trans_lt h
+  have hm' : 0 < (m : ℝ) := by exact_mod_cast hm
+  exact Rat.cast_lt.mp (lt_of_mul_lt_mul_left hlt (pow_nonneg hm'.le 3))
+
 end QuantumRelaxation.Grid

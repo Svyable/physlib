@@ -50,7 +50,7 @@ jobs:
           #eval upperCut u (fun _ _ => 0)
           LEAN
           lake env lean /tmp/Regression.lean | tee regression.log
-          test "$(cat regression.log)" = "$(printf '2\n5\nfalse\ntrue\nfalse\n4/81\n2\n5\n0\n0')"
+          test "$(cat regression.log)" = "$(printf '2\n5\nfalse\ntrue\nfalse\n4 / 81\n2\n5\n0\n0')"
           cat > /tmp/Audit.lean <<'LEAN'
           import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.EntropyCut
           import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.EntropySwap
@@ -88,12 +88,14 @@ jobs:
           #print axioms QuantumRelaxation.Grid.lower_sound_cuts
           #print axioms QuantumRelaxation.Grid.scan_decision
           #print axioms QuantumRelaxation.Grid.zero_iff_cut
+          #print axioms QuantumRelaxation.Grid.cut_factor
+          #print axioms QuantumRelaxation.Grid.factor_decision
           LEAN
           lake env lean /tmp/Audit.lean | tee audit.log
           python3 - <<'PY'
           import re
           rows = re.findall(r"depends on axioms:\s*\[([^\]]*)\]", open("audit.log").read())
-          assert len(rows) == 31, rows
+          assert len(rows) == 33, rows
           for row in rows:
               assert set(map(str.strip, row.split(","))) <= {"propext", "Classical.choice", "Quot.sound"}
           PY
