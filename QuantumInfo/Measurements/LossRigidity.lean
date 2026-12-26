@@ -271,7 +271,7 @@ lemma strict_first (s : Bank D M) (w : M → ℝ) (hw : ∀ i, 0 ≤ w i)
   cases n with
   | zero => omega
   | succ n =>
-    simp only [absorbed, hs, ↓reduceIte]
+    simp only [absorbed, hs]
     exact le_add_of_nonneg_right (add_nonneg
       (absorbed_nonneg _ _ _ _ _ n _ _ (hit_nonneg hw _))
       (absorbed_nonneg _ _ _ _ _ n _ _ (miss_nonneg hw _)))
