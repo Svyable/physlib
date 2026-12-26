@@ -32,8 +32,8 @@ weights need no normalization in the ratio of retained hits to all retained tria
 
 ## iii. Table of contents
 
-* A. Retained weights
-* B. Bounds and equality
+- A. Retained weights
+- B. Bounds and equality
 
 ## iv. References
 
