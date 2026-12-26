@@ -47,6 +47,7 @@ jobs:
           #print axioms GuessTrial.Receptor.trigger_mono
           #print axioms GuessTrial.Receptor.trigger_lt_iff
           #print axioms GuessTrial.Receptor.ever_le
+          noncomputable section
           open GuessTrial
 
           -- A one-microvolt signal bound, a six-microvolt trigger and one microvolt RMS noise.
@@ -79,12 +80,38 @@ jobs:
           lemma frozen_blind (q : Receptor) (hf : (q.memory : ℝ) = 1) :
               (q.trigger 1 : ℝ) = (q.trigger 0 : ℝ) := by
             rw [← sub_eq_zero, Receptor.trigger_sub, hf, sub_self, mul_zero, zero_mul]
+
+          open GuessTrial.Outcome
+
+          def fair : Prob := ⟨1/2, by constructor <;> norm_num⟩
+          def adaptiveStake : History → Prob
+            | .miss :: _ => 0
+            | _ => 1
+          def adaptive : Strategy := sensorScore (fun _ => fair) adaptiveStake
+
+          lemma adaptive_calibrated : adaptive.ever (fun _ => binaryLaw fair) 20 ≤ 1/20 :=
+            sensor_ever_le (fun _ => fair) (fun _ => fair) adaptiveStake (fun _ => le_rfl) (by norm_num)
+
+          lemma order_matters :
+              adaptive.wealth [hit, miss] = 1/2 ∧ adaptive.wealth [miss, hit] = 3/4 := by
+            norm_num [adaptive, sensorScore, Strategy.wealth, fair, adaptiveStake]
+
+          lemma lookahead_fails :
+              1 < (binaryLaw fair).mean (adaptive.up []) (adaptive.down [miss]) 1 := by
+            norm_num [binaryLaw, Law.mean, fair, adaptive, sensorScore, adaptiveStake]
+
+          #print axioms weak_coil
+          #print axioms residual_occupancy
+          #print axioms frozen_blind
+          #print axioms adaptive_calibrated
+          #print axioms order_matters
+          #print axioms lookahead_fails
           LEAN
           lake env lean -DwarningAsError=true /tmp/CheckModel.lean | tee audit.log
           python3 - <<'PY'
           import re
           results = re.findall(r"'([^']+)' (?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)", open("audit.log").read())
-          assert len(results) == 8, results
+          assert len(results) == 14, results
           for name, axioms in results:
               assert set(filter(None, map(str.strip, axioms.split(",")))) <= {"propext", "Classical.choice", "Quot.sound"}, name
           PY
