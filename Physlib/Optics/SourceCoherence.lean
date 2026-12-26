@@ -26,6 +26,7 @@ sources, atoms and mixtures without a pixel approximation.
 ## ii. Key results
 
 - `Optics.SourceCoherence.variance` gives the exact coherence deficit.
+- `Optics.SourceCoherence.leakage` bounds diffuse flux outside a noisy phase region.
 - `Optics.SourceCoherence.full_iff` describes all full contrast sources.
 - `Optics.SourceCoherence.lattice_support` localizes a planar distribution at full contrast.
 
@@ -167,7 +168,8 @@ lemma full_iff {θ : X → ℝ} (h : Measurable θ) :
 
 open SpatialAliasing
 
-private lemma phase_class (u x y : Point) :
+/-- Two positions agree in phase exactly at an integral cycle offset. -/
+lemma phase_class (u x y : Point) :
     phasor (phase u x) = phasor (phase u y) ↔ ∃ m : ℤ, cycles u (x - y) = m := by
   have he : phase u (x - y) = phase u x - phase u y := by
     simp only [phase, cycles, Prod.fst_sub, Prod.snd_sub]
