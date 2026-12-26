@@ -387,6 +387,40 @@ lemma magneticFieldMatrix_eq_propogator_cross_electricField {d : ℕ}
     funext x
     field_simp
 
+/-- For a known propagation direction, an electric field record along a uniformly
+moving trajectory determines the electric field everywhere if the detector moves
+through all phases. One magnetic field measurement fixes the constant matrix left
+undetermined by the electric field. The conclusion concerns fields only. -/
+lemma fields_eq_of_detector_eq {d : ℕ} {𝓕 : FreeSpace}
+    {A D : ElectromagneticPotential d} {s : Direction d}
+    (P : IsPlaneWave 𝓕 A s) (Q : IsPlaneWave 𝓕 D s)
+    (hA : ContDiff ℝ 2 A) (hD : ContDiff ℝ 2 D)
+    (x v : Space d) (hv : ⟪v, s.unit⟫_ℝ ≠ 𝓕.c.1)
+    (he : ∀ t : Time, A.electricField 𝓕.c t (x + t.val • v) =
+      D.electricField 𝓕.c t (x + t.val • v))
+    (t₀ : Time) (y : Space d)
+    (hb : A.magneticFieldMatrix 𝓕.c t₀ y = D.magneticFieldMatrix 𝓕.c t₀ y) :
+    A.electricField 𝓕.c = D.electricField 𝓕.c ∧
+      A.magneticFieldMatrix 𝓕.c = D.magneticFieldMatrix 𝓕.c := by
+  have hE : A.electricField 𝓕.c = D.electricField 𝓕.c := by
+    obtain ⟨f, hf⟩ := P.1
+    obtain ⟨g, hg⟩ := Q.1
+    rw [hf, hg] at he ⊢
+    have hfg : f = g := by
+      funext u
+      rw [← planeWave_detector_recover f 𝓕.c s x v hv u,
+        ← planeWave_detector_recover g 𝓕.c s x v hv u]
+      exact he _
+    rw [hfg]
+  refine ⟨hE, ?_⟩
+  funext t z ij
+  obtain ⟨i, j⟩ := ij
+  obtain ⟨a, ha⟩ := P.magneticFieldMatrix_eq_propogator_cross_electricField hA i j
+  obtain ⟨b, hgm⟩ := Q.magneticFieldMatrix_eq_propogator_cross_electricField hD i j
+  have h₀ := congrFun hb (i, j)
+  rw [ha, hgm, hE] at h₀ ⊢
+  rw [add_left_cancel h₀]
+
 /-!
 
 ## C. The electric field in terms of the magnetic field
