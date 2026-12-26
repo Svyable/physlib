@@ -65,7 +65,9 @@ def BlockDiff (E : SpaceTime 3 → SpatialBlock) (x : SpaceTime 3) : Prop :=
 private lemma dweight (he : BlockDiff E x) (hb : BlockDiff B x) (i j : Fin 3) :
     ∂_ τ (fun y => E y i j * E y i j + B y i j * B y i j) x =
       2 * (E x i j * ∂_ τ (fun y => E y i j) x + B x i j * ∂_ τ (fun y => B y i j) x) := by
-  rw [SpaceTime.deriv_add_at τ ((he i j).mul (he i j)) ((hb i j).mul (hb i j)),
+  have ha : DifferentiableAt ℝ (fun y => E y i j * E y i j) x := (he i j).mul (he i j)
+  have hc : DifferentiableAt ℝ (fun y => B y i j * B y i j) x := (hb i j).mul (hb i j)
+  rw [SpaceTime.deriv_add_at τ ha hc,
     SpaceTime.deriv_mul_at τ (he i j) (he i j), SpaceTime.deriv_mul_at τ (hb i j) (hb i j)]
   ring
 
@@ -76,9 +78,13 @@ private lemma dflux (he : BlockDiff E x) (hb : BlockDiff B x) (i k : Fin 3) :
       E x i (k + 1) * ∂_ (sp k) (fun y => B y i (k + 2)) x -
       (∂_ (sp k) (fun y => E y i (k + 2)) x * B x i (k + 1) +
       E x i (k + 2) * ∂_ (sp k) (fun y => B y i (k + 1)) x)) := by
-  have ha := (he i (k + 1)).mul (hb i (k + 2))
-  have hc := (he i (k + 2)).mul (hb i (k + 1))
-  rw [SpaceTime.deriv_const_mul_at _ _ (ha.sub hc), SpaceTime.deriv_sub_at _ ha hc,
+  have ha : DifferentiableAt ℝ (fun y => E y i (k + 1) * B y i (k + 2)) x :=
+    (he i (k + 1)).mul (hb i (k + 2))
+  have hc : DifferentiableAt ℝ (fun y => E y i (k + 2) * B y i (k + 1)) x :=
+    (he i (k + 2)).mul (hb i (k + 1))
+  have hd : DifferentiableAt ℝ (fun y => E y i (k + 1) * B y i (k + 2) -
+      E y i (k + 2) * B y i (k + 1)) x := ha.sub hc
+  rw [SpaceTime.deriv_const_mul_at _ _ hd, SpaceTime.deriv_sub_at _ ha hc,
     SpaceTime.deriv_mul_at _ (he i (k + 1)) (hb i (k + 2)),
     SpaceTime.deriv_mul_at _ (he i (k + 2)) (hb i (k + 1))]
 

@@ -67,8 +67,10 @@ private lemma deriv_lowered (h : ConnectionC2 P x) (l a b m n : FrameIndex) :
         ∂_ l (∂_ n (fun y => linearizedChristoffel P y a m b)) x) := by
   have hm := SpaceTime.deriv_differentiableAt m (h a n b)
   have hn := SpaceTime.deriv_differentiableAt n (h a m b)
+  have hd : DifferentiableAt ℝ (fun y => ∂_ m (fun z => linearizedChristoffel P z a n b) y -
+      ∂_ n (fun z => linearizedChristoffel P z a m b) y) x := hm.sub hn
   unfold loweredCurvature linearizedRiemann
-  rw [SpaceTime.deriv_const_mul_at l _ (hm.sub hn), SpaceTime.deriv_sub_at l hm hn]
+  rw [SpaceTime.deriv_const_mul_at l _ hd, SpaceTime.deriv_sub_at l hm hn]
 
 /-- The derivative of a curl has zero cyclic sum even without the vacuum equation. -/
 lemma linearized_bianchi (h : ConnectionC2 P x) : FlatBianchi (loweredCurvature P) x := by
