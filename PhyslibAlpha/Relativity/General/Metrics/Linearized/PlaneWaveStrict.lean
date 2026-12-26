@@ -102,8 +102,9 @@ private lemma contact (h : ContDiff ℝ 2 W.profile)
   have hdd (t : ℝ) : HasDerivAt g (s * (2 * W.tide i j t) - 2 * M) t := by
     rw [← W.strain_second i j h t]
     have hh := (hv.differentiable (by norm_num) t).hasDerivAt
-    simpa only [mul_one] using (hh.const_mul s).sub
-      (((hasDerivAt_id' t).sub_const r).const_mul (2 * M))
+    have hu := (hh.const_mul s).sub (((hasDerivAt_id' t).sub_const r).const_mul (2 * M))
+    rw [mul_one] at hu
+    exact hu
   have hg' : Differentiable ℝ g := fun t => (hdd t).differentiableAt
   have hanti : AntitoneOn g (Icc a b) := by
     apply antitoneOn_of_deriv_nonpos (convex_Icc a b) hg'.continuous.continuousOn
