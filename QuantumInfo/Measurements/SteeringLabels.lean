@@ -112,18 +112,20 @@ lemma response_mem_span (e : MEnsemble Qubit I) (r : I → ProbDistribution Bool
   · simp [mass, hi]
   · exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨i, hi, rfl⟩)
 
-/-- Even a model with repeated labels needs four different states of positive weight. -/
-lemma active_states_ge_four (P : Triad) {a b c : ℝ} (ha : a ≠ 0) (hb : b ≠ 0) (hc : c ≠ 0)
+/-- The dimension argument needs independence, even if the directions are not orthogonal. -/
+lemma active_states_ge_four_of_independent (A B C : HermitianMat Qubit ℂ)
+    (hind : LinearIndependent ℝ ![(1 : HermitianMat Qubit ℂ), A, B, C])
+    {a b c : ℝ} (ha : a ≠ 0) (hb : b ≠ 0) (hc : c ≠ 0)
     (e : MEnsemble Qubit I) (r s t : I → ProbDistribution Bool)
-    (hr : response e r = noisy P.z a) (hs : response e s = noisy P.x b)
-    (ht : response e t = noisy P.y c) : 4 ≤ (activeStates e).ncard := by
+    (hr : response e r = noisy A a) (hs : response e s = noisy B b)
+    (ht : response e t = noisy C c) : 4 ≤ (activeStates e).ncard := by
   let S := Submodule.span ℝ (activeStates e)
-  obtain ⟨hi, hz⟩ := recover_axis S P.z ha (by rw [← hr]; exact response_mem_span e r)
-  have hx := (recover_axis S P.x hb (by rw [← hs]; exact response_mem_span e s)).2
-  have hy := (recover_axis S P.y hc (by rw [← ht]; exact response_mem_span e t)).2
+  obtain ⟨hi, hz⟩ := recover_axis S A ha (by rw [← hr]; exact response_mem_span e r)
+  have hx := (recover_axis S B hb (by rw [← hs]; exact response_mem_span e s)).2
+  have hy := (recover_axis S C hc (by rw [← ht]; exact response_mem_span e t)).2
   have hf : (activeStates e).Finite := (Set.toFinite _).image _
   let := hf.fintype
-  have hle : Submodule.span ℝ (Set.range ![(1 : HermitianMat Qubit ℂ), P.z, P.x, P.y]) ≤ S := by
+  have hle : Submodule.span ℝ (Set.range ![(1 : HermitianMat Qubit ℂ), A, B, C]) ≤ S := by
     apply Submodule.span_le.mpr
     rintro _ ⟨j, rfl⟩
     fin_cases j
@@ -132,8 +134,15 @@ lemma active_states_ge_four (P : Triad) {a b c : ℝ} (ha : a ≠ 0) (hb : b ≠
     · exact hx
     · exact hy
   have hd := Submodule.finrank_mono hle
-  rw [finrank_span_eq_card (triad_independent P), Fintype.card_fin] at hd
+  rw [finrank_span_eq_card hind, Fintype.card_fin] at hd
   exact hd.trans (finrank_span_le_ncard _ hf)
+
+/-- Even a model with repeated labels needs four different states of positive weight. -/
+lemma active_states_ge_four (P : Triad) {a b c : ℝ} (ha : a ≠ 0) (hb : b ≠ 0) (hc : c ≠ 0)
+    (e : MEnsemble Qubit I) (r s t : I → ProbDistribution Bool)
+    (hr : response e r = noisy P.z a) (hs : response e s = noisy P.x b)
+    (ht : response e t = noisy P.y c) : 4 ≤ (activeStates e).ncard :=
+  active_states_ge_four_of_independent P.z P.x P.y (triad_independent P) ha hb hc e r s t hr hs ht
 
 /-! ## C. Sharp label count -/
 
