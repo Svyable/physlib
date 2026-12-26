@@ -1,0 +1,81 @@
+name: Reversible entropy production replay
+on:
+  push:
+    branches: ['research/reversible-entropy-production']
+  pull_request:
+    paths:
+      - 'Physlib/StatisticalMechanics/CanonicalEnsemble/EntropyProduction.lean'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  kernel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Exact head and toolchain
+        run: |
+          set -euxo pipefail
+          test "$(git rev-parse HEAD)" = "${{ github.event.pull_request.head.sha || github.sha }}"
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Build actual Physlib module
+        run: |
+          set -euxo pipefail
+          lake exe cache get
+          lake build Physlib.StatisticalMechanics.CanonicalEnsemble.EntropyProduction Physlib.StatisticalMechanics.CanonicalEnsemble.SpecificCases.TwoState
+          lake env lean -DwarningAsError=true Physlib/StatisticalMechanics/CanonicalEnsemble/EntropyProduction.lean
+          if grep -nE '\b(sorry|admit|native_decide)\b|^[[:space:]]*axiom ' Physlib/StatisticalMechanics/CanonicalEnsemble/EntropyProduction.lean; then exit 1; fi
+      - name: Audit and replay actual public module
+        run: |
+          set -euxo pipefail
+          cat > /tmp/EntropyProductionAudit.lean <<'LEAN'
+          import Physlib.StatisticalMechanics.CanonicalEnsemble.EntropyProduction
+          import Physlib.StatisticalMechanics.CanonicalEnsemble.SpecificCases.TwoState
+          open Real Temperature CanonicalEnsemble
+          #print axioms CanonicalEnsemble.reversibleFlux_eq_rate
+          #print axioms CanonicalEnsemble.sum_reversibleFlux_eq_zero
+          #print axioms CanonicalEnsemble.entropyProduction_nonneg
+          #print axioms CanonicalEnsemble.entropyProduction_eq_zero_iff
+          #print axioms CanonicalEnsemble.entropyProduction_eq_zero_iff_eq
+          #print axioms CanonicalEnsemble.sum_reversibleFlux_mul_log_eq_neg_production
+          #print axioms CanonicalEnsemble.hasDerivAt_relativeEntropy_reversible
+          #print axioms CanonicalEnsemble.canonicalRelativeEntropy_eq_sum_log_ratio
+          theorem twoStateDissipation (kB : BoltzmannConstant) (T : Temperature) :
+              entropyProduction (fun i : Fin 2 => if i = 0 then (3 : ℝ) / 4 else 1 / 4)
+                ((twoState 0 0).probability kB T) (fun i j => if i = j then 0 else 1) =
+                  Real.log 3 := by
+            have hq0 : (twoState 0 0).probability kB T 0 = (1 : ℝ) / 2 := by
+              rw [twoState_probability_fst]; simp
+            have hq1 : (twoState 0 0).probability kB T 1 = (1 : ℝ) / 2 := by
+              rw [twoState_probability_snd]; simp
+            have hlog : Real.log ((3 : ℝ) / 2) - Real.log (1 / 2) = Real.log 3 := by
+              rw [← Real.log_div (by norm_num : (3 : ℝ) / 2 ≠ 0)
+                (by norm_num : (1 : ℝ) / 2 ≠ 0)]
+              norm_num
+            norm_num [entropyProduction, Fin.sum_univ_two, hq0, hq1]
+            linarith
+          theorem twoStateEquilibriumDissipation (kB : BoltzmannConstant) (T : Temperature) :
+              entropyProduction ((twoState 0 0).probability kB T)
+                ((twoState 0 0).probability kB T) (fun i j => if i = j then 0 else 1) = 0 := by
+            have hq := probability_pos kB (twoState 0 0) T
+            apply (entropyProduction_eq_zero_iff _ _ _ hq hq (by intro i j; split <;> norm_num)).mpr
+            intro i j _
+            rw [div_self (hq i).ne', div_self (hq j).ne']
+          #print axioms twoStateDissipation
+          #print axioms twoStateEquilibriumDissipation
+          LEAN
+          lake env lean -DwarningAsError=true /tmp/EntropyProductionAudit.lean | tee audit.log
+          python3 - <<'PY'
+          import re
+          s=open("audit.log").read()
+          rows=re.findall(r"'([^']+)' (?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)",s)
+          assert len(rows)==10,rows
+          for n,a in rows:
+              assert set(filter(None,map(str.strip,a.split(",")))) <= {"propext","Classical.choice","Quot.sound"},(n,a)
+          PY
+          lake env leanchecker --verbose Physlib.StatisticalMechanics.CanonicalEnsemble.EntropyProduction
