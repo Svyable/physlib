@@ -125,7 +125,7 @@ private lemma evolve_mode {A : H →L[ℂ] H} {μ : ℂ}
     lindbladEvolution ℏ Hm L t A = Complex.exp (t * μ) • A := by
   rw [Complex.exp_eq_exp_ℂ]
   refine ContinuousLinearMap.exp_apply_of_apply_eq_smul ?_
-  rw [ContinuousLinearMap.smul_apply, h, smul_smul]
+  rw [smul_apply, h, smul_smul]
 
 /-- The centered projection is an exact eigenmode of the evolution. -/
 lemma reset_centered (h : Reset P L γ q) (hc : ∀ i, Commute (P i) (G ℏ Hm))
