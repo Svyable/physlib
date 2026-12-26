@@ -15,12 +15,12 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
-          ref: 791d30662f89a9542110e99162921d91fcaac9c1
+          ref: 8537757100a69cf37fc3f5ad23cc1cb9ea5a4b18
       - name: Confirm source and install Lean
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "791d30662f89a9542110e99162921d91fcaac9c1"
-          if grep -nE '\b(sorry|admit|native_decide|axiom)\b' PhyslibAlpha/Relativity/General/Bondi/Memory.lean PhyslibAlpha/Relativity/General/Bondi/AngularMemory.lean PhyslibAlpha/Relativity/General/Bondi/PolynomialNews.lean PhyslibAlpha/Relativity/General/Bondi/FiniteNews.lean PhyslibAlpha/Relativity/General/Bondi/Quadrupole.lean; then exit 1; fi
+          test "$(git rev-parse HEAD)" = "8537757100a69cf37fc3f5ad23cc1cb9ea5a4b18"
+          if grep -nE '\b(sorry|admit|native_decide|axiom)\b' PhyslibAlpha/Relativity/General/Bondi/Memory.lean PhyslibAlpha/Relativity/General/Bondi/AngularMemory.lean PhyslibAlpha/Relativity/General/Bondi/PolynomialNews.lean PhyslibAlpha/Relativity/General/Bondi/FiniteNews.lean PhyslibAlpha/Relativity/General/Bondi/Quadrupole.lean PhyslibAlpha/Relativity/General/Bondi/Pulse.lean; then exit 1; fi
           cat lean-toolchain
           curl --retry 5 --retry-all-errors -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
@@ -32,7 +32,7 @@ jobs:
           LAKE_CONFIG="$PWD/lake-cache.toml" lake cache get --scope="$scope/physlib" || echo "No core cache"
           if test -d .lake/cache/revisions/Physlib; then mv .lake/cache/revisions/Physlib /tmp/core-revisions; fi
           LAKE_CONFIG="$PWD/lake-cache.toml" lake cache get --scope="$scope/alpha" || echo "No alpha cache"
-          if ! lake build PhyslibAlpha.Relativity.General.Bondi.Memory PhyslibAlpha.Relativity.General.Bondi.AngularMemory PhyslibAlpha.Relativity.General.Bondi.PolynomialNews PhyslibAlpha.Relativity.General.Bondi.FiniteNews PhyslibAlpha.Relativity.General.Bondi.Quadrupole; then
+          if ! lake build PhyslibAlpha.Relativity.General.Bondi.Memory PhyslibAlpha.Relativity.General.Bondi.AngularMemory PhyslibAlpha.Relativity.General.Bondi.PolynomialNews PhyslibAlpha.Relativity.General.Bondi.FiniteNews PhyslibAlpha.Relativity.General.Bondi.Quadrupole PhyslibAlpha.Relativity.General.Bondi.Pulse; then
             cat > /tmp/Combined.lean <<'LEAN'
           import Mathlib.Analysis.Calculus.Deriv.Mul
           import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
@@ -48,6 +48,7 @@ jobs:
             sed -n '/^namespace GeneralRelativity.Bondi/,$p' PhyslibAlpha/Relativity/General/Bondi/PolynomialNews.lean >> /tmp/Combined.lean
             sed -n '/^namespace GeneralRelativity.Bondi/,$p' PhyslibAlpha/Relativity/General/Bondi/FiniteNews.lean >> /tmp/Combined.lean
             sed -n '/^namespace GeneralRelativity.Bondi/,$p' PhyslibAlpha/Relativity/General/Bondi/Quadrupole.lean >> /tmp/Combined.lean
+            sed -n '/^namespace GeneralRelativity.Bondi/,$p' PhyslibAlpha/Relativity/General/Bondi/Pulse.lean >> /tmp/Combined.lean
             lake env lean /tmp/Combined.lean
             exit 1
           fi
@@ -61,6 +62,8 @@ jobs:
           lake env leanchecker --verbose PhyslibAlpha.Relativity.General.Bondi.FiniteNews
           lake env lean -DwarningAsError=true PhyslibAlpha/Relativity/General/Bondi/Quadrupole.lean
           lake env leanchecker --verbose PhyslibAlpha.Relativity.General.Bondi.Quadrupole
+          lake env lean -DwarningAsError=true PhyslibAlpha/Relativity/General/Bondi/Pulse.lean
+          lake env leanchecker --verbose PhyslibAlpha.Relativity.General.Bondi.Pulse
       - name: Audit public declarations
         run: |
           set -euo pipefail
@@ -70,6 +73,7 @@ jobs:
           import PhyslibAlpha.Relativity.General.Bondi.PolynomialNews
           import PhyslibAlpha.Relativity.General.Bondi.FiniteNews
           import PhyslibAlpha.Relativity.General.Bondi.Quadrupole
+          import PhyslibAlpha.Relativity.General.Bondi.Pulse
           #print axioms GeneralRelativity.Bondi.memory_balance
           #print axioms GeneralRelativity.Bondi.radiation_zero_iff
           #print axioms GeneralRelativity.Bondi.memory_lower_bound
@@ -85,12 +89,19 @@ jobs:
           #print axioms GeneralRelativity.Bondi.quadrupole_regular
           #print axioms GeneralRelativity.Bondi.quadrupole_inversion
           #print axioms GeneralRelativity.Bondi.quadrupole_monopole
+          #print axioms GeneralRelativity.Bondi.pulse_derivative
+          #print axioms GeneralRelativity.Bondi.pulse_energy
+          #print axioms GeneralRelativity.Bondi.pulse_balance
+          #print axioms GeneralRelativity.Bondi.pulse_endpoints
+          #print axioms GeneralRelativity.Bondi.pulse_reconstruction
+          #print axioms GeneralRelativity.Bondi.pulse_degeneracy
+          #print axioms GeneralRelativity.Bondi.pulse_cancellation
           LEAN
           lake env lean -DwarningAsError=true /tmp/TidalAudit.lean | tee audit.log
           python3 - <<'PY'
           import re
           rows=re.findall(r"'([^']+)' (?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)",open("audit.log").read())
-          assert len(rows)==15,rows
+          assert len(rows)==22,rows
           for n,a in rows:
               assert set(filter(None,map(str.strip,a.split(",")))) <= {"propext","Classical.choice","Quot.sound"},(n,a)
           PY
