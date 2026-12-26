@@ -574,6 +574,7 @@ public import PhyslibAlpha.Plasma.FieldZero
 public import PhyslibAlpha.Plasma.JoinIdentification
 public import PhyslibAlpha.Plasma.KineticDrift
 public import PhyslibAlpha.Plasma.ReflectionAmbiguity
+public import PhyslibAlpha.Plasma.SingularTracking
 public import PhyslibAlpha.Plasma.TurningPoint
 public import PhyslibAlpha.Plasma.TwoStream
 public import PhyslibAlpha.Plasma.VirtualCathode
