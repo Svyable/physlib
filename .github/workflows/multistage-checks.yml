@@ -1,7 +1,7 @@
 name: Multistage direct conversion
 on:
   pull_request:
-    branches: ['research/mirror-collector', 'research/multistage-voltage', 'research/multistage-loss', 'research/multistage-output', 'research/multistage-plant', 'research/space-charge-feedback', 'research/plasma-ignition', 'research/plasma-stability', 'research/sustained-conversion']
+    branches: ['research/mirror-collector', 'research/multistage-voltage', 'research/multistage-loss', 'research/multistage-output', 'research/multistage-plant', 'research/space-charge-feedback', 'research/plasma-ignition', 'research/plasma-stability', 'research/sustained-conversion', 'research/plasma-response']
 permissions:
   contents: read
 jobs:
@@ -35,7 +35,7 @@ jobs:
           python3 scripts/lint/required/alpha/noAlphaImports.py
           scripts/lint/required/alpha/alphaPythonLinters.sh
           git diff --exit-code
-          for mod in Multistage RecoveryLoss CollectorOutput PlantBalance SpaceCharge IgnitionThreshold OperatingStability SustainedConversion PlasmaResponse; do
+          for mod in Multistage RecoveryLoss CollectorOutput PlantBalance SpaceCharge IgnitionThreshold OperatingStability SustainedConversion PlasmaResponse CoupledStability; do
             src="$dir/$mod.lean"
             if grep -nE '\b(sorry|admit|axiom|native_decide)\b' "$src"; then exit 1; fi
             lake build "$ns.$mod"
@@ -48,7 +48,7 @@ jobs:
           python3 - <<'PY'
           import re
           rows = re.findall(r"'([^']+)' depends on axioms:\s*\[([^\]]*)\]", open("/tmp/axioms.log").read())
-          assert len({name for name, _ in rows}) == 72, rows
+          assert len({name for name, _ in rows}) == 77, rows
           for name, axioms in rows:
               assert set(map(str.strip, axioms.split(','))) <= {'propext', 'Classical.choice', 'Quot.sound'}, name
           print('Audited',len(rows),'declarations.')
@@ -282,5 +282,21 @@ jobs:
               rw [show (4 : ℝ) = 2 ^ 2 by norm_num]
               exact Real.sqrt_sq (by norm_num)
             norm_num [advanceTemperature, sample, u, i, hs]
+          LEAN
+          lake env lean -DwarningAsError=true /tmp/Check.lean
+          cat >/tmp/Check.lean <<'LEAN'
+          import PhyslibAlpha.ClassicalMechanics.ChargedParticle.CoupledStability
+          import Mathlib.Tactic.NormNum
+          import Mathlib.Tactic.Ring
+          open ClassicalMechanics.DirectConverter
+          example : thermalRate (1 / 8) 4 (1 / 2) 1 = 5 / 8 := by norm_num [thermalRate]
+          example : CoupledStable (thermalStep (fun t => 4 * t - 13)
+              (fun t => 1 / 2 * t + 1) (1 / 8)) (4, 3) := by
+            apply thermal_stable (l := 3) (u := 5) (m := 4) (M := 4) (a := 1 / 2)
+            · intro x _ y _
+              exact ⟨4, ⟨le_rfl, le_rfl⟩, by ring⟩
+            · intro x _
+              rw [add_sub_add_right_eq_sub, ← mul_sub, abs_mul, abs_of_pos (show (0 : ℝ) < 1 / 2 by norm_num)]
+            all_goals norm_num [Set.mem_Ioo]
           LEAN
           lake env lean -DwarningAsError=true /tmp/Check.lean
