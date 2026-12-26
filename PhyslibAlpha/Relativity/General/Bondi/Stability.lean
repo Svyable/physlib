@@ -15,7 +15,7 @@ Control the unweighted electric shear using the source on the whole sky.
 ## i. Overview
 
 Each pole gives a quadratic bound on weighted shear. In the central band
-we interpolate the bounds at the two half-angle coordinates x = ±1/2,
+we interpolate the bounds at the two latitudes with x = ±1/2,
 using the lower bound on the second derivative. Removing the weight
 then gives the same constant at every interior point, even near a pole.
 No value of the unweighted shear at a pole is determined by the equation.
@@ -126,7 +126,7 @@ lemma memory_uniform_bound {C : ℝ → ℝ}
   obtain ⟨V, hs, he, hv⟩ := h
   have ht := Ioo_subset_Icc_self hx
   have hu := upper_bound hs he hv hc hb ht
-  have hl := upper_bound (neg_south hs) (by simp [he]) (by simp [hv]) hc.neg
+  have hl := upper_bound (neg_south hs) (by simp) (by simp [hv]) hc.neg
     (M := M) (fun t h' => by simpa using hb t h') ht
   have hp : 0 < 1 - x ^ 2 := by nlinarith [hx.1, hx.2]
   apply le_of_mul_le_mul_left _ hp
@@ -140,13 +140,12 @@ lemma memory_stability {G C D : ℝ → ℝ}
     (hc : Continuous (fun t => F t - G t))
     (hb : ∀ t ∈ Icc (-1) 1, |F t - G t| ≤ M)
     (hx : x ∈ Ioo (-1) 1) : |C x - D x| ≤ M / 4 := by
-  obtain ⟨V, hs, he, hv⟩ := hf
-  obtain ⟨W, ht, hk, hw⟩ := hg
+  obtain ⟨V, hs, _, hv⟩ := hf
+  obtain ⟨W, ht, _, hw⟩ := hg
   refine memory_uniform_bound (C := fun t => C t - D t) ?_ hc hb hx
   simp only [mul_sub]
   exact ⟨fun t => V t - W t, ⟨fun t h => (hs.first t h).sub (ht.first t h),
     fun t h => (hs.second t h).sub (ht.second t h), by rw [hs.value, ht.value, sub_zero],
-    by rw [hs.slope, ht.slope, sub_zero]⟩, by rw [he, hk, sub_zero],
-    by rw [hv, hw, sub_zero]⟩
+    by rw [hs.slope, ht.slope, sub_zero]⟩, by simp, by simp [hv, hw]⟩
 
 end GeneralRelativity.Bondi
