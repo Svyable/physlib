@@ -1,0 +1,46 @@
+name: Lindblad reset replay
+on:
+  push:
+    branches: ['research/lindblad-reset']
+permissions:
+  contents: read
+jobs:
+  kernel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install Lean
+        run: |
+          test "$(git rev-parse HEAD)" = "${{ github.sha }}"
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Build and replay
+        run: |
+          set -euo pipefail
+          lake exe cache get
+          if grep -nE '\b(sorry|admit|native_decide)\b|^[[:space:]]*axiom ' PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/LindbladReset.lean; then exit 1; fi
+          lake build PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.LindbladReset
+          lake env lean -DwarningAsError=true PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/LindbladReset.lean
+          cat > /tmp/Audit.lean <<'LEAN'
+          import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.LindbladReset
+          #print axioms PhyslibAlpha.ProbabilisticTheory.LindbladTransport.reset_rankOne
+          #print axioms PhyslibAlpha.ProbabilisticTheory.LindbladTransport.reset_offDiagonal
+          #print axioms PhyslibAlpha.ProbabilisticTheory.LindbladTransport.reset_centered
+          #print axioms PhyslibAlpha.ProbabilisticTheory.LindbladTransport.reset_population
+          #print axioms PhyslibAlpha.ProbabilisticTheory.LindbladTransport.reset_coherence
+          #print axioms PhyslibAlpha.ProbabilisticTheory.LindbladTransport.reset_coherence_norm
+          #print axioms PhyslibAlpha.ProbabilisticTheory.LindbladTransport.reset_tendsto
+          #print axioms PhyslibAlpha.ProbabilisticTheory.LindbladTransport.gibbs_relaxation
+          LEAN
+          lake env lean /tmp/Audit.lean | tee audit.log
+          python3 - <<'PY'
+          import re
+          rows = re.findall(r"depends on axioms:\s*\[([^\]]*)\]", open("audit.log").read())
+          assert len(rows) == 8, rows
+          for row in rows:
+              assert set(map(str.strip, row.split(","))) <= {"propext", "Classical.choice", "Quot.sound"}
+          PY
+          lake env leanchecker --verbose PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.LindbladReset
