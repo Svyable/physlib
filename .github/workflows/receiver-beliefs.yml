@@ -1,0 +1,76 @@
+name: Receiver inference and kernel replay
+on:
+  push:
+    branches: ['research/receiver-beliefs']
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      LAKE_CACHE_DIR: .lake/cache
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Check exact head and install Lean
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Restore caches
+        run: |
+          lake exe cache get
+          LAKE_CONFIG="$PWD/lake-cache.toml" lake cache get --scope="physlib-master/$(tr '/:' '--' < lean-toolchain | tr -d '[:space:]')/physlib" || echo "Building locally"
+      - name: Compile and replay
+        run: |
+          set -euo pipefail
+          if grep -nE '\b(sorry|admit|native_decide|axiom)\b' QuantumInfo/Measurements/Inference.lean; then exit 1; fi
+          lake build QuantumInfo.Measurements.Inference
+          lake env lean -DwarningAsError=true QuantumInfo/Measurements/Inference.lean
+          lake env leanchecker --verbose QuantumInfo.Measurements.Inference
+      - name: Test the no-signalling bridge and inverse bound
+        run: |
+          set -euo pipefail
+          git show f1594c310e176b97ca243f0a329dfc5d548bccaa:QuantumInfo/Measurements/NoSignalling.lean > QuantumInfo/Measurements/NoSignalling.lean
+          lake build QuantumInfo.Measurements.NoSignalling
+          cat > /tmp/InferenceTest.lean <<'LEAN'
+          import QuantumInfo.Measurements.Inference
+          import QuantumInfo.Measurements.NoSignalling
+          #print axioms POVM.posteriorMass_eq_prior
+          #print axioms POVM.posteriorMass_change
+          #print axioms POVM.posteriorMass_change_le
+          #print axioms POVM.guessProbability_le_weighted
+          #print axioms POVM.guessProbability_le
+          #print axioms POVM.exists_separated_of_guess
+          variable {A B C D X Y : Type} [Fintype A] [Fintype B] [Fintype C] [Fintype D]
+            [DecidableEq A] [DecidableEq B] [DecidableEq C] [DecidableEq D] [Fintype X] [Fintype Y]
+          lemma posterior_remote (M : POVM Y D) (p : ProbDistribution X) (ρ : MState (A × C))
+              (L : X → CPTPMap A B) (N : CPTPMap C D) (y : Y) (x : X)
+              (hy : 0 < M.outcomeMass p (fun z ↦ ((L z ⊗ᶜᵖ N) ρ).traceLeft) y) :
+              M.posteriorMass p (fun z ↦ ((L z ⊗ᶜᵖ N) ρ).traceLeft) y x = (p x : ℝ) := by
+            apply M.posteriorMass_eq_prior p _ _ y hy x
+            intro u v
+            simp only [CPTPMap.traceLeft_prod_apply]
+          #print axioms posterior_remote
+          lemma four_separation (M : POVM (Fin 4) D) (ρ : Fin 4 → MState D)
+              (p : ProbDistribution (Fin 4)) (hp : ∀ x, (p x : ℝ) = 1 / 4)
+              (hs : 1 / 2 ≤ M.guessProbability p ρ) (a : Fin 4) :
+              ∃ x, x ≠ a ∧ 1 / 3 ≤ TrDistance (ρ x) (ρ a) := by
+            obtain ⟨x, hx, h⟩ := M.exists_separated_of_guess p ρ a
+              (fun i ↦ by rw [hp i, hp a]) (by rw [hp a]; norm_num)
+            rw [hp a, div_le_iff₀ (by norm_num : (0 : ℝ) < 1 - 1 / 4)] at h
+            exact ⟨x, hx, by linarith⟩
+          #print axioms four_separation
+          LEAN
+          lake env lean -DwarningAsError=true /tmp/InferenceTest.lean | tee audit.log
+          python3 - <<'PY'
+          import re
+          results = re.findall(r"'([^']+)' (?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)", open("audit.log").read())
+          assert len(results) == 8, results
+          for name, axioms in results:
+              assert set(filter(None, map(str.strip, axioms.split(",")))) <= {"propext", "Classical.choice", "Quot.sound"}, name
+          PY
