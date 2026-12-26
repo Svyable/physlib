@@ -1,0 +1,117 @@
+name: Sensor evidence and kernel replay
+on:
+  push:
+    branches: ['research/sensor-evidence']
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      LAKE_CACHE_DIR: .lake/cache
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Check exact head and install Lean
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Restore caches
+        run: |
+          lake exe cache get
+          LAKE_CONFIG="$PWD/lake-cache.toml" lake cache get --scope="physlib-master/$(tr '/:' '--' < lean-toolchain | tr -d '[:space:]')/physlib" || echo "Building locally"
+      - name: Compile and replay
+        run: |
+          set -euo pipefail
+          if grep -nE '\b(sorry|admit|native_decide|axiom)\b' QuantumInfo/Measurements/SensorEvidence.lean; then exit 1; fi
+          lake build QuantumInfo.Measurements.SensorEvidence
+          lake env lean -DwarningAsError=true QuantumInfo/Measurements/SensorEvidence.lean
+          lake env leanchecker --verbose QuantumInfo.Measurements.SensorEvidence
+          lake exe module_doc_lint
+          bash scripts/lint/required/lint-style.sh
+      - name: Audit axioms and regression tests
+        run: |
+          set -euo pipefail
+          cat > /tmp/CheckModel.lean <<'LEAN'
+          import QuantumInfo.Measurements.SensorEvidence
+          #print axioms GuessTrial.sensor_mean
+          #print axioms GuessTrial.sensor_ever_le
+          #print axioms GuessTrial.Coil.trigger_le
+          #print axioms GuessTrial.Coil.ever_le
+          #print axioms GuessTrial.Receptor.trigger_sub
+          #print axioms GuessTrial.Receptor.trigger_mono
+          #print axioms GuessTrial.Receptor.trigger_lt_iff
+          #print axioms GuessTrial.Receptor.ever_le
+          noncomputable section
+          open GuessTrial
+
+          -- A one-microvolt signal bound, a six-microvolt trigger and one microvolt RMS noise.
+          lemma weak_coil {ι : Type} [Fintype ι] (c : History → Coil ι)
+              (hf : ∀ h, ((c h).turns : ℝ) * |(c h).fluxChange| ≤ (1/1000000) * (c h).duration)
+              (hn : ∀ h, ∑ i, ((c h).mass i : ℝ) * (c h).noise i ^ 2 ≤ 1/1000000000000)
+              (stake : History → Prob) :
+              (sensorScore (fun _ ↦ ⟨1/25, by constructor <;> norm_num⟩) stake).ever
+                (fun h ↦ binaryLaw ((c h).trigger (6/1000000))) 20 ≤ 1/20 := by
+            have hc : ∀ h, ∑ i, ((c h).mass i : ℝ) * (c h).noise i ^ 2 ≤
+                1/25 * (5/1000000) ^ 2 := by
+              intro h
+              exact (hn h).trans (by norm_num)
+            rw [show (6/1000000 : ℝ) = 1/1000000 + 5/1000000 by norm_num]
+            exact Coil.ever_le c (fun _ ↦ 1/1000000) (fun _ ↦ 5/1000000)
+              (fun _ ↦ ⟨1/25, by constructor <;> norm_num⟩) stake (fun _ ↦ by norm_num) hf hc (by norm_num)
+
+          def halfMemory : Receptor where
+            kd := 1
+            kd_pos := zero_lt_one
+            previous := 1
+            memory := ⟨1/2, by constructor <;> norm_num⟩
+            unbound := 0
+            bound := 1
+            ordered := zero_le_one
+
+          lemma residual_occupancy : (halfMemory.trigger 1 : ℝ) = 3/4 := by
+            norm_num [Receptor.trigger, halfMemory, Receptor.mix, Receptor.equilibrium]
+
+          lemma frozen_blind (q : Receptor) (hf : (q.memory : ℝ) = 1) :
+              (q.trigger 1 : ℝ) = (q.trigger 0 : ℝ) := by
+            rw [← sub_eq_zero, Receptor.trigger_sub, hf, sub_self, mul_zero, zero_mul]
+
+          open GuessTrial.Outcome
+
+          def fair : Prob := ⟨1/2, by constructor <;> norm_num⟩
+          def adaptiveStake : History → Prob
+            | .miss :: _ => 0
+            | _ => 1
+          def adaptive : Strategy := sensorScore (fun _ => fair) adaptiveStake
+
+          lemma adaptive_calibrated : adaptive.ever (fun _ => binaryLaw fair) 20 ≤ 1/20 :=
+            sensor_ever_le (fun _ => fair) (fun _ => fair) adaptiveStake (fun _ => le_rfl) (by norm_num)
+
+          lemma order_matters :
+              adaptive.wealth [hit, miss] = 1/2 ∧ adaptive.wealth [miss, hit] = 3/4 := by
+            norm_num [adaptive, sensorScore, Strategy.wealth, fair, adaptiveStake]
+
+          lemma lookahead_fails :
+              1 < (binaryLaw fair).mean (adaptive.up []) (adaptive.down [miss]) 1 := by
+            norm_num [binaryLaw, Law.mean, fair, adaptive, sensorScore, adaptiveStake]
+
+          #print axioms weak_coil
+          #print axioms residual_occupancy
+          #print axioms frozen_blind
+          #print axioms adaptive_calibrated
+          #print axioms order_matters
+          #print axioms lookahead_fails
+          LEAN
+          lake env lean -DwarningAsError=true /tmp/CheckModel.lean | tee audit.log
+          python3 - <<'PY'
+          import re
+          results = re.findall(r"'([^']+)' (?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)", open("audit.log").read())
+          assert len(results) == 14, results
+          for name, axioms in results:
+              assert set(filter(None, map(str.strip, axioms.split(",")))) <= {"propext", "Classical.choice", "Quot.sound"}, name
+          PY
