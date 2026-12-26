@@ -13,11 +13,11 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
-          ref: fef037fde3094148d284e86515745cd996f4bbe6
+          ref: 54310b280e0338c78a49297289cd3e337b3a0cae
       - name: Check research head and install the pinned toolchain
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "fef037fde3094148d284e86515745cd996f4bbe6"
+          test "$(git rev-parse HEAD)" = "54310b280e0338c78a49297289cd3e337b3a0cae"
           curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
           ./scripts/lint/required/lint-style.sh
@@ -28,7 +28,7 @@ jobs:
           lake exe cache get
           export LAKE_CACHE_DIR=.lake/cache
           LAKE_CONFIG="$PWD/lake-cache.toml" lake cache get --scope="physlib-master/$(tr '/:' '--' < lean-toolchain | tr -d '[:space:]')/physlib" || echo "Building from source"
-          lake build QuantumInfo.Measurements.SteeringSupport QuantumInfo.Measurements.SteeringThreshold QuantumInfo.Measurements.SteeringInterior QuantumInfo.Measurements.SteeringResponses QuantumInfo.Measurements.SteeringTetrahedron QuantumInfo.Measurements.SteeringCollapse QuantumInfo.Measurements.SteeringPerturbation
+          lake build QuantumInfo.Measurements.SteeringSupport QuantumInfo.Measurements.SteeringThreshold QuantumInfo.Measurements.SteeringInterior QuantumInfo.Measurements.SteeringResponses QuantumInfo.Measurements.SteeringTetrahedron QuantumInfo.Measurements.SteeringCollapse QuantumInfo.Measurements.SteeringPerturbation QuantumInfo.Measurements.SteeringRobustSigns QuantumInfo.Measurements.SteeringNoiseCertificate
       - name: Audit all new declarations and replay each module
         run: |
           set -euo pipefail
@@ -40,6 +40,8 @@ jobs:
           import QuantumInfo.Measurements.SteeringTetrahedron
           import QuantumInfo.Measurements.SteeringCollapse
           import QuantumInfo.Measurements.SteeringPerturbation
+          import QuantumInfo.Measurements.SteeringRobustSigns
+          import QuantumInfo.Measurements.SteeringNoiseCertificate
           #print axioms Steering.parentSet
           #print axioms Steering.parent_compact
           #print axioms Steering.parent_nonempty
@@ -112,8 +114,41 @@ jobs:
           #print axioms Steering.perturb_fit
           #print axioms Steering.perturbed_noise
           #print axioms Steering.arbitrarily_small_collapse
+          #print axioms Steering.Hits
+          #print axioms Steering.bias_factor
+          #print axioms Steering.missed_corner
+          #print axioms Steering.pairMean
+          #print axioms Steering.NearSigns
+          #print axioms Steering.near_mass
+          #print axioms Steering.near_hit
+          #print axioms Steering.orient_mass
+          #print axioms Steering.same_spin
+          #print axioms Steering.robust_count
+          #print axioms Steering.signLoss
+          #print axioms Steering.loss_bounds
+          #print axioms Steering.close_pair
+          #print axioms Steering.testA
+          #print axioms Steering.testB
+          #print axioms Steering.testC
+          #print axioms Steering.test_seven
+          #print axioms Steering.scale_corr
+          #print axioms Steering.normalized_pair
+          #print axioms Steering.loss_sum
+          #print axioms Steering.sign_witness
+          #print axioms Steering.certificate_lower
+          #print axioms Steering.certificate_seven
+          #print axioms Steering.certificate_interior
+          #print axioms Steering.certificate_threshold
 
           open Steering
+
+          example : collapseNoise (testA pauliTriad) (testB pauliTriad) (testC pauliTriad) ∈
+              Set.Ioc (1/10000 : ℝ) (1/3) :=
+            certificate_threshold pauliTriad
+
+          example : IsLeast (labelSizes ((9999/10000 : ℝ) • testA pauliTriad)
+              ((9999/10000 : ℝ) • testB pauliTriad) ((9999/10000 : ℝ) • testC pauliTriad)) 7 :=
+            certificate_seven pauliTriad (by constructor <;> norm_num)
 
           example : ∃ A B C : HermitianMat Qubit ℂ, A.trace = 0 ∧ B.trace = 0 ∧ C.trace = 0 ∧
               LinearIndependent ℝ ![(1 : HermitianMat Qubit ℂ), A, B, C] ∧
@@ -162,7 +197,7 @@ jobs:
           import re
           s=open("audit.log").read()
           rows=re.findall(r"'([^']+)' (?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)",s)
-          assert len(rows)==72,rows
+          assert len(rows)==97,rows
           for n,a in rows:
               assert set(filter(None,map(str.strip,a.split(",")))) <= {"propext","Classical.choice","Quot.sound"},(n,a)
           PYEND
@@ -173,7 +208,9 @@ jobs:
           lake env leanchecker --verbose QuantumInfo.Measurements.SteeringTetrahedron
           lake env leanchecker --verbose QuantumInfo.Measurements.SteeringCollapse
           lake env leanchecker --verbose QuantumInfo.Measurements.SteeringPerturbation
-          if grep -nE '\b(sorry|admit|native_decide|axiom)\b' QuantumInfo/Measurements/SteeringSupport.lean QuantumInfo/Measurements/SteeringThreshold.lean QuantumInfo/Measurements/SteeringInterior.lean QuantumInfo/Measurements/SteeringResponses.lean QuantumInfo/Measurements/SteeringTetrahedron.lean QuantumInfo/Measurements/SteeringCollapse.lean QuantumInfo/Measurements/SteeringPerturbation.lean; then exit 1; fi
+          lake env leanchecker --verbose QuantumInfo.Measurements.SteeringRobustSigns
+          lake env leanchecker --verbose QuantumInfo.Measurements.SteeringNoiseCertificate
+          if grep -nE '\b(sorry|admit|native_decide|axiom)\b' QuantumInfo/Measurements/SteeringSupport.lean QuantumInfo/Measurements/SteeringThreshold.lean QuantumInfo/Measurements/SteeringInterior.lean QuantumInfo/Measurements/SteeringResponses.lean QuantumInfo/Measurements/SteeringTetrahedron.lean QuantumInfo/Measurements/SteeringCollapse.lean QuantumInfo/Measurements/SteeringPerturbation.lean QuantumInfo/Measurements/SteeringRobustSigns.lean QuantumInfo/Measurements/SteeringNoiseCertificate.lean; then exit 1; fi
           lake env lean -DwarningAsError=true QuantumInfo/Measurements/SteeringSupport.lean
           lake env lean -DwarningAsError=true QuantumInfo/Measurements/SteeringThreshold.lean
           lake env lean -DwarningAsError=true QuantumInfo/Measurements/SteeringInterior.lean
@@ -181,3 +218,5 @@ jobs:
           lake env lean -DwarningAsError=true QuantumInfo/Measurements/SteeringTetrahedron.lean
           lake env lean -DwarningAsError=true QuantumInfo/Measurements/SteeringCollapse.lean
           lake env lean -DwarningAsError=true QuantumInfo/Measurements/SteeringPerturbation.lean
+          lake env lean -DwarningAsError=true QuantumInfo/Measurements/SteeringRobustSigns.lean
+          lake env lean -DwarningAsError=true QuantumInfo/Measurements/SteeringNoiseCertificate.lean
