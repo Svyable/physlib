@@ -1,7 +1,7 @@
 name: Fringe source and kernel replay
 on:
   push:
-    branches: ['research/imaging-frontier']
+    branches: ['research/imaging-frontier', 'research/noisy-aperture']
 permissions:
   contents: read
 jobs:
@@ -17,7 +17,7 @@ jobs:
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
       - name: Cache dependencies
         run: |
-          lake exe cache get Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic Mathlib.Tactic.Linarith Mathlib.Tactic.Ring Mathlib.Tactic.FieldSimp Mathlib.Algebra.Ring.GeomSum Mathlib.Basic.ENNReal.Basic
+          lake exe cache get Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic Mathlib.Tactic.Linarith Mathlib.Tactic.Ring Mathlib.Tactic.FieldSimp Mathlib.Algebra.Ring.GeomSum Mathlib.Basic.ENNReal.Basic Mathlib.Data.Nat.Choose.Sum
       - name: Check files and independently replay
         run: |
           set -euo pipefail
@@ -26,7 +26,7 @@ jobs:
           mkdir -p "$dir"
           export LEAN_PATH="$PWD/.lake/build/lib/lean:$(lake env printenv LEAN_PATH)"
           failed=0
-          for module in FringeContrast BinaryResolution SpatialAliasing SparseHarmonics SourceCoherence; do
+          for module in FringeContrast BinaryResolution SpatialAliasing SparseHarmonics SourceCoherence NoisyAperture; do
             src=Physlib/Optics/$module.lean
             if grep -nE '\b(sorry|admit|native_decide)\b|^[[:space:]]*axiom ' "$src"; then exit 1; fi
             if lean -DwarningAsError=true -o "$dir/$module.olean" "$src"; then

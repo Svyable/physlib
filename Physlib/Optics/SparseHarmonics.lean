@@ -97,7 +97,8 @@ private lemma eliminate (S : Finset ℂ) (w : ℂ → ℂ)
 
 -/
 
-private lemma shift {z : ℂ} (hz : ‖z‖ = 1) (s k : ℕ) :
+/-- Recenter a harmonic window using the conjugate of a unit node. -/
+lemma shift {z : ℂ} (hz : ‖z‖ = 1) (s k : ℕ) :
     conj z ^ s * z ^ k = if s ≤ k then z ^ (k - s) else conj z ^ (s - k) := by
   have hc : conj z * z = 1 := by rw [Complex.conj_mul', hz]; simp
   split
