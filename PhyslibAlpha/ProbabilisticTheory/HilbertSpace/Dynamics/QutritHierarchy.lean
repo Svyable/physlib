@@ -76,7 +76,8 @@ lemma caps_exact {D O : ℚ} (hd : 0 ≤ D) (ho : D ≤ O) :
     · intro i
       fin_cases i <;> norm_num <;> linarith only [hd,ho,hd',ho']
     · intro i
-      fin_cases i <;> norm_num [caps] <;> linarith only [ho,ho']
+      fin_cases i <;> norm_num [caps]
+      exact ho
     rw [tight_models_iff,row_models_iff]
     refine ⟨?_,?_,?_,?_,?_⟩
     · norm_num
