@@ -1,0 +1,91 @@
+name: RadicalPairSensing and kernel replay
+on:
+  push:
+    branches: ['research/radical-pair-sensing']
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      LAKE_CACHE_DIR: .lake/cache
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Check exact head and install Lean
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Restore caches
+        run: |
+          lake exe cache get
+          LAKE_CONFIG="$PWD/lake-cache.toml" lake cache get --scope="physlib-master/$(tr '/:' '--' < lean-toolchain | tr -d '[:space:]')/physlib" || echo "Building locally"
+      - name: Compile and replay
+        run: |
+          set -euo pipefail
+          if grep -nE '\b(sorry|admit|native_decide|axiom)\b' QuantumInfo/Measurements/RadicalPairSensing.lean; then exit 1; fi
+          lake build QuantumInfo.Measurements.RadicalPairSensing
+          lake env lean -DwarningAsError=true QuantumInfo/Measurements/RadicalPairSensing.lean
+          lake env leanchecker --verbose QuantumInfo.Measurements.RadicalPairSensing
+          lake exe module_doc_lint
+          bash scripts/lint/required/lint-style.sh
+      - name: Audit axioms and regression tests
+        run: |
+          set -euo pipefail
+          cat > /tmp/CheckModel.lean <<'LEAN'
+          import QuantumInfo.Measurements.RadicalPairSensing
+          noncomputable section
+          #print axioms GuessTrial.RadicalPair.Sensor.contrast
+          #print axioms GuessTrial.RadicalPair.Sensor.response
+          #print axioms GuessTrial.RadicalPair.Sensor.excess
+          #print axioms GuessTrial.RadicalPair.Sensor.sign_blind
+          #print axioms GuessTrial.RadicalPair.Sensor.below_half
+          #print axioms GuessTrial.RadicalPair.Sensor.response_mono
+          #print axioms GuessTrial.RadicalPair.Sensor.minimum
+          #print axioms GuessTrial.RadicalPair.Sensor.minimum_iff
+          #print axioms GuessTrial.RadicalPair.Sensor.field_iff
+          #print axioms GuessTrial.RadicalPair.Sensor.attained
+          #print axioms GuessTrial.RadicalPair.Sensor.axial_iff
+          #print axioms GuessTrial.RadicalPair.Sensor.transverse
+          #print axioms GuessTrial.RadicalPair.Sensor.test
+          #print axioms GuessTrial.RadicalPair.Sensor.nested
+          #print axioms GuessTrial.RadicalPair.Sensor.falseExclusion
+          #print axioms GuessTrial.RadicalPair.Sensor.simultaneous
+          open GuessTrial GuessTrial.RadicalPair GuessTrial.RadicalPair.Sensor
+          def examplePair : Sensor where
+            pair := ⟨2, by norm_num⟩
+            dark := ⟨1/10, by constructor <;> norm_num⟩
+            bright := ⟨9/10, by constructor <;> norm_num⟩
+            ordered := by change (1:ℝ)/10 ≤ 9/10; norm_num
+
+          example : (examplePair.response (-1) 2 : ℝ) = 3 / 10 := by
+            norm_num [response, examplePair, Receptor.mix, fraction]
+
+          example (g : ℝ) :
+              1 / 5 ≤ (examplePair.response g 2 : ℝ) - (examplePair.dark : ℝ) ↔ 1 ≤ |g| := by
+            rw [examplePair.minimum_iff (by norm_num) (by norm_num [contrast, examplePair])]
+            have he : examplePair.minimum (1/5) 2 = 1 := by
+              unfold minimum
+              rw [show 2 * (1/5) * examplePair.pair.rate ^ 2 / (examplePair.contrast - 2 * (1/5)) =
+                (2:ℝ) ^ 2 by norm_num [contrast, examplePair], Real.sqrt_sq (by norm_num)]
+              norm_num
+            rw [he]
+
+          example (d : History → Sensor) (B : History → ℝ) (w : History → Prob) (g : ℝ) :
+              stopped (fun h ↦ binaryLaw ((d h).response g (B h)))
+                (falseExclusion d B w g 20) (fun _ ↦ 1) ≤ 1/20 :=
+            simultaneous d B w g (by norm_num)
+          LEAN
+          lake env lean -DwarningAsError=true /tmp/CheckModel.lean | tee audit.log
+          python3 - <<'PY'
+          import re
+          results = re.findall(r"'([^']+)' (?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)", open("audit.log").read())
+          assert len(results) == 16, results
+          for name, axioms in results:
+              assert set(filter(None, map(str.strip, axioms.split(",")))) <= {"propext", "Classical.choice", "Quot.sound"}, name
+          PY
