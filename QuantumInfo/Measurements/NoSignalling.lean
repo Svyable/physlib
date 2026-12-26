@@ -27,8 +27,8 @@ the sender's output or a record of selected measurement outcomes.
 
 ## iii. Table of contents
 
-* A. Partial trace of a product map
-* B. Remote guessing
+- A. Partial trace of a product map
+- B. Remote guessing
 
 ## iv. References
 
