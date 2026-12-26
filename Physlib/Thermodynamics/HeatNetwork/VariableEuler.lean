@@ -243,7 +243,7 @@ lemma variable_euler_tendsto_mean (h : ℕ → ℝ) (hh : ∀ n, 0 ≤ h n)
   have hexp : Tendsto (fun n : ℕ => Real.exp (-(2 * eta * g * ∑ k ∈ range n, h k)))
       atTop (𝓝 0) := by
     simpa only [neg_mul, Function.comp_def] using
-      Real.tendsto_exp_atBot.comp (h∞.const_mul_atTop_of_neg (neg_neg_iff_pos.mpr hc))
+      Real.tendsto_exp_atBot.comp (hdiv.const_mul_atTop_of_neg (neg_neg_iff_pos.mpr hc))
   have hlim : Tendsto (fun n : ℕ => Real.exp (-(2 * eta * g * ∑ k ∈ range n, h k)) *
       N.deviation (N.mean (T 0)) (T 0)) atTop (𝓝 0) := by
     simpa only [zero_mul] using hexp.mul_const (N.deviation (N.mean (T 0)) (T 0))
