@@ -97,6 +97,7 @@ lemma spinPacket_vacuum (p q : ℂ) : SpinVacuum (spinPacket p q) := by
       (((h B).mul_const q).const_add (A * p)) (((h D).mul_const q).const_add (C * p))
       ((c B (A * D)).sub ((h B).mul_const C)) (((h D).const_mul A).sub_const (B * C))
       rfl hn ?_ j
+    simp only [Pi.sub_apply]
     ring
 
 end
