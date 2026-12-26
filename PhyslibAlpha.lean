@@ -937,7 +937,10 @@ public import PhyslibAlpha.Relativity.General.Metrics.Linearized.NewtonianPertur
 public import PhyslibAlpha.Relativity.General.Metrics.Linearized.PlaneWave
 public import PhyslibAlpha.Relativity.General.Metrics.Linearized.RicciCurv
 public import PhyslibAlpha.Relativity.General.Metrics.Linearized.RiemannCurv
+public import PhyslibAlpha.Relativity.General.Metrics.Linearized.SpinDecay
+public import PhyslibAlpha.Relativity.General.Metrics.Linearized.SpinInterpolation
 public import PhyslibAlpha.Relativity.General.Metrics.Linearized.SpinPacket
+public import PhyslibAlpha.Relativity.General.Metrics.Linearized.SpinRecovery
 public import PhyslibAlpha.Relativity.General.Metrics.Linearized.TidalBlock
 public import PhyslibAlpha.Relativity.General.Metrics.Linearized.TidalRealization
 public import PhyslibAlpha.Relativity.General.Metrics.Linearized.TidalRecovery
