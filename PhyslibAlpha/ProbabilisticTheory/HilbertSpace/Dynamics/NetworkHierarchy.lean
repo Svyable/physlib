@@ -41,6 +41,33 @@ lemma critical_antitone : Antitone (critical e q r) := by
   rintro x ⟨w,n,hw,hm,hp,he⟩
   exact ⟨w,n,hw,hm.trans hij,hp,he⟩
 
+/-- Two normalized vectors cannot differ in exactly one coordinate. -/
+lemma mismatch_ne_one (hn : ∑ i, q i = 1) (w : Matched ι) : mismatch q w ≠ 1 := by
+  have hp (i) : 0 < positive (w.1.2 i) := by unfold positive; split <;> linarith
+  have hs : ∑ i, probability w.1 i = 1 := by
+    unfold probability
+    rw [← sum_div,div_self (sum_pos (fun i _ => hp i) univ_nonempty).ne']
+  intro h
+  obtain ⟨i,hi⟩ := card_eq_one.mp h
+  have he (j) : probability w.1 j ≠ q (w.2 j) ↔ j = i := by
+    simpa only [mem_filter,mem_univ,true_and,mem_singleton] using
+      (show j ∈ univ.filter (fun k => probability w.1 k ≠ q (w.2 k)) ↔ j ∈ ({i} : Finset ι)
+        by rw [hi])
+  apply (he i).mpr rfl
+  apply sub_eq_zero.mp
+  have hz : ∑ j, (probability w.1 j - q (w.2 j)) = 0 := by
+    rw [sum_sub_distrib,hs,w.2.sum_comp q,hn,sub_self]
+  rw [sum_eq_single_of_mem i (mem_univ _) (fun j _ hj =>
+    sub_eq_zero.mpr (not_ne_iff.mp (mt (he j).mp hj)))] at hz
+  exact hz
+
+lemma first_plateau (hn : ∑ i, q i = 1) : critical e q r 1 = critical e q r 0 := by
+  refine le_antisymm (critical_antitone e q r (by decide : 0 ≤ 1)) ?_
+  apply sInf_le_sInf
+  rintro x ⟨w,n,hw,hm,hp,he⟩
+  have := mismatch_ne_one q hn w
+  exact ⟨w,n,hw,by omega,hp,he⟩
+
 variable {q r} {k : ℕ}
 variable (hq : ∀ i, 0 < q i) (hn : ∑ i, q i = 1)
 variable (hr : ∀ i j, 0 ≤ r i j) (hb : ∀ i j, q i * r i j = q j * r j i)
