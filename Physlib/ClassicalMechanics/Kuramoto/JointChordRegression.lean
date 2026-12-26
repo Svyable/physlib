@@ -60,6 +60,7 @@ lemma overlapGram :
   ext i j
   fin_cases i <;> fin_cases j <;>
     norm_num [Matrix.mul_apply, Matrix.conjTranspose_apply, Fin.sum_univ_succ, overlapMatrix] <;>
+    rw [← Real.sqrt_div (by norm_num : (0 : ℝ) ≤ 2) 5] <;>
     nlinarith [Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 2/5)]
 
 /-- Individual tariffs are below one, but the joint common direction exceeds one. -/
@@ -83,6 +84,7 @@ lemma overlapMatrix_not_contraction : ¬ ‖overlapMatrix‖ ≤ 1 := by
   change (∑ i : Fin 2, (overlapMatrix *ᵥ (fun _ ↦ 1)) i ^ 2) ≤
     ∑ i : Fin 3, (1 : ℝ)^2 at hsq
   norm_num [Matrix.mulVec, dotProduct, overlapMatrix, Fin.sum_univ_succ] at hsq
+  rw [← Real.sqrt_div (by norm_num : (0 : ℝ) ≤ 2) 5] at hsq
   nlinarith [Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 2/5)]
 
 /-!
