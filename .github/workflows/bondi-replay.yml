@@ -15,12 +15,12 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
-          ref: 7b5556a222e1b56c2726eebff65ae4d8027ae8bf
+          ref: 8423551d9c85a60122379d6a75bac6d0ce9d4602
       - name: Confirm source and install Lean
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "7b5556a222e1b56c2726eebff65ae4d8027ae8bf"
-          if grep -nE '\b(sorry|admit|native_decide|axiom)\b' PhyslibAlpha/Relativity/General/Bondi/Memory.lean; then exit 1; fi
+          test "$(git rev-parse HEAD)" = "8423551d9c85a60122379d6a75bac6d0ce9d4602"
+          if grep -nE '\b(sorry|admit|native_decide|axiom)\b' PhyslibAlpha/Relativity/General/Metrics/Linearized/PlaneWaveCurvature.lean; then exit 1; fi
           cat lean-toolchain
           curl --retry 5 --retry-all-errors -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
@@ -32,17 +32,41 @@ jobs:
           LAKE_CONFIG="$PWD/lake-cache.toml" lake cache get --scope="$scope/physlib" || echo "No core cache"
           if test -d .lake/cache/revisions/Physlib; then mv .lake/cache/revisions/Physlib /tmp/core-revisions; fi
           LAKE_CONFIG="$PWD/lake-cache.toml" lake cache get --scope="$scope/alpha" || echo "No alpha cache"
-          lake build PhyslibAlpha.Relativity.General.Bondi.Memory
-          lake env lean -DwarningAsError=true PhyslibAlpha/Relativity/General/Bondi/Memory.lean
-          lake env leanchecker --verbose PhyslibAlpha.Relativity.General.Bondi.Memory
+          lake build PhyslibAlpha.Relativity.General.Metrics.Linearized.PlaneWaveCurvature
+          lake env lean -DwarningAsError=true PhyslibAlpha/Relativity/General/Metrics/Linearized/PlaneWaveCurvature.lean
+          lake env leanchecker --verbose PhyslibAlpha.Relativity.General.Metrics.Linearized.PlaneWaveCurvature
       - name: Audit public declarations
         run: |
           set -euo pipefail
           cat > /tmp/TidalAudit.lean <<'LEAN'
-          import PhyslibAlpha.Relativity.General.Bondi.Memory
-          #print axioms GeneralRelativity.Bondi.memory_balance
-          #print axioms GeneralRelativity.Bondi.radiation_zero_iff
-          #print axioms GeneralRelativity.Bondi.memory_lower_bound
+          import PhyslibAlpha.Relativity.General.Metrics.Linearized.PlaneWaveCurvature
+          #print axioms GeneralRelativity.Metrics.Linearized.PlaneWave.hComp_eq
+          #print axioms GeneralRelativity.Metrics.Linearized.PlaneWave.linearizedRiemann_eq
+          #print axioms GeneralRelativity.Metrics.Linearized.PlaneWave.tidal_eq
+          open GeneralRelativity.Metrics.Linearized
+          open scoped SpaceTime
+          local notation "τ" => (Sum.inl 0 : Fin 1 ⊕ Fin 3)
+          local notation "sp" => (Sum.inr : Fin 3 → Fin 1 ⊕ Fin 3)
+          variable (W : PlaneWave) (h : ContDiff ℝ 2 W.profile) (x : SpaceTime 3)
+          include h
+          example : linearizedRiemann W.perturbation x (sp 0) τ (sp 0) τ =
+              W.hPlus * deriv (deriv W.profile) (x τ - x (sp 2)) / 2 := by
+            simp [W.tidal_eq h, PlaneWave.polarization]
+          example : linearizedRiemann W.perturbation x (sp 1) τ (sp 1) τ =
+              -(W.hPlus * deriv (deriv W.profile) (x τ - x (sp 2)) / 2) := by
+            rw [W.tidal_eq h]
+            norm_num [PlaneWave.polarization]
+            ring
+          example : linearizedRiemann W.perturbation x (sp 0) τ (sp 1) τ =
+              W.hCross * deriv (deriv W.profile) (x τ - x (sp 2)) / 2 := by
+            simp [W.tidal_eq h, PlaneWave.polarization]
+          example (j : Fin 3) : linearizedRiemann W.perturbation x (sp 2) τ (sp j) τ = 0 := by
+            simp [W.tidal_eq h, PlaneWave.polarization]
+          example : linearizedRiemann W.perturbation x (sp 0) τ (sp 0) (sp 2) =
+              -(W.hPlus * deriv (deriv W.profile) (x τ - x (sp 2)) / 2) := by
+            rw [W.linearizedRiemann_eq h]
+            norm_num [PlaneWave.polarization, PlaneWave.waveCovector]
+            ring
           LEAN
           lake env lean -DwarningAsError=true /tmp/TidalAudit.lean | tee audit.log
           python3 - <<'PY'
