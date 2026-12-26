@@ -937,6 +937,7 @@ public import PhyslibAlpha.Relativity.General.Metrics.Linearized.RiemannCurv
 public import PhyslibAlpha.Relativity.General.Metrics.Linearized.TidalBlock
 public import PhyslibAlpha.Relativity.General.Metrics.Linearized.TidalRealization
 public import PhyslibAlpha.Relativity.General.Metrics.Linearized.TidalRecovery
+public import PhyslibAlpha.Relativity.General.Metrics.Linearized.TidalSensing
 public import PhyslibAlpha.Relativity.General.Metrics.Linearized.TraceReversed
 public import PhyslibAlpha.Relativity.General.Metrics.Paraboloidal.Basic
 public import PhyslibAlpha.Relativity.General.Metrics.Paraboloidal.Christoffel
