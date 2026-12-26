@@ -136,7 +136,7 @@ private lemma gradient (h : turn f = 0) :
   have he := horizontal (east f)
   have hn := horizontal (north f)
   rw [rotate_east, h, map_zero, add_zero] at he
-  rw [rotate_north, h, map_zero, map_neg, add_zero] at hn
+  rw [rotate_north, h, map_zero, add_zero] at hn
   have hh := sub_eq_zero.mp ((horizontal f).trans h)
   simp only [plus, cross, lap, map_add, map_sub]
   constructor
