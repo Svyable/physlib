@@ -1,0 +1,52 @@
+name: Detector stability kernel replay
+on:
+  pull_request:
+    branches: [master]
+permissions:
+  contents: read
+jobs:
+  replay:
+    if: github.head_ref == 'research/detector-stability' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      LAKE_CACHE_DIR: .lake/cache
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Verify head and install Lean
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "${{ github.event.pull_request.head.sha }}"
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Restore dependencies
+        run: |
+          lake exe cache get
+          LAKE_CONFIG="$PWD/lake-cache.toml" lake cache get --scope="physlib-master/$(tr '/:' '--' < lean-toolchain | tr -d '[:space:]')/physlib" || echo "Building locally"
+      - name: Build detector modules
+        run: |
+          set -euo pipefail
+          lake build Physlib.Electromagnetism.ThreeDimension.DetectorStability 2>&1 | tee build.log
+          ! grep 'declaration uses.*sorry' build.log
+      - name: Audit dependencies
+        run: |
+          set -euo pipefail
+          echo 'import Physlib.Electromagnetism.ThreeDimension.DetectorStability' > /tmp/Detector.lean
+          for n in harmonic_displacement detection_margin baseline_gain_bound orthogonal_gain baseline_noise finite_energy_ridges covered_energy perturbed_gain; do
+            echo "#print axioms Electromagnetism.ThreeDimension.$n" >> /tmp/Detector.lean
+          done
+          lake env lean /tmp/Detector.lean | tee audit.log
+          python3 - <<'PY'
+          import re
+          rows = re.findall(r"depends on axioms:\s*\[([^\]]*)\]", open("audit.log").read())
+          assert len(rows) == 8, rows
+          for row in rows:
+              assert set(map(str.strip, row.split(","))) <= {"propext", "Classical.choice", "Quot.sound"}, row
+          PY
+      - name: Independent kernel replay
+        run: |
+          lake env leanchecker --verbose Physlib.Electromagnetism.ThreeDimension.DetectorStability
