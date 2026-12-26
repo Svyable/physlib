@@ -62,14 +62,16 @@ jobs:
           #print axioms QuantumRelaxation.UniformReset.attained_shape
           #print axioms QuantumRelaxation.UniformReset.ray_complete
           #print axioms QuantumRelaxation.UniformReset.ray_levels
+          #print axioms QuantumRelaxation.UniformReset.sharp_ray
           #print axioms QuantumRelaxation.Grid.perturb_limit
           #print axioms QuantumRelaxation.Grid.generic_complete
+          #print axioms QuantumRelaxation.Grid.eventual_refutation
           LEAN
           lake env lean /tmp/Audit.lean | tee audit.log
           python3 - <<'PY'
           import re
           rows = re.findall(r"depends on axioms:\s*\[([^\]]*)\]", open("audit.log").read())
-          assert len(rows) == 11, rows
+          assert len(rows) == 13, rows
           for row in rows:
               assert set(map(str.strip, row.split(","))) <= {"propext", "Classical.choice", "Quot.sound"}
           PY

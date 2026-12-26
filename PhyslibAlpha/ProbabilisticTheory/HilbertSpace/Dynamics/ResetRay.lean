@@ -61,7 +61,7 @@ private lemma ray_limit {p : ι → ℝ} (hp : ∀ i, 0 < p i) (hn : ∑ i, p i 
       refine ha.congr' ?_
       filter_upwards [hx] with n h
       simp [ray,positive,zero_lt_one.trans h]
-    simp [ray,hj,positive,hs j hj,hy.ne',tendsto_const_nhds]
+    simp [ray,hj,positive,hs j hj,hy.ne']
   have hu := tendsto_finsetSum univ fun j _ => ht j
   rw [← sum_div,hn] at hu
   refine ⟨a,hx,fun _ => tendsto_const_nhds,fun j => ?_⟩
@@ -130,5 +130,31 @@ lemma ray_levels (hc : 2 < Fintype.card ι) (i : ι) (t : ℚ) :
   intro h n a _ ha
   rw [passes_iff e _ _ _ _ base_pos hb,hh]
   exact h a ha
+
+include e in
+/-- One rational rate separates every proper probe from a single full-width
+probe at the prescribed index. -/
+lemma sharp_ray (hc : 2 < Fintype.card ι) (i : ι) :
+    ∃ t : ℚ, (∀ c : Code ι, width c < Fintype.card ι →
+      passes (base ι) (fun _ => base ι) t c = true) ∧
+      ∃ a : ℚ, 1 < a ∧ width (ray i a) = Fintype.card ι ∧
+        passes (base ι) (fun _ => base ι) t (ray i a) = false := by
+  have hh : ¬ Complete ι (Fintype.card ι - 1) :=
+    mt (sharp_width e _).mp (by omega)
+  unfold Complete at hh
+  obtain ⟨t,ht⟩ := not_forall.mp hh
+  obtain ⟨hp,hf⟩ := not_imp.mp ht
+  have hn := mt (ray_levels e hc i t).mp hf
+  obtain ⟨n,hn⟩ := not_forall.mp hn
+  rw [rayLevel,decide_eq_true_eq] at hn
+  obtain ⟨a,ha'⟩ := not_forall.mp hn
+  obtain ⟨_,hh'⟩ := not_imp.mp ha'
+  obtain ⟨ha,hr⟩ := not_imp.mp hh'
+  refine ⟨t,fun c h => hp c (by omega),a,ha,?_,?_⟩
+  · have hw := width_le (ray i a)
+    by_contra hne
+    have hpass := hp (ray i a) (by omega)
+    exact hr hpass
+  exact Bool.not_eq_true.mp hr
 
 end QuantumRelaxation.UniformReset

@@ -104,7 +104,7 @@ lemma perturb_limit (c : Code ι) (d : ι → ℚ) (hd : ∑ i, d i = 0) :
   have hl (i) : Tendsto (fun n => ((perturb c d n).2 i : ℝ)) atTop
       (𝓝 ((state e c).p i)) := by
     have hh := (tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ)).const_mul (d i : ℝ)
-    simpa [perturb,probability_correct e,← mul_div_assoc] using
+    simpa [perturb,probability_correct e,div_eq_mul_inv] using
       hh.const_add (probability c i : ℝ)
   have hp : ∀ᶠ n in atTop, ∀ i, 0 < (perturb c d n).2 i := by
     apply eventually_all.mpr
@@ -132,7 +132,7 @@ def genericLevel (q : ι → ℚ) (r : ι → ι → ℚ) (t : ℚ) (n : ℕ) :=
   decide (∀ c ∈ tests ι n, (∀ i j, i ≠ j → probability c i ≠ probability c j) →
     (∀ i j, probability c i ≠ q j) → passes q r t c = true)
 
-omit [Nontrivial ι] in
+omit [Nontrivial ι] [DecidableEq ι] in
 private lemma word_length {s : Finset (Gate ι)} {k : ℕ} {w : List (Gate ι)}
     (hw : w ∈ words s k) : w.length ≤ k := by
   induction k generalizing w with
@@ -181,5 +181,26 @@ lemma generic_complete (q : ι → ℚ) (r : ι → ι → ℚ) (t : ℚ)
     exact hs _ hl' (by simp only [hm]; exact hu') (by simp only [hm]; exact hv')
   rw [genericLevel,decide_eq_true_eq]
   exact fun c _ _ _ => (passes_iff e q r t _ hq hb).mpr (h _ (state_pos e c))
+
+include e in
+/-- A false query eventually fails every filtered grid level, even when the
+stationary distribution has repeated entries. -/
+lemma eventual_refutation (q : ι → ℚ) (r : ι → ι → ℚ) (t : ℚ)
+    (hq : ∀ i, 0 < q i) (hb : ∀ i j, q i * r i j = q j * r j i) :
+    (∀ᶠ n in atTop, genericLevel q r t n = false) ↔
+      ¬ Admissible e (fun i => q i) (fun i j => r i j) t := by
+  rw [← generic_complete e q r t hq hb]
+  constructor
+  · intro h ht
+    obtain ⟨n,hn⟩ := h.exists
+    simp [ht n] at hn
+  intro h
+  obtain ⟨n,hn⟩ := not_forall.mp h
+  rw [genericLevel,decide_eq_true_eq] at hn
+  obtain ⟨c,hh⟩ := not_forall.mp hn
+  obtain ⟨hc,hfail⟩ := not_imp.mp hh
+  filter_upwards [exhausts c (word_length (mem_product.mp hc).1)] with k hk
+  rw [← Bool.not_eq_true,genericLevel,decide_eq_true_eq]
+  exact fun hpass => hfail (hpass c hk)
 
 end QuantumRelaxation.Grid
