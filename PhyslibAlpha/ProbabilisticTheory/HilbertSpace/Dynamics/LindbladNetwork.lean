@@ -212,9 +212,7 @@ lemma thermal_free_energy (kB : BoltzmannConstant) (C : CanonicalEnsemble κ) [C
   have ht1 := population_mass ℏ Hm ω htot hw J t
   constructor
   · exact sub_nonneg.mpr (C.helmholtzFreeEnergy_le_trial kB T hT _ hn ht1)
-  · change C.trialHelmholtzFreeEnergy kB T (population ℏ Hm J D ω t) -
-      C.helmholtzFreeEnergy kB T ≤ _
-    rw [C.trialHelmholtzFreeEnergy_sub_eq kB T hT _ ht1]
+  · rw [C.trialHelmholtzFreeEnergy_sub_eq kB T hT _ ht1]
     refine mul_le_mul_of_nonneg_left ?_ (mul_nonneg kB.val_nonneg (by exact_mod_cast hT.le))
     exact (entropy_le_quadratic hn hq ht1 hm).trans
       (population_gap_bound ℏ Hm ω h hc htot hw hq hm hb hg ht)
