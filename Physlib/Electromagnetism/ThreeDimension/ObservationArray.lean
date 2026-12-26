@@ -28,6 +28,7 @@ linear constraints. A Vandermonde argument excludes global cancellation.
 - `least_two_detectors` gives the exact minimum for every pair.
 - `least_three_detectors` extends the minimum to arbitrary triples.
 - `parallel_line_bound` bounds the count using a parallel line cover.
+- `least_tetrahedron` proves sharpness at any four affinely independent sites.
 
 ## iii. Table of contents
 
@@ -37,6 +38,7 @@ linear constraints. A Vandermonde argument excludes global cancellation.
 - D. Array bounds
 - E. Periodic waves on two parallel lines
 - F. Reciprocal lattice and polarizations
+- G. Lattice cancellation and midpoint detection
 
 ## iv. References
 
@@ -554,5 +556,149 @@ private lemma polarization_balance (F : FreeSpace) (s : Fin 4 → Direction) :
   have h := LinearMap.mem_ker.mp ha
   exact ⟨a, ha0, fun i => congrFun (congrArg Prod.fst h) i,
     congrArg (fun z => z.2.1) h, congrArg (fun z => z.2.2) h⟩
+
+/-!
+## G. Lattice cancellation and midpoint detection
+
+One monochromatic superposition vanishes on every integer translate of
+the reference point by the basis vectors. At the midpoint of a basis
+edge, exactly one of the last three waves changes sign.
+-/
+
+private def carrier (b : Module.Basis (Fin 3) ℝ Space) (z : ℝ) : ℝ :=
+  Real.cos ((‖shift b‖ * z) * (2 * Real.pi))
+
+private def sample (b : Module.Basis (Fin 3) ℝ Space) (F : FreeSpace)
+    (p y : Space) (t : Time) (i : Fin 4) : ℝ :=
+  carrier b (⟪p + y, (bearing b i).unit⟫_ℝ - F.c.1 * t.val -
+    ⟪p, (bearing b i).unit⟫_ℝ)
+
+private lemma sample_eq (b : Module.Basis (Fin 3) ℝ Space) (F : FreeSpace)
+    (p y : Space) (t : Time) (i : Fin 4) :
+    sample b F p y t i =
+      Real.cos ((⟪y, shift b⟫_ℝ - ‖shift b‖ * (F.c.1 * t.val)) * (2 * Real.pi) +
+        ⟪y, offset b i⟫_ℝ * (2 * Real.pi)) := by
+  unfold sample carrier
+  rw [inner_add_left, show ∀ a b c : ℝ, a + b - c - a = b - c by intros; ring]
+  change Real.cos ((‖shift b‖ * (⟪y, ‖shift b‖⁻¹ • (shift b + offset b i)⟫_ℝ -
+    F.c.1 * t.val)) * (2 * Real.pi)) = _
+  rw [real_inner_smul_right, inner_add_right, mul_sub, mul_inv_cancel_left₀
+    (norm_ne_zero_iff.mpr (shift_ne b))]
+  congr 1
+  ring
+
+private lemma common_sample (b : Module.Basis (Fin 3) ℝ Space) (F : FreeSpace)
+    (p y : Space) (t : Time) (hy : ∀ i, ∃ k : ℤ, b.repr y i = k) (i : Fin 4) :
+    sample b F p y t i = sample b F p y t 0 := by
+  cases i using Fin.cases with
+  | zero => rfl
+  | succ j =>
+    obtain ⟨k, hk⟩ := hy j
+    rw [sample_eq, sample_eq]
+    simp [offset, reciprocal_eval, hk, Real.cos_add_int_mul_two_pi]
+
+private lemma midpoint_sample (b : Module.Basis (Fin 3) ℝ Space) (F : FreeSpace)
+    (p : Space) (j : Fin 3) :
+    ∃ t, ∀ i : Fin 4, sample b F p ((1 / 2 : ℝ) • b j) t i =
+      if i = j.succ then -1 else 1 := by
+  let y := (1 / 2 : ℝ) • b j
+  let t : Time := ⟨(⟪y, shift b⟫_ℝ / ‖shift b‖) / F.c.1⟩
+  have ht : ⟪y, shift b⟫_ℝ - ‖shift b‖ * (F.c.1 * t.val) = 0 := by
+    unfold t
+    dsimp
+    rw [mul_div_cancel₀ _ F.c.val_ne_zero, mul_div_cancel₀ _
+      (norm_ne_zero_iff.mpr (shift_ne b)), sub_self]
+  refine ⟨t, fun i => ?_⟩
+  change sample b F p y t i = _
+  rw [sample_eq, ht, zero_mul, zero_add]
+  cases i using Fin.cases with
+  | zero => simp [offset]
+  | succ k =>
+    change Real.cos (⟪(1 / 2 : ℝ) • b j, reciprocal b k⟫_ℝ * (2 * Real.pi)) = _
+    rw [real_inner_smul_left, reciprocal_basis]
+    by_cases hj : j = k
+    · subst k
+      rw [if_pos rfl, if_pos rfl, show (1 / 2 : ℝ) * 1 * (2 * Real.pi) = Real.pi by ring,
+        Real.cos_pi]
+    · simp [hj, Ne.symm hj]
+
+private lemma midpoint_nonzero (b : Module.Basis (Fin 3) ℝ Space) (F : FreeSpace)
+    (p : Space) (a : Fin 4 → Space) (ha : a ≠ 0)
+    (he : ∑ i, electricAxis F (a i) = 0) :
+    ∃ y t, (∑ i, sample b F p y t i • electricAxis F (a i)) ≠ 0 := by
+  by_contra! hz
+  have hs (j : Fin 3) : electricAxis F (a j.succ) = 0 := by
+    obtain ⟨t, ht⟩ := midpoint_sample b F p j
+    have h := hz ((1 / 2 : ℝ) • b j) t
+    have key (i : Fin 4) :
+        sample b F p ((1 / 2 : ℝ) • b j) t i • electricAxis F (a i) =
+          electricAxis F (a i) - if i = j.succ then (2 : ℝ) • electricAxis F (a i) else 0 := by
+      rw [ht]
+      split <;> simp [two_smul]
+    simp_rw [key] at h
+    rw [Finset.sum_sub_distrib, he, Finset.sum_ite_eq', if_pos (Finset.mem_univ _),
+      zero_sub, neg_eq_zero] at h
+    exact (smul_eq_zero.mp h).resolve_left (by norm_num)
+  have hall (i : Fin 4) : electricAxis F (a i) = 0 := by
+    cases i using Fin.cases with
+    | zero =>
+      rw [Fin.sum_univ_succ, Finset.sum_eq_zero (fun j _ => hs j), add_zero] at he
+      exact he
+    | succ j => exact hs j
+  apply ha
+  funext i
+  apply Space.eq_of_apply
+  intro j
+  have hj := congrArg (fun v : V => v j) (hall i)
+  simpa [electricAxis, F.c.val_ne_zero] using hj
+
+/-- Four bounded cosine waves suffice for any nonempty subset of a translated
+full-rank lattice. All four use a common temporal frequency. -/
+lemma least_lattice (F : FreeSpace) (D : Set Space) (hne : D.Nonempty)
+    (p : Space) (b : Module.Basis (Fin 3) ℝ Space)
+    (hD : ∀ x ∈ D, ∀ i, ∃ k : ℤ, b.repr (x - p) i = k) :
+    IsLeast (invisibleCounts F D) 4 := by
+  obtain ⟨a, ha, hn, he, hm⟩ := polarization_balance F (bearing b)
+  have hf : Differentiable ℝ (carrier b) := by unfold carrier; fun_prop
+  let w := fun i => paired F (a i) p (bearing b i) (hn i) (carrier b) hf 1
+  have e (y : Space) (t : Time) (i : Fin 4) :
+      planeWave (w i).e F.c (w i).dir t (p + y) =
+        sample b F p y t i • electricAxis F (a i) := by
+    simp only [w, paired, planeWave, sample, one_mul]
+  have m (y : Space) (t : Time) (i : Fin 4) :
+      planeWave (w i).b F.c (w i).dir t (p + y) =
+        sample b F p y t i • magneticAxis (bearing b i).unit (a i) := by
+    simp only [w, paired, planeWave, sample, one_mul]
+  obtain ⟨y, t, hy⟩ := midpoint_nonzero b F p a ha he
+  refine ⟨⟨w, ?_, t, p + y, ?_⟩, fun _ h => four_le_invisible hne h⟩
+  · intro x hx u
+    have hc := common_sample b F p (x - p) u (hD x hx)
+    have eq (i : Fin 4) : planeWave (w i).e F.c (w i).dir u x =
+        sample b F p (x - p) u 0 • electricAxis F (a i) := by
+      simpa only [add_sub_cancel, hc i] using e (x - p) u i
+    have mq (i : Fin 4) : planeWave (w i).b F.c (w i).dir u x =
+        sample b F p (x - p) u 0 • magneticAxis (bearing b i).unit (a i) := by
+      simpa only [add_sub_cancel, hc i] using m (x - p) u i
+    simp only [eq, mq, ← Finset.smul_sum, he, hm, smul_zero, and_self]
+  · intro h
+    apply hy
+    simpa only [e] using h.1
+
+/-- The minimum is exactly four for every tetrahedron with independent
+edges from its reference vertex, without any metric restrictions. -/
+lemma least_tetrahedron (F : FreeSpace) (p : Space) (q : Fin 3 → Space)
+    (h : LinearIndependent ℝ (fun i => q i - p)) :
+    IsLeast (invisibleCounts F (insert p (Set.range q))) 4 := by
+  let b := basisOfLinearIndependentOfCardEqFinrank h
+    (by rw [Fintype.card_fin, Space.finrank_eq_dim])
+  refine least_lattice F _ ⟨p, Set.mem_insert _ _⟩ p b ?_
+  intro x hx i
+  rcases Set.mem_insert_iff.mp hx with hx | ⟨j, rfl⟩
+  · exact ⟨0, by simp [hx]⟩
+  · have he : q j - p = b j := by simp [b]
+    rw [he, b.repr_self_apply]
+    split
+    · exact ⟨1, by simp⟩
+    · exact ⟨0, by simp⟩
 
 end Electromagnetism.ThreeDimension
