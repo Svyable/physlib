@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Algebra.MvPolynomial.Derivation
 public import Mathlib.RingTheory.Derivation.Lie
-public import Mathlib.Data.Real.Basic
+public import Mathlib.Basic.Real.Basic
 public import Mathlib.Tactic.Ring
 public import Mathlib.Tactic.Abel
 
@@ -127,7 +127,7 @@ variable {f : Field}
 /-- The two components rotate at twice the angular speed of the frame. -/
 lemma spin_law (h : turn f = 0) :
     turn (plus f) = cross f + cross f ∧ turn (cross f) = -(plus f + plus f) := by
-  simp only [plus, cross, map_add, map_sub, rotate_east, rotate_north, h, map_zero]
+  simp only [plus, cross, map_add, map_sub, rotate_east, rotate_north, h, map_zero, map_neg]
   constructor <;> abel
 
 private lemma gradient (h : turn f = 0) :
@@ -136,13 +136,13 @@ private lemma gradient (h : turn f = 0) :
   have he := horizontal (east f)
   have hn := horizontal (north f)
   rw [rotate_east, h, map_zero, add_zero] at he
-  rw [rotate_north, h, map_zero, add_zero] at hn
+  rw [rotate_north, h, map_zero, map_neg, add_zero] at hn
   have hh := sub_eq_zero.mp ((horizontal f).trans h)
   simp only [plus, cross, lap, map_add, map_sub]
   constructor
   · rw [sub_eq_iff_eq_add.mp hn, hh]
     abel
-  · rw [← hh, sub_eq_iff_eq_add.mp he]
+  · rw [hh, sub_eq_iff_eq_add.mp he]
     abel
 
 /-!
@@ -164,7 +164,7 @@ lemma electric_divergence (h : turn f = 0) :
 lemma magnetic_divergence (h : turn f = 0) :
     doubleDiv (-(cross f)) (plus f) = 0 := by
   have ht : turn (lap f + f + f) = 0 := by
-    simp only [lap, map_add, rotate_east, rotate_north, h, map_zero]
+    simp only [lap, map_add, rotate_east, rotate_north, h, map_zero, map_neg]
     abel
   rw [doubleDiv, map_neg, map_neg, sub_neg_eq_add,
     show -east (cross f) + north (plus f) = -(east (cross f) - north (plus f)) by abel,
