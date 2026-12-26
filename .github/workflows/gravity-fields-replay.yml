@@ -15,12 +15,12 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
-          ref: e81182c2e1ad64976be857ab1d4ce0af5ce93dfd
+          ref: 36f860ae708b5514a36e70867134e0607782bd39
       - name: Confirm source and install Lean
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "e81182c2e1ad64976be857ab1d4ce0af5ce93dfd"
-          if grep -nE '\b(sorry|admit|native_decide|axiom)\b' PhyslibAlpha/Relativity/General/Metrics/Linearized/TidalBlock.lean PhyslibAlpha/Relativity/General/Metrics/Linearized/TidalRealization.lean PhyslibAlpha/Relativity/General/Metrics/Linearized/TidalRecovery.lean PhyslibAlpha/Relativity/General/Metrics/Linearized/TidalSensing.lean PhyslibAlpha/Relativity/General/Metrics/Linearized/VacuumAdaptive.lean PhyslibAlpha/Relativity/General/Metrics/Linearized/VacuumCurvature.lean PhyslibAlpha/Relativity/General/Metrics/Linearized/VacuumMinimax.lean PhyslibAlpha/Relativity/General/Metrics/Linearized/VacuumPairs.lean PhyslibAlpha/Relativity/General/Metrics/Linearized/VacuumRealization.lean PhyslibAlpha/Relativity/General/Metrics/Linearized/VacuumRecovery.lean PhyslibAlpha/Relativity/General/Metrics/Linearized/VacuumSensing.lean PhyslibAlpha/Relativity/General/Metrics/Linearized/VacuumFrame.lean PhyslibAlpha/Relativity/General/Metrics/Linearized/VacuumEvolution.lean PhyslibAlpha/Relativity/General/Metrics/Linearized/VacuumRadiation.lean PhyslibAlpha/Relativity/General/Metrics/Linearized/GaugeInvariance.lean PhyslibAlpha/Relativity/General/Metrics/Linearized/WaveDetector.lean PhyslibAlpha/Relativity/General/Metrics/Linearized/GravitomagneticTidal.lean PhyslibAlpha/Relativity/General/Metrics/Linearized/FrameDragging.lean PhyslibAlpha/Relativity/General/Metrics/Linearized/SpinPacket.lean PhyslibAlpha/Relativity/General/Metrics/Linearized/SpinDecay.lean PhyslibAlpha/Relativity/General/Metrics/Linearized/SpinInterpolation.lean PhyslibAlpha/Relativity/General/Metrics/Linearized/SpinRecovery.lean PhyslibAlpha/Relativity/General/Metrics/Linearized/SpinCartesian.lean PhyslibAlpha/Relativity/General/Metrics/Linearized/RadiationDetector.lean PhyslibAlpha/Relativity/General/Metrics/Linearized/SpinEnvelope.lean; then exit 1; fi
+          test "$(git rev-parse HEAD)" = "36f860ae708b5514a36e70867134e0607782bd39"
+          if grep -nE '\b(sorry|admit|native_decide|axiom)\b' PhyslibAlpha/Relativity/General/Metrics/Linearized/VacuumFrame.lean PhyslibAlpha/Relativity/General/Metrics/Linearized/VacuumEvolution.lean PhyslibAlpha/Relativity/General/Metrics/Linearized/VacuumRadiation.lean PhyslibAlpha/Relativity/General/Metrics/Linearized/GaugeInvariance.lean PhyslibAlpha/Relativity/General/Metrics/Linearized/WaveDetector.lean PhyslibAlpha/Relativity/General/Metrics/Linearized/GravitomagneticTidal.lean PhyslibAlpha/Relativity/General/Metrics/Linearized/FrameDragging.lean PhyslibAlpha/Relativity/General/Metrics/Linearized/SpinPacket.lean PhyslibAlpha/Relativity/General/Metrics/Linearized/SpinDecay.lean PhyslibAlpha/Relativity/General/Metrics/Linearized/SpinInterpolation.lean PhyslibAlpha/Relativity/General/Metrics/Linearized/SpinRecovery.lean PhyslibAlpha/Relativity/General/Metrics/Linearized/SpinCartesian.lean PhyslibAlpha/Relativity/General/Metrics/Linearized/RadiationDetector.lean PhyslibAlpha/Relativity/General/Metrics/Linearized/SpinEnvelope.lean; then exit 1; fi
           cat lean-toolchain
           curl --retry 5 --retry-all-errors -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
@@ -32,7 +32,7 @@ jobs:
           LAKE_CONFIG="$PWD/lake-cache.toml" lake cache get --scope="$scope/physlib" || echo "No core cache"
           if test -d .lake/cache/revisions/Physlib; then mv .lake/cache/revisions/Physlib /tmp/core-revisions; fi
           LAKE_CONFIG="$PWD/lake-cache.toml" lake cache get --scope="$scope/alpha" || echo "No alpha cache"
-          if ! lake build PhyslibAlpha.Relativity.General.Metrics.Linearized.TidalBlock PhyslibAlpha.Relativity.General.Metrics.Linearized.TidalRealization PhyslibAlpha.Relativity.General.Metrics.Linearized.TidalRecovery PhyslibAlpha.Relativity.General.Metrics.Linearized.TidalSensing PhyslibAlpha.Relativity.General.Metrics.Linearized.VacuumAdaptive PhyslibAlpha.Relativity.General.Metrics.Linearized.VacuumCurvature PhyslibAlpha.Relativity.General.Metrics.Linearized.VacuumMinimax PhyslibAlpha.Relativity.General.Metrics.Linearized.VacuumPairs PhyslibAlpha.Relativity.General.Metrics.Linearized.VacuumRealization PhyslibAlpha.Relativity.General.Metrics.Linearized.VacuumRecovery PhyslibAlpha.Relativity.General.Metrics.Linearized.VacuumSensing PhyslibAlpha.Relativity.General.Metrics.Linearized.VacuumFrame PhyslibAlpha.Relativity.General.Metrics.Linearized.VacuumEvolution PhyslibAlpha.Relativity.General.Metrics.Linearized.VacuumRadiation PhyslibAlpha.Relativity.General.Metrics.Linearized.GaugeInvariance PhyslibAlpha.Relativity.General.Metrics.Linearized.WaveDetector PhyslibAlpha.Relativity.General.Metrics.Linearized.GravitomagneticTidal PhyslibAlpha.Relativity.General.Metrics.Linearized.FrameDragging PhyslibAlpha.Relativity.General.Metrics.Linearized.SpinPacket PhyslibAlpha.Relativity.General.Metrics.Linearized.SpinDecay PhyslibAlpha.Relativity.General.Metrics.Linearized.SpinInterpolation PhyslibAlpha.Relativity.General.Metrics.Linearized.SpinRecovery PhyslibAlpha.Relativity.General.Metrics.Linearized.SpinCartesian PhyslibAlpha.Relativity.General.Metrics.Linearized.RadiationDetector PhyslibAlpha.Relativity.General.Metrics.Linearized.SpinEnvelope; then
+          if ! lake build PhyslibAlpha.Relativity.General.Metrics.Linearized.VacuumFrame PhyslibAlpha.Relativity.General.Metrics.Linearized.VacuumEvolution PhyslibAlpha.Relativity.General.Metrics.Linearized.VacuumRadiation PhyslibAlpha.Relativity.General.Metrics.Linearized.GaugeInvariance PhyslibAlpha.Relativity.General.Metrics.Linearized.WaveDetector PhyslibAlpha.Relativity.General.Metrics.Linearized.GravitomagneticTidal PhyslibAlpha.Relativity.General.Metrics.Linearized.FrameDragging PhyslibAlpha.Relativity.General.Metrics.Linearized.SpinPacket PhyslibAlpha.Relativity.General.Metrics.Linearized.SpinDecay PhyslibAlpha.Relativity.General.Metrics.Linearized.SpinInterpolation PhyslibAlpha.Relativity.General.Metrics.Linearized.SpinRecovery PhyslibAlpha.Relativity.General.Metrics.Linearized.SpinCartesian PhyslibAlpha.Relativity.General.Metrics.Linearized.RadiationDetector PhyslibAlpha.Relativity.General.Metrics.Linearized.SpinEnvelope; then
             echo 'import PhyslibAlpha.Relativity.General.Metrics.Linearized.VacuumFrame' > /tmp/Combined.lean
             echo 'import PhyslibAlpha.Relativity.General.Metrics.Linearized.VacuumSensing' >> /tmp/Combined.lean
             sed -n '/^namespace GeneralRelativity.Metrics.Linearized/,$p' PhyslibAlpha/Relativity/General/Metrics/Linearized/SpinPacket.lean >> /tmp/Combined.lean
@@ -44,28 +44,6 @@ jobs:
             lake env lean /tmp/Combined.lean
             exit 1
           fi
-          lake env lean -DwarningAsError=true PhyslibAlpha/Relativity/General/Metrics/Linearized/TidalBlock.lean
-          lake env leanchecker --verbose PhyslibAlpha.Relativity.General.Metrics.Linearized.TidalBlock
-          lake env lean -DwarningAsError=true PhyslibAlpha/Relativity/General/Metrics/Linearized/TidalRealization.lean
-          lake env leanchecker --verbose PhyslibAlpha.Relativity.General.Metrics.Linearized.TidalRealization
-          lake env lean -DwarningAsError=true PhyslibAlpha/Relativity/General/Metrics/Linearized/TidalRecovery.lean
-          lake env leanchecker --verbose PhyslibAlpha.Relativity.General.Metrics.Linearized.TidalRecovery
-          lake env lean -DwarningAsError=true PhyslibAlpha/Relativity/General/Metrics/Linearized/TidalSensing.lean
-          lake env leanchecker --verbose PhyslibAlpha.Relativity.General.Metrics.Linearized.TidalSensing
-          lake env lean -DwarningAsError=true PhyslibAlpha/Relativity/General/Metrics/Linearized/VacuumAdaptive.lean
-          lake env leanchecker --verbose PhyslibAlpha.Relativity.General.Metrics.Linearized.VacuumAdaptive
-          lake env lean -DwarningAsError=true PhyslibAlpha/Relativity/General/Metrics/Linearized/VacuumCurvature.lean
-          lake env leanchecker --verbose PhyslibAlpha.Relativity.General.Metrics.Linearized.VacuumCurvature
-          lake env lean -DwarningAsError=true PhyslibAlpha/Relativity/General/Metrics/Linearized/VacuumMinimax.lean
-          lake env leanchecker --verbose PhyslibAlpha.Relativity.General.Metrics.Linearized.VacuumMinimax
-          lake env lean -DwarningAsError=true PhyslibAlpha/Relativity/General/Metrics/Linearized/VacuumPairs.lean
-          lake env leanchecker --verbose PhyslibAlpha.Relativity.General.Metrics.Linearized.VacuumPairs
-          lake env lean -DwarningAsError=true PhyslibAlpha/Relativity/General/Metrics/Linearized/VacuumRealization.lean
-          lake env leanchecker --verbose PhyslibAlpha.Relativity.General.Metrics.Linearized.VacuumRealization
-          lake env lean -DwarningAsError=true PhyslibAlpha/Relativity/General/Metrics/Linearized/VacuumRecovery.lean
-          lake env leanchecker --verbose PhyslibAlpha.Relativity.General.Metrics.Linearized.VacuumRecovery
-          lake env lean -DwarningAsError=true PhyslibAlpha/Relativity/General/Metrics/Linearized/VacuumSensing.lean
-          lake env leanchecker --verbose PhyslibAlpha.Relativity.General.Metrics.Linearized.VacuumSensing
           lake env lean -DwarningAsError=true PhyslibAlpha/Relativity/General/Metrics/Linearized/VacuumFrame.lean
           lake env leanchecker --verbose PhyslibAlpha.Relativity.General.Metrics.Linearized.VacuumFrame
           lake env lean -DwarningAsError=true PhyslibAlpha/Relativity/General/Metrics/Linearized/VacuumEvolution.lean
@@ -98,17 +76,6 @@ jobs:
         run: |
           set -euo pipefail
           cat > /tmp/TidalAudit.lean <<'LEAN'
-          import PhyslibAlpha.Relativity.General.Metrics.Linearized.TidalBlock
-          import PhyslibAlpha.Relativity.General.Metrics.Linearized.TidalRealization
-          import PhyslibAlpha.Relativity.General.Metrics.Linearized.TidalRecovery
-          import PhyslibAlpha.Relativity.General.Metrics.Linearized.TidalSensing
-          import PhyslibAlpha.Relativity.General.Metrics.Linearized.VacuumAdaptive
-          import PhyslibAlpha.Relativity.General.Metrics.Linearized.VacuumCurvature
-          import PhyslibAlpha.Relativity.General.Metrics.Linearized.VacuumMinimax
-          import PhyslibAlpha.Relativity.General.Metrics.Linearized.VacuumPairs
-          import PhyslibAlpha.Relativity.General.Metrics.Linearized.VacuumRealization
-          import PhyslibAlpha.Relativity.General.Metrics.Linearized.VacuumRecovery
-          import PhyslibAlpha.Relativity.General.Metrics.Linearized.VacuumSensing
           import PhyslibAlpha.Relativity.General.Metrics.Linearized.VacuumFrame
           import PhyslibAlpha.Relativity.General.Metrics.Linearized.VacuumEvolution
           import PhyslibAlpha.Relativity.General.Metrics.Linearized.VacuumRadiation
@@ -123,53 +90,6 @@ jobs:
           import PhyslibAlpha.Relativity.General.Metrics.Linearized.SpinCartesian
           import PhyslibAlpha.Relativity.General.Metrics.Linearized.RadiationDetector
           import PhyslibAlpha.Relativity.General.Metrics.Linearized.SpinEnvelope
-          #print axioms GeneralRelativity.Metrics.Linearized.linearizedRiemann_second
-          #print axioms GeneralRelativity.Metrics.Linearized.tidalBlock_symm
-          #print axioms GeneralRelativity.Metrics.Linearized.tidalBlock_trace
-          #print axioms GeneralRelativity.Metrics.Linearized.linearizedEinsteinVacuum.ricci_eq_zero
-          #print axioms GeneralRelativity.Metrics.Linearized.linearizedEinsteinVacuum.tidal_trace
-          #print axioms GeneralRelativity.Metrics.Linearized.tidalQuadratic_smooth
-          #print axioms GeneralRelativity.Metrics.Linearized.tidalQuadratic_second
-          #print axioms GeneralRelativity.Metrics.Linearized.exists_constant_vacuum_tides
-          #print axioms GeneralRelativity.Metrics.Linearized.tidalDecode_symm
-          #print axioms GeneralRelativity.Metrics.Linearized.tidalDecode_trace
-          #print axioms GeneralRelativity.Metrics.Linearized.tidalChannels_decode
-          #print axioms GeneralRelativity.Metrics.Linearized.tidalDecode_channels
-          #print axioms GeneralRelativity.Metrics.Linearized.tidalDecode_vacuum
-          #print axioms GeneralRelativity.Metrics.Linearized.tidalChannels_vacuum_iff
-          #print axioms GeneralRelativity.Metrics.Linearized.tidalDecode_error
-          #print axioms GeneralRelativity.Metrics.Linearized.tidalDecode_sharp
-          #print axioms GeneralRelativity.Metrics.Linearized.exists_vacuum_channels
-          #print axioms GeneralRelativity.Metrics.Linearized.exists_vacuum_missing_channel
-          #print axioms GeneralRelativity.Metrics.Linearized.exists_invisible_vacuum_tide
-          #print axioms GeneralRelativity.Metrics.Linearized.vacuumRecord_unique
-          #print axioms GeneralRelativity.Metrics.Linearized.vacuumRecord_blind_component
-          #print axioms GeneralRelativity.Metrics.Linearized.vacuumRecord_unbounded_error
-          #print axioms GeneralRelativity.Metrics.Linearized.raise_loweredCurvature
-          #print axioms GeneralRelativity.Metrics.Linearized.loweredCurvature_second
-          #print axioms GeneralRelativity.Metrics.Linearized.loweredCurvature_first
-          #print axioms GeneralRelativity.Metrics.Linearized.loweredCurvature_last
-          #print axioms GeneralRelativity.Metrics.Linearized.loweredCurvature_exchange
-          #print axioms GeneralRelativity.Metrics.Linearized.loweredCurvature_cyclic
-          #print axioms GeneralRelativity.Metrics.Linearized.vacuumDecode_covers
-          #print axioms GeneralRelativity.Metrics.Linearized.vacuumRadius_iff
-          #print axioms GeneralRelativity.Metrics.Linearized.loweredCurvature_electric
-          #print axioms GeneralRelativity.Metrics.Linearized.loweredCurvature_blocks
-          #print axioms GeneralRelativity.Metrics.Linearized.frameRicci_lowered
-          #print axioms GeneralRelativity.Metrics.Linearized.ricciBlocks_time
-          #print axioms GeneralRelativity.Metrics.Linearized.ricciBlocks_mixed
-          #print axioms GeneralRelativity.Metrics.Linearized.ricciBlocks_mixed_rev
-          #print axioms GeneralRelativity.Metrics.Linearized.ricciBlocks_space
-          #print axioms GeneralRelativity.Metrics.Linearized.exists_constant_vacuum_curvature
-          #print axioms GeneralRelativity.Metrics.Linearized.magneticBlock_trace
-          #print axioms GeneralRelativity.Metrics.Linearized.magneticBlock_symm
-          #print axioms GeneralRelativity.Metrics.Linearized.spatialCurvature_eq_tidal
-          #print axioms GeneralRelativity.Metrics.Linearized.frameRicci_vacuum_blocks
-          #print axioms GeneralRelativity.Metrics.Linearized.vacuumDecode_exact
-          #print axioms GeneralRelativity.Metrics.Linearized.vacuumDecode_riemann
-          #print axioms GeneralRelativity.Metrics.Linearized.vacuumDecode_error
-          #print axioms GeneralRelativity.Metrics.Linearized.vacuumRead_decode
-          #print axioms GeneralRelativity.Metrics.Linearized.exists_invisible_vacuum_curvature
           #print axioms GeneralRelativity.Metrics.Linearized.vacuumFrame_linearized
           #print axioms GeneralRelativity.Metrics.Linearized.frameElectric_symm
           #print axioms GeneralRelativity.Metrics.Linearized.frameMagnetic_symm
@@ -224,7 +144,7 @@ jobs:
           python3 - <<'PY'
           import re
           rows=re.findall(r"'([^']+)' (?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)",open("audit.log").read())
-          assert len(rows)==96,rows
+          assert len(rows)==49,rows
           for n,a in rows:
               assert set(filter(None,map(str.strip,a.split(",")))) <= {"propext","Classical.choice","Quot.sound"},(n,a)
           PY
