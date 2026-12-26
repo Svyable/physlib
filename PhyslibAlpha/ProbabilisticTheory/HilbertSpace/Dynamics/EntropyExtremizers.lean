@@ -173,7 +173,8 @@ lemma faithful_limit (h : Network q r m g) (hx : Resolves x ρ)
 
 /-! ## C. Attainment -/
 
-private lemma dissipation_limit (hx : Resolves x ρ) (hq : ∀ i, 0 < q i)
+/-- Entropy production is continuous at faithful spectral resolutions. -/
+lemma dissipation_limit (hx : Resolves x ρ) (hq : ∀ i, 0 < q i)
     (hp : ∀ i, 0 < ρ.p i) :
     Tendsto (fun n => dissipation e (x n) q r) atTop (𝓝 (dissipation e ρ q r)) := by
   have ht (i) := ratio_limit (q := q) hx i

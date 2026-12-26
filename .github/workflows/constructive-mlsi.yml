@@ -1,0 +1,90 @@
+name: Constructive MLSI replay
+on:
+  push:
+    branches: ['research/constructive-mlsi']
+permissions:
+  contents: read
+jobs:
+  kernel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install Lean
+        run: |
+          test "$(git rev-parse HEAD)" = "${{ github.sha }}"
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Build and replay
+        run: |
+          set -euo pipefail
+          lake exe cache get
+          if grep -nE '\b(sorry|admit|native_decide)\b|^[[:space:]]*axiom ' PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/EntropyExtremizers.lean PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/RationalFrames.lean PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/EntropyTests.lean PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/PopulationReduction.lean PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/EntropyObstruction.lean PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/SplitEntropy.lean; then exit 1; fi
+          lake build PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.EntropyExtremizers PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.RationalFrames PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.EntropyTests PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.PopulationReduction PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.EntropyObstruction PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.SplitEntropy
+          lake env lean -DwarningAsError=true PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/EntropyExtremizers.lean
+          lake env lean -DwarningAsError=true PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/RationalFrames.lean
+          lake env lean -DwarningAsError=true PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/EntropyTests.lean
+          lake env lean -DwarningAsError=true PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/PopulationReduction.lean
+          lake env lean -DwarningAsError=true PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/EntropyObstruction.lean
+          lake env lean -DwarningAsError=true PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/SplitEntropy.lean
+          cat > /tmp/Enumeration.lean <<'LEAN'
+          import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.EntropyTests
+          open QuantumRelaxation.Grid
+          #eval (tests (Fin 2) 0).card
+          #eval (gates (Fin 2) 1).card
+          #eval (tests (Fin 1) 1).card
+          LEAN
+          lake env lean /tmp/Enumeration.lean | tee enumeration.log
+          test "$(cat enumeration.log)" = "$(printf '3\n3125\n630')"
+          cat > /tmp/Audit.lean <<'LEAN'
+          import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.EntropyExtremizers
+          import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.RationalFrames
+          import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.EntropyTests
+          import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.PopulationReduction
+          import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.EntropyObstruction
+          import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.SplitEntropy
+          #print axioms QuantumRelaxation.spectral_subsequence
+          #print axioms QuantumRelaxation.entropy_limit
+          #print axioms QuantumRelaxation.faithful_limit
+          #print axioms QuantumRelaxation.dissipation_limit
+          #print axioms QuantumRelaxation.extremal_limit
+          #print axioms QuantumRelaxation.extremizer_dichotomy
+          #print axioms QuantumRelaxation.Grid.turn_inner
+          #print axioms QuantumRelaxation.Grid.rotate_apply
+          #print axioms QuantumRelaxation.Grid.rationals
+          #print axioms QuantumRelaxation.Grid.approximate_frame
+          #print axioms QuantumRelaxation.Grid.exhausts
+          #print axioms QuantumRelaxation.Grid.positive_cast
+          #print axioms QuantumRelaxation.Grid.state_pos
+          #print axioms QuantumRelaxation.Grid.approximate_state
+          #print axioms QuantumRelaxation.Grid.complete_tests
+          #print axioms QuantumRelaxation.Grid.uniform_tests
+          #print axioms QuantumRelaxation.forward_nonneg
+          #print axioms QuantumRelaxation.read_strict
+          #print axioms QuantumRelaxation.reverse_nonneg
+          #print axioms QuantumRelaxation.entropy_split
+          #print axioms QuantumRelaxation.production_split
+          #print axioms QuantumRelaxation.diagonal_bound
+          #print axioms QuantumRelaxation.lift_population
+          #print axioms QuantumRelaxation.population_exact
+          #print axioms QuantumRelaxation.reset_form
+          #print axioms QuantumRelaxation.reset_network
+          #print axioms QuantumRelaxation.seventh_bound
+          #print axioms QuantumRelaxation.split_lift
+          #print axioms QuantumRelaxation.split_restrict
+          #print axioms QuantumRelaxation.split_exact
+          #print axioms QuantumRelaxation.two_groups
+          LEAN
+          lake env lean /tmp/Audit.lean | tee audit.log
+          python3 - <<'PY'
+          import re
+          rows = re.findall(r"depends on axioms:\s*\[([^\]]*)\]", open("audit.log").read())
+          assert len(rows) == 31, rows
+          for row in rows:
+              assert set(map(str.strip, row.split(","))) <= {"propext", "Classical.choice", "Quot.sound"}
+          PY
+          for mod in PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.EntropyExtremizers PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.RationalFrames PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.EntropyTests PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.PopulationReduction PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.EntropyObstruction PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.SplitEntropy; do
+            lake env leanchecker --verbose "$mod"
+          done
