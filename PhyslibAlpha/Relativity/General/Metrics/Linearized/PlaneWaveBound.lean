@@ -57,7 +57,7 @@ lemma strain_remainder (h : ContDiff ℝ 2 W.profile) {a b : ℝ} (hab : a ≠ b
   have hs := W.strain_contDiff i j h
   obtain ⟨c, hc, he⟩ := taylor_mean_remainder_lagrange_iteratedDeriv (n := 1)
     hab hs.contDiffOn
-  have hd := (hs.differentiable (by norm_num) a).hasDerivAt.derivWithin
+  have hd := (hs.differentiable (by norm_num) a).derivWithin
     (uniqueDiffOn_uIcc hab a left_mem_uIcc)
   rw [taylorWithinEval_succ, taylor_within_zero_eval, iteratedDerivWithin_one, hd,
     iteratedDeriv_succ, iteratedDeriv_one, strain_second W i j h] at he
@@ -93,7 +93,8 @@ lemma strain_change_le (h : ContDiff ℝ 2 W.profile) {a b M : ℝ} (hab : a ≤
       rw [abs_sub_comm (W.strain i j m) (W.strain i j b)]
       exact abs_sub_le _ _ _
     _ ≤ M * (m - b) ^ 2 + M * (m - a) ^ 2 := by
-      rw [hf, he, abs_mul, abs_mul, abs_of_nonneg (sq_nonneg _), abs_of_nonneg (sq_nonneg _)]
+      rw [hf, he, abs_mul, abs_mul, abs_of_nonneg (sq_nonneg (m - b)),
+        abs_of_nonneg (sq_nonneg (m - a))]
       exact add_le_add (mul_le_mul_of_nonneg_right hlv (sq_nonneg _))
         (mul_le_mul_of_nonneg_right hlu (sq_nonneg _))
     _ = _ := by unfold m; ring
