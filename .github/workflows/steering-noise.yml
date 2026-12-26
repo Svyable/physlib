@@ -13,11 +13,11 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
-          ref: b1dcdad18aa646f401d7181cc89c5fee4131a78e
+          ref: a7d5cb6bdb4844120e266c0c89a9ae80acc929c0
       - name: Check research head and install the pinned toolchain
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "b1dcdad18aa646f401d7181cc89c5fee4131a78e"
+          test "$(git rev-parse HEAD)" = "a7d5cb6bdb4844120e266c0c89a9ae80acc929c0"
           curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
           ./scripts/lint/required/lint-style.sh
@@ -28,7 +28,7 @@ jobs:
           lake exe cache get
           export LAKE_CACHE_DIR=.lake/cache
           LAKE_CONFIG="$PWD/lake-cache.toml" lake cache get --scope="physlib-master/$(tr '/:' '--' < lean-toolchain | tr -d '[:space:]')/physlib" || echo "Building from source"
-          lake build QuantumInfo.Measurements.SteeringSupport QuantumInfo.Measurements.SteeringThreshold QuantumInfo.Measurements.SteeringInterior QuantumInfo.Measurements.SteeringResponses QuantumInfo.Measurements.SteeringTetrahedron QuantumInfo.Measurements.SteeringCollapse QuantumInfo.Measurements.SteeringPerturbation QuantumInfo.Measurements.SteeringRobustSigns QuantumInfo.Measurements.SteeringNoiseCertificate QuantumInfo.Measurements.SteeringNoiseWitness
+          lake build QuantumInfo.Measurements.SteeringSupport QuantumInfo.Measurements.SteeringThreshold QuantumInfo.Measurements.SteeringInterior QuantumInfo.Measurements.SteeringResponses QuantumInfo.Measurements.SteeringTetrahedron QuantumInfo.Measurements.SteeringCollapse QuantumInfo.Measurements.SteeringPerturbation QuantumInfo.Measurements.SteeringRobustSigns QuantumInfo.Measurements.SteeringNoiseCertificate QuantumInfo.Measurements.SteeringNoiseWitness QuantumInfo.Measurements.SteeringCuts
       - name: Audit all new declarations and replay each module
         run: |
           set -euo pipefail
@@ -43,6 +43,7 @@ jobs:
           import QuantumInfo.Measurements.SteeringRobustSigns
           import QuantumInfo.Measurements.SteeringNoiseCertificate
           import QuantumInfo.Measurements.SteeringNoiseWitness
+          import QuantumInfo.Measurements.SteeringCuts
           #print axioms Steering.parentSet
           #print axioms Steering.parent_compact
           #print axioms Steering.parent_nonempty
@@ -151,6 +152,14 @@ jobs:
           #print axioms Steering.rational_fit
           #print axioms Steering.tight_certificate
           #print axioms Steering.interior_certificate_threshold
+          #print axioms Steering.projection3
+          #print axioms Steering.PassesCuts
+          #print axioms Steering.positive_cut
+          #print axioms Steering.model_cuts
+          #print axioms Steering.WidthBound
+          #print axioms Steering.cut_offset
+          #print axioms Steering.cuts_det
+          #print axioms Steering.cuts_simplex
 
           open Steering
 
@@ -224,7 +233,7 @@ jobs:
           import re
           s=open("audit.log").read()
           rows=re.findall(r"'([^']+)' (?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)",s)
-          assert len(rows)==108,rows
+          assert len(rows)==116,rows
           for n,a in rows:
               assert set(filter(None,map(str.strip,a.split(",")))) <= {"propext","Classical.choice","Quot.sound"},(n,a)
           PYEND
@@ -238,7 +247,8 @@ jobs:
           lake env leanchecker --verbose QuantumInfo.Measurements.SteeringRobustSigns
           lake env leanchecker --verbose QuantumInfo.Measurements.SteeringNoiseCertificate
           lake env leanchecker --verbose QuantumInfo.Measurements.SteeringNoiseWitness
-          if grep -nE '\b(sorry|admit|native_decide|axiom)\b' QuantumInfo/Measurements/SteeringSupport.lean QuantumInfo/Measurements/SteeringThreshold.lean QuantumInfo/Measurements/SteeringInterior.lean QuantumInfo/Measurements/SteeringResponses.lean QuantumInfo/Measurements/SteeringTetrahedron.lean QuantumInfo/Measurements/SteeringCollapse.lean QuantumInfo/Measurements/SteeringPerturbation.lean QuantumInfo/Measurements/SteeringRobustSigns.lean QuantumInfo/Measurements/SteeringNoiseCertificate.lean QuantumInfo/Measurements/SteeringNoiseWitness.lean; then exit 1; fi
+          lake env leanchecker --verbose QuantumInfo.Measurements.SteeringCuts
+          if grep -nE '\b(sorry|admit|native_decide|axiom)\b' QuantumInfo/Measurements/SteeringSupport.lean QuantumInfo/Measurements/SteeringThreshold.lean QuantumInfo/Measurements/SteeringInterior.lean QuantumInfo/Measurements/SteeringResponses.lean QuantumInfo/Measurements/SteeringTetrahedron.lean QuantumInfo/Measurements/SteeringCollapse.lean QuantumInfo/Measurements/SteeringPerturbation.lean QuantumInfo/Measurements/SteeringRobustSigns.lean QuantumInfo/Measurements/SteeringNoiseCertificate.lean QuantumInfo/Measurements/SteeringNoiseWitness.lean QuantumInfo/Measurements/SteeringCuts.lean; then exit 1; fi
           lake env lean -DwarningAsError=true QuantumInfo/Measurements/SteeringSupport.lean
           lake env lean -DwarningAsError=true QuantumInfo/Measurements/SteeringThreshold.lean
           lake env lean -DwarningAsError=true QuantumInfo/Measurements/SteeringInterior.lean
@@ -249,3 +259,4 @@ jobs:
           lake env lean -DwarningAsError=true QuantumInfo/Measurements/SteeringRobustSigns.lean
           lake env lean -DwarningAsError=true QuantumInfo/Measurements/SteeringNoiseCertificate.lean
           lake env lean -DwarningAsError=true QuantumInfo/Measurements/SteeringNoiseWitness.lean
+          lake env lean -DwarningAsError=true QuantumInfo/Measurements/SteeringCuts.lean
