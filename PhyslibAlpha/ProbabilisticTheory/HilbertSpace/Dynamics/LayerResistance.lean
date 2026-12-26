@@ -78,9 +78,9 @@ lemma multiscale_layers (hq : ∀ i, 0 < q i) (hr : ∀ i j, 0 ≤ r i j)
     rw [he,sub_self,zero_pow (by decide : 2 ≠ 0)]
     exact mul_nonneg (sum_nonneg fun t _ => hw t) (hn z)
   induction k using Nat.strong_induction_on generalizing x a with
-  | h k ih =>
+  | ind k ih =>
     by_cases he : ∀ l, x a = x l
-    · exact hconst x _ ((he i).symm.trans (he j))
+    · exact hconst x k ((he i).symm.trans (he j))
     obtain ⟨d,hd⟩ := not_forall.mp he
     obtain ⟨b,hb,hl⟩ := exists_min_image (univ.filter fun l => x a < x l) x
       ⟨d,mem_filter.mpr ⟨mem_univ _,lt_of_le_of_ne (hmin d) hd⟩⟩
@@ -95,18 +95,18 @@ lemma multiscale_layers (hq : ∀ i, 0 < q i) (hr : ∀ i j, 0 ≤ r i j)
         exact mem_filter.mpr ⟨mem_univ _,hab.trans hx⟩
       exact (lt_irrefl (y b)) (mem_filter.mp (h (show b ∈ above x a from
         mem_filter.mpr ⟨mem_univ _,hab⟩))).2
-    have hs := card_lt_card hy
     let n := (above x a).card
     have hm (l) : y b ≤ y l := by simp [y]
     have hu : (y i - y j)^2 ≤ (∑ t ∈ range n, w t) * (2 * production c y y) := by
-      have hsub : (above y b).card < n := hs
+      have hsub : (above y b).card < n := card_lt_card hy
       have hnk : n ≤ k := hk
       simpa only [Nat.sub_add_cancel (show 1 ≤ n by omega)] using
         ih (n-1) (by omega) y b hm (by omega)
     let s := fun l => decide (x l = x a)
     have hside : Cut.side s false = above x a := by
       ext l
-      simp [Cut.side,s,above,ne_comm,lt_iff_le_and_ne,hmin l]
+      simp only [Cut.side,s,above,mem_filter,mem_univ,true_and,decide_eq_false_iff_not]
+      exact ne_comm.trans (lt_iff_le_and_ne.trans (and_iff_right (hmin l))).symm
     have hf := hc s ⟨a,by simp [s]⟩ ⟨b,by simp [s,hab.ne']⟩
     rw [hside] at hf
     have hclip := clip_local hq hr x hmin hab hnext

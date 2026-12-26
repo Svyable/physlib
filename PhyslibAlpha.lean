@@ -613,6 +613,7 @@ public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.LindbladNet
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.LindbladReset
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.LindbladSpectrum
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.LindbladTransport
+public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.MultiscaleBounds
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.NetworkHierarchy
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.OptimalEntropy
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.PopulationReduction
