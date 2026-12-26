@@ -615,8 +615,10 @@ public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.RationalEnt
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.RationalFrames
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ResetCompactness
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ResetDecision
+public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ResetHierarchy
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ResetQutrit
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ResetRay
+public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ResetRestriction
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ResetShape
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ResetSharpWidth
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ResetSpectrum

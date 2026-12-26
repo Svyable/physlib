@@ -1,0 +1,75 @@
+name: MLSI width hierarchy replay
+on:
+  push:
+    branches: ['research/mlsi-width-hierarchy']
+permissions:
+  contents: read
+jobs:
+  kernel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install Lean
+        run: |
+          test "$(git rev-parse HEAD)" = "${{ github.sha }}"
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Build and replay
+        run: |
+          set -euo pipefail
+          lake exe cache get
+          if grep -nE '\b(sorry|admit|native_decide)\b|^[[:space:]]*axiom ' PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/ResetRestriction.lean PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/ResetHierarchy.lean; then exit 1; fi
+          if ! lake build PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ResetRestriction PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ResetHierarchy; then
+            {
+              echo 'import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ResetRay'
+              echo 'import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.GenericProbes'
+              for src in PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/ResetRestriction.lean PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/ResetHierarchy.lean; do
+                sed '1,/^@\[expose\] public section/d' "$src"
+              done
+            } > /tmp/Diagnostics.lean
+            lake env lean /tmp/Diagnostics.lean
+            exit 1
+          fi
+          lake env lean -DwarningAsError=true PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/ResetRestriction.lean
+          lake env lean -DwarningAsError=true PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/ResetHierarchy.lean
+          cat > /tmp/Regression.lean <<'LEAN'
+          import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ResetRestriction
+          import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ResetHierarchy
+          open QuantumRelaxation.UniformReset QuantumRelaxation.Grid
+          #eval changed (ratios (sample (0 : Fin 5) 1 2))
+          #eval passes (base (Fin 5)) (fun _ => base (Fin 5)) 2 (sample 0 1 2)
+          #eval rayLevel (0 : Fin 3) 2 2
+          LEAN
+          lake env lean /tmp/Regression.lean | tee regression.log
+          test "$(cat regression.log)" = "$(printf '3\nfalse\nfalse')"
+          cat > /tmp/Audit.lean <<'LEAN'
+          import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ResetRestriction
+          import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ResetHierarchy
+          #print axioms QuantumRelaxation.UniformReset.ratio_valid
+          #print axioms QuantumRelaxation.UniformReset.realize_ratios
+          #print axioms QuantumRelaxation.UniformReset.changed_eq
+          #print axioms QuantumRelaxation.UniformReset.scalar_pass
+          #print axioms QuantumRelaxation.UniformReset.profile_iff
+          #print axioms QuantumRelaxation.UniformReset.restrict_profile
+          #print axioms QuantumRelaxation.UniformReset.pad_profile
+          #print axioms QuantumRelaxation.UniformReset.unrestricted
+          #print axioms QuantumRelaxation.UniformReset.profile_reduction
+          #print axioms QuantumRelaxation.UniformReset.profile_ray
+          #print axioms QuantumRelaxation.UniformReset.threshold
+          #print axioms QuantumRelaxation.UniformReset.width_threshold
+          #print axioms QuantumRelaxation.UniformReset.strict_dimension
+          LEAN
+          lake env lean /tmp/Audit.lean | tee audit.log
+          python3 - <<'PY'
+          import re
+          rows = re.findall(r"depends on axioms:\s*\[([^\]]*)\]", open("audit.log").read())
+          assert len(rows) == 13, rows
+          for row in rows:
+              assert set(map(str.strip, row.split(","))) <= {"propext", "Classical.choice", "Quot.sound"}
+          PY
+          for mod in PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ResetRestriction PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ResetHierarchy; do
+            lake env leanchecker --verbose "$mod"
+          done
