@@ -1,0 +1,57 @@
+name: Shear Alfven kernel replay
+on:
+  push:
+    branches: ['verify/shear-alfven']
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          ref: 9eb51724fc0d010cd61817661bce64dc1543a2ce
+      - name: Verify source revision and install elan
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = 9eb51724fc0d010cd61817661bce64dc1543a2ce
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Compile with warnings as errors
+        run: |
+          set -euo pipefail
+          lake exe cache get Mathlib/Analysis/Calculus/MeanValue.lean Mathlib/Analysis/Calculus/Deriv/{Add,Comp,Mul,Prod}.lean Mathlib/Tactic/{LinearCombination,NormNum,Ring}.lean
+          src=PhyslibAlpha/FluidDynamics/ShearAlfven.lean
+          if grep -nE '\b(sorry|admit|native_decide|axiom)\b' "$src"; then exit 1; fi
+          lake build PhyslibAlpha.FluidDynamics.ShearAlfven
+          lake env lean -DwarningAsError=true "$src"
+      - name: Check axioms and both flux directions
+        run: |
+          set -euo pipefail
+          cat > /tmp/AlfvenTest.lean <<'EOF'
+          import PhyslibAlpha.FluidDynamics.ShearAlfven
+          import Mathlib.Tactic.NormNum
+          open FluidDynamics.ShearAlfven
+          #print axioms FluidDynamics.ShearAlfven.IsSolution.directional_eq_zero
+          #print axioms FluidDynamics.ShearAlfven.IsSolution.elsasser_eq
+          #print axioms FluidDynamics.ShearAlfven.IsSolution.energy_eq
+          #print axioms FluidDynamics.ShearAlfven.flux_gap
+          #print axioms FluidDynamics.ShearAlfven.flux_le
+          #print axioms FluidDynamics.ShearAlfven.flux_eq_iff
+          example : flux 3 2 (-2) = 3 * energy 2 (-2) := by norm_num [energy, flux]
+          example : -flux 3 2 2 = 3 * energy 2 2 := by norm_num [energy, flux]
+          example : flux 3 2 (-1) < 3 * energy 2 (-1) := by norm_num [energy, flux]
+          example : flux 0 2 1 = 0 * energy 2 1 ∧ (2 : ℝ) + 1 ≠ 0 := by norm_num [flux]
+          EOF
+          lake env lean -DwarningAsError=true /tmp/AlfvenTest.lean | tee /tmp/audit.log
+          python3 - <<'PY'
+          import re
+          rows = re.findall(r"'([^']+)' (?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)", open('/tmp/audit.log').read())
+          assert len(rows) == 6, rows
+          for name, ax in rows:
+              assert set(filter(None, map(str.strip, ax.split(',')))) <= {'propext','Quot.sound','Classical.choice'}, (name, ax)
+          PY
+      - name: Replay module independently
+        run: lake env leanchecker --verbose PhyslibAlpha.FluidDynamics.ShearAlfven
