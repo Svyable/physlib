@@ -128,8 +128,8 @@ lemma projectiveJointWeight_pre_mem (a b : H) (K : Submodule ℂ H)
       projectiveJointWeight a b Kᗮ = 0 := by
   have hP := K.starProjection_eq_self_iff.mpr ha
   have hc : Kᗮ.starProjection a = 0 := by
-    rw [Submodule.starProjection_orthogonal, ContinuousLinearMap.sub_apply,
-      ContinuousLinearMap.one_apply_eq_self, hP, sub_self]
+    rw [Submodule.starProjection_orthogonal]
+    simp [hP]
   simp [projectiveJointWeight, hP, hc]
 
 /-- The same weights follow if the future selected vector belongs to the queried space. -/
@@ -139,13 +139,14 @@ lemma projectiveJointWeight_post_mem (a b : H) (K : Submodule ℂ H)
       projectiveJointWeight a b Kᗮ = 0 := by
   have hP := K.starProjection_eq_self_iff.mpr hb
   have hc : Kᗮ.starProjection b = 0 := by
-    rw [Submodule.starProjection_orthogonal, ContinuousLinearMap.sub_apply,
-      ContinuousLinearMap.one_apply_eq_self, hP, sub_self]
+    rw [Submodule.starProjection_orthogonal]
+    simp [hP]
   unfold projectiveJointWeight
   rw [← K.inner_starProjection_left_eq_right, ← Kᗮ.inner_starProjection_left_eq_right,
     hP, hc, inner_zero_left, norm_zero, zero_pow (by decide)]
   exact ⟨rfl, rfl⟩
 
+omit [CompleteSpace H] in
 private lemma binaryRetrodiction_of_weights (a b : H) (K : Submodule ℂ H)
     [K.HasOrthogonalProjection]
     (h : projectiveJointWeight a b K = ‖⟪b, a⟫_ℂ‖ ^ 2 ∧
@@ -208,7 +209,7 @@ lemma Qubit.norm_plusVector : ‖Qubit.plusVector‖ = 1 := by
   have h1 : ‖Qubit.basis 1‖ = 1 := Qubit.basis.orthonormal.norm_eq_one 1
   have h01 : ⟪Qubit.basis 0, Qubit.basis 1⟫_ℂ = 0 := Qubit.basis.orthonormal.inner_eq_zero (by decide)
   have hsq : ‖Qubit.basis 0 + Qubit.basis 1‖ ^ 2 = 2 := by
-    rw [norm_add_sq_eq_norm_sq_add_norm_sq_of_inner_eq_zero _ _ h01, h0, h1]
+    rw [pow_two, norm_add_sq_eq_norm_sq_add_norm_sq_of_inner_eq_zero _ _ h01, h0, h1]
     norm_num
   have hsum : ‖Qubit.basis 0 + Qubit.basis 1‖ = Real.sqrt 2 := by
     rw [← hsq, Real.sqrt_sq (norm_nonneg _)]
@@ -219,7 +220,8 @@ lemma Qubit.norm_plusVector : ‖Qubit.plusVector‖ = 1 := by
 
 /-- The overlap probability between Z-positive preparation and X-positive selection is one half. -/
 lemma Qubit.plus_overlap_sq : ‖⟪Qubit.plusVector, Qubit.basis 0⟫_ℂ‖ ^ 2 = 1 / 2 := by
-  have h0 : ⟪Qubit.basis 0, Qubit.basis 0⟫_ℂ = 1 := Qubit.basis.inner_eq_ite 0 0 |>.trans (if_pos rfl)
+  have h0 : ⟪Qubit.basis 0, Qubit.basis 0⟫_ℂ = 1 := by
+    simp [Qubit.basis.inner_eq_ite]
   have h10 : ⟪Qubit.basis 1, Qubit.basis 0⟫_ℂ = 0 :=
     Qubit.basis.orthonormal.inner_eq_zero (by decide)
   have hs : 0 < Real.sqrt 2 := Real.sqrt_pos.2 (by norm_num)
