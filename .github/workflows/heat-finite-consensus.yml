@@ -1,0 +1,62 @@
+name: Finite consensus heat audit
+on:
+  pull_request:
+    paths:
+      - 'Physlib/Thermodynamics/HeatNetwork/FiniteConsensus.lean'
+      - '.github/workflows/heat-finite-consensus.yml'
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha }}
+      - name: Exact head and pinned Lean
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "${{ github.event.pull_request.head.sha }}"
+          curl --retry 4 --retry-all-errors -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Build warning-fatal source
+        run: |
+          set -euo pipefail
+          if grep -nE '\b(sorry|admit|native_decide)\b|^[[:space:]]*axiom ' Physlib/Thermodynamics/HeatNetwork/FiniteConsensus.lean; then exit 1; fi
+          lake exe cache get
+          lake build Physlib.Thermodynamics.HeatNetwork.FiniteConsensus
+          lake env lean -DwarningAsError=true Physlib/Thermodynamics/HeatNetwork/FiniteConsensus.lean
+      - name: Audit and replay
+        run: |
+          set -euo pipefail
+          cat > /tmp/Audit.lean <<'LEAN'
+          module
+          import Physlib.Thermodynamics.HeatNetwork.FiniteConsensus
+          #print axioms Thermodynamics.HeatNetwork.exact_consensus_persists
+          #print axioms Thermodynamics.HeatNetwork.weightedPair_constant
+          #print axioms Thermodynamics.HeatNetwork.constant_mode_pair
+          #print axioms Thermodynamics.HeatNetwork.finite_time_consensus_exact_iff
+          #print axioms Thermodynamics.HeatNetwork.no_consensus_of_no_reciprocal
+          #print axioms Thermodynamics.HeatNetwork.no_consensus_of_slow_mode
+          #print axioms Thermodynamics.HeatNetwork.no_consensus_of_slow_mode_div
+          #print axioms Thermodynamics.HeatNetwork.FiniteConsensusExamples.path_three_connected
+          #print axioms Thermodynamics.HeatNetwork.FiniteConsensusExamples.path_mode_eigen
+          #print axioms Thermodynamics.HeatNetwork.FiniteConsensusExamples.path_center_exit
+          #print axioms Thermodynamics.HeatNetwork.FiniteConsensusExamples.path_mode_pair
+          #print axioms Thermodynamics.HeatNetwork.FiniteConsensusExamples.path_three_no_consensus
+          #print axioms Thermodynamics.HeatNetwork.FiniteConsensusExamples.coupled_mode_eigen
+          #print axioms Thermodynamics.HeatNetwork.FiniteConsensusExamples.coupled_mode_pair
+          #print axioms Thermodynamics.HeatNetwork.FiniteConsensusExamples.coupled_margin_obstruction
+          #print axioms Thermodynamics.HeatNetwork.FiniteConsensusExamples.coupled_margin_boundary
+          LEAN
+          lake env lean /tmp/Audit.lean | tee audit.log
+          python3 - <<'PYTHON'
+          import re
+          rows = re.findall(r"'([^']+)' (?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)", open('audit.log').read())
+          assert {n for n, _ in rows} == {"Thermodynamics.HeatNetwork.exact_consensus_persists", "Thermodynamics.HeatNetwork.weightedPair_constant", "Thermodynamics.HeatNetwork.constant_mode_pair", "Thermodynamics.HeatNetwork.finite_time_consensus_exact_iff", "Thermodynamics.HeatNetwork.no_consensus_of_no_reciprocal", "Thermodynamics.HeatNetwork.no_consensus_of_slow_mode", "Thermodynamics.HeatNetwork.no_consensus_of_slow_mode_div", "Thermodynamics.HeatNetwork.FiniteConsensusExamples.path_three_connected", "Thermodynamics.HeatNetwork.FiniteConsensusExamples.path_mode_eigen", "Thermodynamics.HeatNetwork.FiniteConsensusExamples.path_center_exit", "Thermodynamics.HeatNetwork.FiniteConsensusExamples.path_mode_pair", "Thermodynamics.HeatNetwork.FiniteConsensusExamples.path_three_no_consensus", "Thermodynamics.HeatNetwork.FiniteConsensusExamples.coupled_mode_eigen", "Thermodynamics.HeatNetwork.FiniteConsensusExamples.coupled_mode_pair", "Thermodynamics.HeatNetwork.FiniteConsensusExamples.coupled_margin_obstruction", "Thermodynamics.HeatNetwork.FiniteConsensusExamples.coupled_margin_boundary"}, rows
+          for n, deps in rows:
+              assert set(filter(None, map(str.strip, deps.split(',')))) <= {'propext','Classical.choice','Quot.sound'}, (n,deps)
+          print(f"{len(rows)} standard-only audits verified")
+          PYTHON
+          lake env leanchecker --verbose Physlib.Thermodynamics.HeatNetwork.FiniteConsensus
