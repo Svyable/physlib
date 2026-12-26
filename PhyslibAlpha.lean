@@ -935,6 +935,7 @@ public import PhyslibAlpha.Relativity.General.Metrics.Linearized.LorenzGauge
 public import PhyslibAlpha.Relativity.General.Metrics.Linearized.NewtonianPerturbation
 public import PhyslibAlpha.Relativity.General.Metrics.Linearized.PlaneWave
 public import PhyslibAlpha.Relativity.General.Metrics.Linearized.PlaneWaveCurvature
+public import PhyslibAlpha.Relativity.General.Metrics.Linearized.PlaneWaveMemory
 public import PhyslibAlpha.Relativity.General.Metrics.Linearized.PlaneWaveVacuum
 public import PhyslibAlpha.Relativity.General.Metrics.Linearized.RicciCurv
 public import PhyslibAlpha.Relativity.General.Metrics.Linearized.RiemannCurv
