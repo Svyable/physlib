@@ -78,7 +78,8 @@ lemma quadrupole_regular (E : ℝ) :
     have h := hasDerivAt_id' x
     have hw := (((h.pow 5).const_mul 6).sub ((h.pow 3).const_mul 20)).add (h.const_mul 14)
     convert (hw.const_mul E).div_const 30 using 1
-    all_goals first | rfl | (norm_num [quadrupoleSource, Pi.pow_apply]; ring)
+    norm_num [quadrupoleSource, Pi.pow_apply]
+    ring
   · norm_num
   · norm_num [V]
   · norm_num

@@ -61,7 +61,9 @@ lemma pulse_derivative (s x t : ℝ) :
   have h := hasDerivAt_id' t
   have hd := ((h.pow 4).div_const 2).add ((h.pow 3).const_mul (-2 * s - 1))
   convert (hd.add ((h.pow 2).const_mul (3 * s + 1 / 2))).const_mul (1 - x ^ 2) using 1
-  all_goals first | rfl | (norm_num [pulseNews]; ring)
+  norm_num [pulseNews]
+  left
+  ring
 
 private lemma news_continuous (s : ℝ) : Continuous (pulseNews s) := by
   unfold pulseNews
@@ -81,7 +83,8 @@ lemma pulse_energy (s : ℝ) :
     have hd := ((h.pow 7).const_mul (4 / 7)).add ((h.pow 6).const_mul (-4 * s - 2))
     have he := (hd.add ((h.pow 5).const_mul A)).add ((h.pow 4).const_mul B)
     convert he.add ((h.pow 3).const_mul D) using 1
-    all_goals first | rfl | (norm_num [A, B, D, pulseNews]; ring)
+    norm_num [A, B, D, pulseNews]
+    ring
   have hc : Continuous (fun t => pulseNews s t ^ 2 + (0 : ℝ) ^ 2) :=
     ((news_continuous s).pow 2).add continuous_const
   unfold radiation
@@ -127,6 +130,7 @@ lemma pulse_endpoints (s x : ℝ) :
     pulseNews s 0 = 0 ∧ pulseNews s 1 = 0 ∧
       pulseShear s x 1 - pulseShear s x 0 = (1 - x ^ 2) * s := by
   norm_num [pulseNews, pulseShear]
+  left
   ring
 
 /-- The full mass and radiation source reconstructs the actual change of shear,
@@ -146,11 +150,13 @@ lemma pulse_reconstruction (s : ℝ) :
   · intro x _
     have hw := ((hasDerivAt_id' x).pow 2).const_sub 1
     convert hw.mul (hw.mul_const s) using 1
-    all_goals first | rfl | (norm_num [V]; ring)
+    norm_num [V]
+    ring
   · intro x _
     have h := hasDerivAt_id' x
     convert (((h.pow 3).sub h).const_mul (4 * s)) using 1
-    all_goals first | rfl | (norm_num; ring)
+    norm_num
+    ring
   · norm_num
   · norm_num [V]
   · norm_num
