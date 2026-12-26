@@ -133,6 +133,7 @@ lemma node_score {D : Separator} {i j k : Fin 3} (hs : nodeSafe D i j k)
 
 /-! ## C. Continuous responses -/
 
+set_option synthInstance.maxSize 4096 in
 lemma separator_sound {D : Separator} {L : List ℕ} (hs : Separates D L)
     {r s t x y z : ℝ} (hr : r ^ 2 ≤ 1) (hs' : s ^ 2 ≤ 1) (ht : t ^ 2 ≤ 1)
     (hb : x^2 + y^2 + z^2 ≤ 1) (hg : 100005 < localGain D r s t x y z) :
