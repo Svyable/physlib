@@ -181,7 +181,8 @@ lemma reset_tendsto (h : Reset P L γ q) (hc : ∀ i, Commute (P i) (G ℏ Hm))
 
 /-! ## C. Canonical equilibrium -/
 
-private lemma energy_sector {B : H →L[ℂ] H} (hb : star B = B)
+/-- A Hamiltonian eigenvector determines a reducing rank-one projection. -/
+lemma energy_sector {B : H →L[ℂ] H} (hb : star B = B)
     {x : H} {E : ℝ} (hx : B x = (E : ℂ) • x) :
     let D := rankOne ℂ x x
     B * D = (E : ℂ) • D ∧ D * B = (E : ℂ) • D := by
@@ -194,7 +195,8 @@ private lemma energy_sector {B : H →L[ℂ] H} (hb : star B = B)
   rw [star_mul, hb, star_smul, ContinuousLinearMap.star_eq_adjoint, adjoint_rankOne] at hh
   simpa using hh
 
-private lemma energy_frequency {B : H →L[ℂ] H} (hb : star B = B)
+/-- The commutator frequency of a block is the energy difference divided by ℏ. -/
+lemma energy_frequency {B : H →L[ℂ] H} (hb : star B = B)
     {x y : H} {Ex Ey : ℝ} (hx : B x = (Ex : ℂ) • x) (hy : B y = (Ey : ℂ) • y)
     {A : H →L[ℂ] H} (hi : rankOne ℂ x x * A = A) (hj : A * rankOne ℂ y y = A)
     (b : ℝ) :

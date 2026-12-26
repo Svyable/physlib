@@ -1,0 +1,58 @@
+name: Lindblad spectrum replay
+on:
+  push:
+    branches: ['research/lindblad-spectrum']
+permissions:
+  contents: read
+jobs:
+  kernel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install Lean
+        run: |
+          test "$(git rev-parse HEAD)" = "${{ github.sha }}"
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Build and replay
+        run: |
+          set -euo pipefail
+          lake exe cache get
+          if grep -nE '\b(sorry|admit|native_decide)\b|^[[:space:]]*axiom ' PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/LindbladSpectrum.lean Physlib/StatisticalMechanics/AttainedGap.lean PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/LindbladReset.lean; then exit 1; fi
+          lake build PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.LindbladSpectrum
+          lake env lean -DwarningAsError=true PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/LindbladSpectrum.lean
+          lake env lean -DwarningAsError=true Physlib/StatisticalMechanics/AttainedGap.lean
+          lake env lean -DwarningAsError=true PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/LindbladReset.lean
+          cat > /tmp/Audit.lean <<'LEAN'
+          import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.LindbladSpectrum
+          #print axioms ReversibleFlow.exists_sharp_gap
+          #print axioms ReversibleFlow.complex_mode_bound
+          #print axioms ReversibleFlow.SharpGap.greatest
+          #print axioms PhyslibAlpha.ProbabilisticTheory.LindbladTransport.energy_sector
+          #print axioms PhyslibAlpha.ProbabilisticTheory.LindbladTransport.energy_frequency
+          #print axioms PhyslibAlpha.ProbabilisticTheory.LindbladTransport.operatorCoordinates
+          #print axioms PhyslibAlpha.ProbabilisticTheory.LindbladTransport.matrix_expansion
+          #print axioms PhyslibAlpha.ProbabilisticTheory.LindbladTransport.entry_unit
+          #print axioms PhyslibAlpha.ProbabilisticTheory.LindbladTransport.entry_diagonal
+          #print axioms PhyslibAlpha.ProbabilisticTheory.LindbladTransport.generator_coordinates
+          #print axioms PhyslibAlpha.ProbabilisticTheory.LindbladTransport.coherence_attained
+          #print axioms PhyslibAlpha.ProbabilisticTheory.LindbladTransport.diagonal_attained
+          #print axioms PhyslibAlpha.ProbabilisticTheory.LindbladTransport.rate_cases
+          #print axioms PhyslibAlpha.ProbabilisticTheory.LindbladTransport.block_minimum
+          #print axioms PhyslibAlpha.ProbabilisticTheory.LindbladTransport.rankOne_action
+          #print axioms PhyslibAlpha.ProbabilisticTheory.LindbladTransport.exact_quantum_gap
+          LEAN
+          lake env lean /tmp/Audit.lean | tee audit.log
+          python3 - <<'PY'
+          import re
+          rows = re.findall(r"depends on axioms:\s*\[([^\]]*)\]", open("audit.log").read())
+          assert len(rows) == 16, rows
+          for row in rows:
+              assert set(map(str.strip, row.split(","))) <= {"propext", "Classical.choice", "Quot.sound"}
+          PY
+          for mod in Physlib.StatisticalMechanics.AttainedGap PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.LindbladReset PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.LindbladSpectrum; do
+            lake env leanchecker --verbose "$mod"
+          done

@@ -708,6 +708,7 @@ public import Physlib.SpaceAndTime.WaveVectorSpace.Derivatives.Basic
 public import Physlib.SpaceAndTime.WaveVectorSpace.DualPairing
 public import Physlib.SpaceAndTime.WaveVectorSpace.Fourier.Basic
 public import Physlib.SpaceAndTime.WaveVectorSpace.Fourier.SchwartzMap
+public import Physlib.StatisticalMechanics.AttainedGap
 public import Physlib.StatisticalMechanics.BoltzmannConstant
 public import Physlib.StatisticalMechanics.CanonicalEnsemble.Basic
 public import Physlib.StatisticalMechanics.CanonicalEnsemble.Finite

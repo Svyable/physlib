@@ -590,6 +590,7 @@ public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.LindbladEvo
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.LindbladGenerator
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.LindbladNetwork
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.LindbladReset
+public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.LindbladSpectrum
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.LindbladTransport
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.JointSpectral.Basic
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.OrthonormalMeasurement
