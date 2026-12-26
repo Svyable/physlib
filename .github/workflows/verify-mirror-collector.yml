@@ -1,5 +1,7 @@
 name: Verify mirror, collector and Gardner proofs
 on:
+  pull_request:
+    branches: ['research/mirror-collector']
   push:
     branches: ['verify/mirror-collector-gardner']
 permissions:
