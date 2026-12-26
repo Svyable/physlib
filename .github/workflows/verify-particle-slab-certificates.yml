@@ -1,0 +1,144 @@
+name: Magnetic wall certificates
+on:
+  push:
+    branches: ['verify/particle-slab-certificates']
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      LAKE_CACHE_DIR: .lake/cache
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+          ref: 5ae99bff37a56a7fbd9f074b2fcd4a203121e120
+      - name: Verify source revision and install elan
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = 5ae99bff37a56a7fbd9f074b2fcd4a203121e120
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Fetch the Mathlib cache
+        run: lake exe cache get
+      - name: Restore public Physlib artifacts
+        env:
+          LAKE_CONFIG: ${{ github.workspace }}/lake-cache.toml
+        run: |
+          scope="physlib-master/$(tr '/:' '--' < lean-toolchain | tr -d '[:space:]')"
+          lake cache get --scope="$scope/physlib" || echo "Building dependencies locally"
+          rm -rf "$LAKE_CACHE_DIR/revisions/Physlib"
+          lake cache get --scope="$scope/alpha" || echo "Building Alpha locally"
+      - name: Compile with warnings as errors
+        run: |
+          set -euo pipefail
+          if grep -nE '\b(sorry|admit|native_decide|axiom)\b' PhyslibAlpha/ClassicalMechanics/ChargedParticle/TransverseMotion.lean PhyslibAlpha/ClassicalMechanics/ChargedParticle/FirstTurn.lean PhyslibAlpha/ClassicalMechanics/ChargedParticle/SlabFlux.lean PhyslibAlpha/ClassicalMechanics/ChargedParticle/SlabTolerance.lean; then exit 1; fi
+          git checkout --detach 2ba2dc599d0fcb8a7258f6cd84260162990e7c89
+          test "$(git rev-parse HEAD)" = 2ba2dc599d0fcb8a7258f6cd84260162990e7c89
+          lake build PhyslibAlpha.ClassicalMechanics.ChargedParticle.TransverseMotion
+          lake env lean -DwarningAsError=true PhyslibAlpha/ClassicalMechanics/ChargedParticle/TransverseMotion.lean
+          lake env leanchecker --verbose PhyslibAlpha.ClassicalMechanics.ChargedParticle.TransverseMotion
+          git checkout --detach 9902478ffbafe9370378a268cb456364d0ab033d
+          test "$(git rev-parse HEAD)" = 9902478ffbafe9370378a268cb456364d0ab033d
+          lake build PhyslibAlpha.ClassicalMechanics.ChargedParticle.FirstTurn
+          lake env lean -DwarningAsError=true PhyslibAlpha/ClassicalMechanics/ChargedParticle/FirstTurn.lean
+          lake env leanchecker --verbose PhyslibAlpha.ClassicalMechanics.ChargedParticle.FirstTurn
+          git checkout --detach 6a7297128f27f63951a6e886face73d3480ac069
+          test "$(git rev-parse HEAD)" = 6a7297128f27f63951a6e886face73d3480ac069
+          lake build PhyslibAlpha.ClassicalMechanics.ChargedParticle.SlabFlux
+          lake env lean -DwarningAsError=true PhyslibAlpha/ClassicalMechanics/ChargedParticle/SlabFlux.lean
+          lake env leanchecker --verbose PhyslibAlpha.ClassicalMechanics.ChargedParticle.SlabFlux
+          git checkout --detach 5ae99bff37a56a7fbd9f074b2fcd4a203121e120
+          test "$(git rev-parse HEAD)" = 5ae99bff37a56a7fbd9f074b2fcd4a203121e120
+          lake build PhyslibAlpha.ClassicalMechanics.ChargedParticle.SlabTolerance
+          lake env lean -DwarningAsError=true PhyslibAlpha/ClassicalMechanics/ChargedParticle/SlabTolerance.lean
+          lake env leanchecker --verbose PhyslibAlpha.ClassicalMechanics.ChargedParticle.SlabTolerance
+      - name: Audit public lemmas and test boundary cases
+        run: |
+          set -euo pipefail
+          cat > /tmp/StreamingTest.lean <<'EOF'
+          import PhyslibAlpha.ClassicalMechanics.ChargedParticle.TransverseMotion
+          import PhyslibAlpha.ClassicalMechanics.ChargedParticle.FirstTurn
+          import PhyslibAlpha.ClassicalMechanics.ChargedParticle.SlabFlux
+          import PhyslibAlpha.ClassicalMechanics.ChargedParticle.SlabTolerance
+          import Mathlib.Tactic.NormNum
+          #print axioms ClassicalMechanics.ChargedParticle.IsSolution.transverseMotion
+          #print axioms ClassicalMechanics.ChargedParticle.TransverseMotion.speed_sq
+          #print axioms ClassicalMechanics.ChargedParticle.TransverseMotion.flux_integral
+          #print axioms ClassicalMechanics.ChargedParticle.TransverseMotion.nonpositive_second
+          #print axioms ClassicalMechanics.ChargedParticle.TransverseMotion.exists_firstTurn
+          #print axioms ClassicalMechanics.ChargedParticle.TransverseMotion.strictMonoOn_firstTurn
+          #print axioms ClassicalMechanics.ChargedParticle.TransverseMotion.uniform_firstTurn
+          #print axioms ClassicalMechanics.ChargedParticle.slabFlux_deriv
+          #print axioms ClassicalMechanics.ChargedParticle.slabFlux_strictMono
+          #print axioms ClassicalMechanics.ChargedParticle.TransverseMotion.slab_bound
+          #print axioms ClassicalMechanics.ChargedParticle.TransverseMotion.slab_turn
+          #print axioms ClassicalMechanics.ChargedParticle.TransverseMotion.slab_contact_iff
+          #print axioms ClassicalMechanics.ChargedParticle.slabFlux_le_iff
+          #print axioms ClassicalMechanics.ChargedParticle.TransverseMotion.first_pass_confined
+          #print axioms ClassicalMechanics.ChargedParticle.TransverseMotion.safe_first_turn
+          #print axioms ClassicalMechanics.ChargedParticle.TransverseMotion.weakest_contact_iff
+          #print axioms ClassicalMechanics.ChargedParticle.TransverseMotion.slab_confined
+          #print axioms ClassicalMechanics.ChargedParticle.IsSolution.slab_first_pass
+          section
+          open ClassicalMechanics.ChargedParticle
+          example : TransverseMotion (fun _ => 0) (fun t => t) (fun _ => 1) (fun _ => 0) := by
+            constructor
+            · exact fun t => hasDerivAt_id' t
+            · intro t
+              simpa using hasDerivAt_const t (1 : ℝ)
+            · intro t
+              simpa using hasDerivAt_const t (0 : ℝ)
+          end
+          section
+          open ClassicalMechanics.ChargedParticle.TransverseMotion Real
+          example : FirstTurn (fun t => cos (2 * t)) (π / 2 / 2) :=
+            (uniform_firstTurn (by norm_num : (0 : ℝ) < 2)).2
+          example : ¬ FirstTurn (fun _ => (0 : ℝ)) 1 := by
+            intro h
+            exact lt_irrefl _ (h.2.2 0 ⟨le_rfl, zero_lt_one⟩)
+          end
+          section
+          open ClassicalMechanics.ChargedParticle
+          example : slabFlux 2 3 2 = 28 := by norm_num [slabFlux]
+          example : ¬ slabFlux 2 3 2 ≤ 27 := by norm_num [slabFlux]
+          end
+          section
+          open ClassicalMechanics.ChargedParticle
+          example : slabTolerance 4 1 10 2 = 3 := by norm_num [slabTolerance]
+          example : slabFlux (4 - 3) 1 2 = 10 := by norm_num [slabFlux]
+          example : 10 < slabFlux (4 - 29 / 10) 1 2 := by norm_num [slabFlux]
+          end
+          EOF
+          lake env lean -DwarningAsError=true /tmp/StreamingTest.lean | tee /tmp/audit.log
+          python3 - <<'PY'
+          import re
+          rows = re.findall(r"'([^']+)' (?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)", open('/tmp/audit.log').read())
+          assert len(rows) == 18, rows
+          for name, ax in rows:
+              assert set(filter(None, map(str.strip, ax.split(',')))) <= {'propext','Quot.sound','Classical.choice'}, (name, ax)
+          PY
+      - name: Alpha style and module documentation
+        run: |
+          ./scripts/lint/required/alpha/alphaPythonLinters.sh
+          lake exe module_doc_lint
+
+      - name: Build upstream libraries with this extension
+        run: |
+          lake build -KCI --iofail
+          lake build -KCI --iofail PhyslibAlpha
+      - name: Run repository import and declaration checks
+        run: |
+          lake exe runPhyslibAlphaLinters
+          lake exe theorem_lint PhyslibAlpha
+          lake exe pseudo_lint PhyslibAlpha
+          lake exe check_file_imports
+          lake exe check_dup_tags
+          lake exe forMathlib_lint
+          lake exe noAlphaImports
+          lake exe alphaFileImports
+          lake exe auxillary_script_test
+          ./scripts/lint/required/lint-style.sh
