@@ -98,7 +98,8 @@ private lemma slope {u : ℝ} (hu : 0 < u) (h : u < 1) :
     rw [neg_div, neg_add_eq_sub, sub_pos, one_div_lt_one_div (by positivity) (by positivity)]
     nlinarith
 
-private lemma binary_lower {u : ℝ} (hu : 0 < u) (h : u < 1) :
+/-- Lower quadratic control of binary entropy. -/
+lemma binary_lower {u : ℝ} (hu : 0 < u) (h : u < 1) :
     u ^ 2 / 2 < binary u := by
   have hl (x : ℝ) (hx : x ∈ Set.Ioo (0 : ℝ) 1) : 0 < odds x - 2 * x := by
     refine rise (f := fun t => odds t - 2 * t)
@@ -127,7 +128,8 @@ private lemma binary_strict {u : ℝ} (hu : 0 < u) (h : u < 1) :
   convert ((hasDerivAt_id' x).mul (od hx)).sub ((bd hx).const_mul 4) using 1
   ring
 
-private lemma binary_upper {u : ℝ} (hu : 0 < u) (h : u < 1) :
+/-- Upper score bound at positive bias. -/
+lemma binary_upper {u : ℝ} (hu : 0 < u) (h : u < 1) :
     (1 - u) * (u * odds u) ≤ 4 * binary u := by
   have hl := log_le_sub_one_of_pos (show 0 < 1 + u by linarith)
   have hr := log_le_sub_one_of_pos (show 0 < (1 - u)⁻¹ by rw [inv_pos]; linarith)
@@ -201,7 +203,8 @@ private lemma factor_bound (a b c : ℝ) :
   unfold factor
   linarith
 
-private lemma tilted {u : ℝ} (hl : -1 < u) (hr : u < 1) (hn : u ≠ 0) :
+/-- Strict binary estimate for either sign of the bias. -/
+lemma tilted {u : ℝ} (hl : -1 < u) (hr : u < 1) (hn : u ≠ 0) :
     0 < binary u ∧ 4 * binary u < u * odds u := by
   rcases lt_or_gt_of_ne hn with h | h
   · have hu : 0 < -u := by linarith

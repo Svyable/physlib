@@ -1,0 +1,93 @@
+name: MLSI cut replay
+on:
+  push:
+    branches: ['research/mlsi-cut-certificates']
+permissions:
+  contents: read
+jobs:
+  kernel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install Lean
+        run: |
+          test "$(git rev-parse HEAD)" = "${{ github.sha }}"
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Build and replay
+        run: |
+          set -euo pipefail
+          lake exe cache get
+          if grep -nE '\b(sorry|admit|native_decide)\b|^[[:space:]]*axiom ' PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/QubitEntropy.lean PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/EntropyCut.lean PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/EntropyComparison.lean PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/EntropySwap.lean PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/EntropyBracket.lean; then exit 1; fi
+          lake build PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.QubitEntropy PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.EntropyCut PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.EntropyComparison PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.EntropySwap PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.EntropyBracket
+          lake env lean -DwarningAsError=true PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/QubitEntropy.lean
+          lake env lean -DwarningAsError=true PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/EntropyCut.lean
+          lake env lean -DwarningAsError=true PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/EntropyComparison.lean
+          lake env lean -DwarningAsError=true PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/EntropySwap.lean
+          lake env lean -DwarningAsError=true PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/EntropyBracket.lean
+          cat > /tmp/Regression.lean <<'LEAN'
+          import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.EntropyBracket
+          open QuantumRelaxation.Cut
+          def mass (i : Fin 3) : ℚ := if i = 0 then 1/2 else 1/4
+          def rate (i j : Fin 3) : ℚ :=
+            if i = 0 then (if j = 0 then 2 else 1/4) else if j = 0 then 1/2 else 1
+          def split3 (i : Fin 3) : Bool := decide (i = 0)
+          #eval decide ((2:ℚ) ∈ scores mass rate)
+          #eval decide ((4:ℚ) ∈ scores mass rate)
+          #eval (brackets mass rate 0).card
+          #eval decide ((split3,1) ∈ brackets mass rate 0)
+          #eval decide ((split3,1) ∈ brackets mass (fun i j => if i = j then 0 else rate i j) 0)
+          #eval decide (trial mass rate split3 3 0 = 7/12)
+          LEAN
+          lake env lean /tmp/Regression.lean | tee regression.log
+          test "$(cat regression.log)" = "$(printf 'true\ntrue\n2\ntrue\nfalse\ntrue')"
+          cat > /tmp/Audit.lean <<'LEAN'
+          import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.QubitEntropy
+          import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.EntropyCut
+          import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.EntropyComparison
+          import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.EntropySwap
+          import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.EntropyBracket
+          #print axioms QuantumRelaxation.Qubit.binary_lower
+          #print axioms QuantumRelaxation.Qubit.binary_upper
+          #print axioms QuantumRelaxation.Qubit.factorization
+          #print axioms QuantumRelaxation.Qubit.binary_relative
+          #print axioms QuantumRelaxation.Qubit.tilted
+          #print axioms QuantumRelaxation.Qubit.strict_qubit
+          #print axioms QuantumRelaxation.Qubit.optimal_basis
+          #print axioms QuantumRelaxation.Qubit.biased_trial
+          #print axioms QuantumRelaxation.Qubit.exact_qubit
+          #print axioms QuantumRelaxation.Qubit.matching_bias
+          #print axioms QuantumRelaxation.Cut.sides_add
+          #print axioms QuantumRelaxation.Cut.on_side
+          #print axioms QuantumRelaxation.Cut.crossing_nonneg
+          #print axioms QuantumRelaxation.Cut.population_form
+          #print axioms QuantumRelaxation.Cut.tilt_sum
+          #print axioms QuantumRelaxation.Cut.tilt_entropy
+          #print axioms QuantumRelaxation.Cut.tilt_production
+          #print axioms QuantumRelaxation.Cut.cut_witness
+          #print axioms QuantumRelaxation.Cut.cut_upper
+          #print axioms QuantumRelaxation.Cut.population_lower
+          #print axioms QuantumRelaxation.Cut.cut_lower
+          #print axioms QuantumRelaxation.Cut.cut_exact
+          #print axioms QuantumRelaxation.Cut.swap_test
+          #print axioms QuantumRelaxation.Cut.any_cut
+          #print axioms QuantumRelaxation.Cut.cast_flux
+          #print axioms QuantumRelaxation.Cut.scores_sound
+          #print axioms QuantumRelaxation.Cut.bounds
+          #print axioms QuantumRelaxation.Cut.exact_value
+          #print axioms QuantumRelaxation.Cut.trial_spec
+          LEAN
+          lake env lean /tmp/Audit.lean | tee audit.log
+          python3 - <<'PY'
+          import re
+          rows = re.findall(r"depends on axioms:\s*\[([^\]]*)\]", open("audit.log").read())
+          assert len(rows) == 29, rows
+          for row in rows:
+              assert set(map(str.strip, row.split(","))) <= {"propext", "Classical.choice", "Quot.sound"}
+          PY
+          for mod in PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.QubitEntropy PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.EntropyCut PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.EntropyComparison PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.EntropySwap PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.EntropyBracket; do
+            lake env leanchecker --verbose "$mod"
+          done
