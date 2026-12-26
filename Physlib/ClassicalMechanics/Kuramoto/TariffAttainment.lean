@@ -111,7 +111,7 @@ lemma exists_nonnegative_eigenvector_norm [Nonempty n] (A : Matrix n n ℝ)
   funext j
   change (A *ᵥ u) j = ‖A‖ * u j
   by_contra hne
-  have hlt : ‖A‖ * u j < (A *ᵥ u) j := lt_of_le_of_ne (hle j) hne.symm
+  have hlt : ‖A‖ * u j < (A *ᵥ u) j := lt_of_le_of_ne (hle j) (fun h ↦ hne h.symm)
   have hltSq : ‖A‖^2 * (u j)^2 < ((A *ᵥ u) j)^2 := by
     rw [← mul_pow]
     exact (sq_lt_sq₀ (mul_nonneg (norm_nonneg _) (hu j))
@@ -162,12 +162,13 @@ lemma exists_positive_supervector_at_norm (A : Matrix n n ℝ)
     have hz := le_antisymm (hs.trans hh) (mul_nonneg (hN a b) (hv.1 b))
     exact (mul_eq_zero.mp hz).resolve_right hb.ne'
   let Z := {a : n // v a = 0}
-  letI : Nonempty Z := ⟨⟨i,hi⟩⟩
+  let _ : Nonempty Z := ⟨⟨i,hi⟩⟩
   let B : Matrix Z Z ℝ := fun a b ↦ A a.val b.val
   have hB : B.IsHermitian := by
     change Bᴴ = B
     ext a b
-    simp only [Matrix.conjTranspose_apply,star_trivial,B,hsym b.val a.val]
+    rw [Matrix.conjTranspose_apply,star_trivial]
+    exact hsym b.val a.val
   obtain ⟨y,hy0,hy,hyEq⟩ := exists_nonnegative_eigenvector_norm B hB
     (fun a b ↦ hN a.val b.val)
   let w (a : n) : ℝ := if h : v a = 0 then y ⟨a,h⟩ else 0
@@ -197,10 +198,13 @@ lemma exists_positive_supervector_at_norm (A : Matrix n n ℝ)
           have hnj : v j ≠ 0 := by simpa using hj
           simp [w,hnj]
         _ = ∑ j : Z, A a j.val * w j.val :=
-          (Finset.sum_subtype_eq_sum_filter (s := Finset.univ)
-            (fun j ↦ A a j * w j)).symm
+          Finset.sum_subtype (p := fun j : n ↦ v j = 0) _ (by simp)
+            (fun j ↦ A a j * w j)
         _ = ∑ j : Z, A a j.val * y j := by
-          exact Finset.sum_congr rfl fun j _ ↦ by simp only [w,dite_eq_left j.property]
+          apply Finset.sum_congr rfl
+          intro j _
+          simp only [w,dite_eq_left j.property]
+          exact congrArg (fun q : Z ↦ A a q.val * y q) (Subtype.ext rfl)
         _ = _ := by rw [heq]; simp only [w,dite_eq_left ha,a₀]
     · have hap : 0 < v a := lt_of_le_of_ne (hv.1 a) (Ne.symm ha)
       rw [show w a = 0 by simp [w,ha],mul_zero]
@@ -248,7 +252,7 @@ lemma exists_positive_supervector_at_norm (A : Matrix n n ℝ)
     simpa only [w,dite_eq_left z.property] using lt_of_le_of_ne (hy z) hz.symm
   have hold : z.val ∉ supp v := by simp [supp,z.property]
   have hstrict : supp v ⊂ supp (v+w) :=
-    lt_of_le_of_not_ge hsub (fun h ↦ hold (h hnew))
+    (Finset.ssubset_iff_of_subset hsub).mpr ⟨z.val,hnew,hold⟩
   exact (not_lt_of_ge (hmax (v+w) hVG)) (Finset.card_lt_card hstrict)
 
 /-!
