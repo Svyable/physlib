@@ -1,0 +1,63 @@
+name: Heat network focused replay
+on:
+  push:
+    branches: ['research/graph-heat-dissipation']
+  pull_request:
+    paths:
+      - 'Physlib/Thermodynamics/HeatNetwork*'
+      - 'Physlib/Thermodynamics/HeatNetwork/**'
+      - '.github/workflows/graph-heat-dissipation.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  source-and-kernel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Exact head and Lean toolchain
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "${{ github.event.pull_request.head.sha || github.sha }}"
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Source and warning-fatal audit
+        run: |
+          set -euxo pipefail
+          lake exe cache get
+          lake build Physlib.Thermodynamics.HeatNetwork.Examples
+          lake env lean -DwarningAsError=true Physlib/Thermodynamics/HeatNetwork.lean
+          lake env lean -DwarningAsError=true Physlib/Thermodynamics/HeatNetwork/Examples.lean
+          ! grep -nE '\b(sorry|admit|native_decide)\b|^[[:space:]]*axiom ' Physlib/Thermodynamics/HeatNetwork.lean Physlib/Thermodynamics/HeatNetwork/Examples.lean
+          cat > AuditHeatNetwork.lean <<'LEAN'
+          import Physlib.Thermodynamics.HeatNetwork.Examples
+          #print axioms Thermodynamics.HeatNetwork.sum_inflow_eq_zero
+          #print axioms Thermodynamics.HeatNetwork.sum_deviation_mul_inflow
+          #print axioms Thermodynamics.HeatNetwork.hasDerivAt_heat
+          #print axioms Thermodynamics.HeatNetwork.hasDerivAt_deviation
+          #print axioms Thermodynamics.HeatNetwork.dissipation_nonneg
+          #print axioms Thermodynamics.HeatNetwork.dissipation_eq_zero_iff
+          #print axioms Thermodynamics.HeatNetwork.eq_of_dissipation_eq_zero
+          #print axioms Thermodynamics.HeatNetwork.Examples.heatBalance
+          #print axioms Thermodynamics.HeatNetwork.Examples.coupled_derivative
+          #print axioms Thermodynamics.HeatNetwork.Examples.coupled_heat_derivative
+          #print axioms Thermodynamics.HeatNetwork.Examples.isolated_control
+          LEAN
+          lake env lean -DwarningAsError=true AuditHeatNetwork.lean | tee audit.log
+          python3 - <<'PY'
+          import re
+          rows = re.findall(r"'(Thermodynamics\.HeatNetwork\.[^']+)' (?:depends on axioms: \[([^\]]*)\]|does not depend on any axioms)", open('audit.log').read())
+          assert len(rows) == 11, rows
+          for name, ax in rows:
+              assert set(filter(None,map(str.strip,ax.split(',')))) <= {'propext','Classical.choice','Quot.sound'}, (name,ax)
+          print("11 named standard-only audits")
+          PY
+      - name: Independent Lean kernel replay
+        run: |
+          set -euo pipefail
+          lake env leanchecker --verbose Physlib.Thermodynamics.HeatNetwork
+          lake env leanchecker --verbose Physlib.Thermodynamics.HeatNetwork.Examples

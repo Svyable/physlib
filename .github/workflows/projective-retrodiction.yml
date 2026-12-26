@@ -1,0 +1,58 @@
+name: Projective retrodiction focused replay
+on:
+  pull_request:
+    paths:
+      - 'Physlib/QuantumMechanics/HilbertSpaces/ProjectiveRetrodiction.lean'
+      - '.github/workflows/projective-retrodiction.yml'
+permissions:
+  contents: read
+jobs:
+  projective-retrodiction:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+      - name: Install pinned Lean and dependencies
+        run: |
+          curl --proto '=https' --tlsv1.2 -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Cache and exact source build
+        run: |
+          lake exe cache get
+          lake build Physlib.QuantumMechanics.HilbertSpaces.ProjectiveRetrodiction
+          lake env lean -DwarningAsError=true Physlib/QuantumMechanics/HilbertSpaces/ProjectiveRetrodiction.lean
+          ! grep -En '\b(sorry|admit|native_decide)\b' Physlib/QuantumMechanics/HilbertSpaces/ProjectiveRetrodiction.lean
+      - name: Standard axiom audit
+        run: |
+          cat > AuditRetrodiction.lean <<'LEAN'
+          module
+          import Physlib.QuantumMechanics.HilbertSpaces.ProjectiveRetrodiction
+          #print axioms QuantumMechanics.projectiveJointWeight_nonneg
+          #print axioms QuantumMechanics.projectiveJointWeight_eq_projection_norm
+          #print axioms QuantumMechanics.projectiveJointWeight_sum
+          #print axioms QuantumMechanics.vectorState_projection_eq_bornWeight
+          #print axioms QuantumMechanics.projectiveJointWeight_pre_mem
+          #print axioms QuantumMechanics.projectiveJointWeight_post_mem
+          #print axioms QuantumMechanics.binaryRetrodiction_pre_mem
+          #print axioms QuantumMechanics.binaryRetrodiction_post_mem
+          #print axioms QuantumMechanics.binaryRetrodiction_two_queries
+          #print axioms QuantumMechanics.binaryRetrodiction_pre_mem_orthogonal
+          #print axioms QuantumMechanics.Qubit.norm_plusVector
+          #print axioms QuantumMechanics.Qubit.plus_overlap_sq
+          #print axioms QuantumMechanics.Qubit.two_query_retrodiction
+          LEAN
+          lake env lean -DwarningAsError=true AuditRetrodiction.lean | tee audit-retrodiction.log
+          python3 - <<'PY'
+          import re
+          text = open("audit-retrodiction.log").read()
+          audits = re.findall(r"'([^']+)' depends on axioms: \[([^\]]*)\]", text)
+          allowed = {"propext", "Classical.choice", "Quot.sound"}
+          expected = {"QuantumMechanics.projectiveJointWeight_nonneg", "QuantumMechanics.projectiveJointWeight_eq_projection_norm", "QuantumMechanics.projectiveJointWeight_sum", "QuantumMechanics.vectorState_projection_eq_bornWeight", "QuantumMechanics.projectiveJointWeight_pre_mem", "QuantumMechanics.projectiveJointWeight_post_mem", "QuantumMechanics.binaryRetrodiction_pre_mem", "QuantumMechanics.binaryRetrodiction_post_mem", "QuantumMechanics.binaryRetrodiction_two_queries", "QuantumMechanics.binaryRetrodiction_pre_mem_orthogonal", "QuantumMechanics.Qubit.norm_plusVector", "QuantumMechanics.Qubit.plus_overlap_sq", "QuantumMechanics.Qubit.two_query_retrodiction"}
+          assert {n for n,a in audits} == expected, audits
+          for n, a in audits:
+              assert set(a.replace("\n", "").replace(" ", "").split(",")) <= allowed, (n,a)
+          print(f"{len(audits)} standard-only audits verified")
+          PY
+      - name: Independent kernel replay
+        run: lake env leanchecker --verbose Physlib.QuantumMechanics.HilbertSpaces.ProjectiveRetrodiction

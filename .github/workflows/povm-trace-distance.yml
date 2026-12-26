@@ -1,0 +1,65 @@
+name: POVM trace-distance audit
+on:
+  push:
+    branches:
+      - research/povm-trace-distance
+permissions:
+  contents: read
+jobs:
+  povm-distance:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      LAKE_CACHE_DIR: .lake/cache
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 0
+      - name: Install pinned Lean
+        run: |
+          set -euo pipefail
+          curl https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -sSf | sh -s -- --default-toolchain none -y
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/lean" --version
+      - name: Restore Mathlib cache
+        run: lake exe cache get
+      - name: Restore public Physlib cache
+        env:
+          LAKE_CONFIG: ${{ github.workspace }}/lake-cache.toml
+        run: |
+          lake cache get --scope="physlib-master/$(tr '/:' '--' < lean-toolchain | tr -d '[:space:]')/physlib" \
+            || echo "No cache; building needed dependencies from source"
+      - name: Check exact source and build warning-fatal
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          if grep -nE '\b(sorry|admit|native_decide|axiom)\b' QuantumInfo/Measurements/TraceDistance.lean; then exit 1; fi
+          lake --wfail build QuantumInfo.Measurements.TraceDistance
+      - name: Independent kernel replay
+        run: |
+          set -euo pipefail
+          lake env leanchecker -v QuantumInfo.Measurements.TraceDistance
+      - name: Named axiom audit
+        run: |
+          set -euo pipefail
+          cat > /tmp/POVMDistanceAudit.lean <<'EOF'
+          import QuantumInfo.Measurements.TraceDistance
+          #print axioms TrDistance.split
+          #print axioms POVM.measure_abs_sub_le
+          #print axioms POVM.sum_abs_measure_sub_le
+          #print axioms POVM.measure_totalVariation_le
+          EOF
+          lake env lean -DwarningAsError=true /tmp/POVMDistanceAudit.lean | tee /tmp/povm-axioms.log
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          names = {'TrDistance.split', 'POVM.measure_abs_sub_le', 'POVM.sum_abs_measure_sub_le',
+                   'POVM.measure_totalVariation_le'}
+          found = dict(re.findall(r"'([^']+)' depends on axioms: \[([^\]]*)\]",
+                                  Path('/tmp/povm-axioms.log').read_text()))
+          assert set(found) == names, found
+          for name, value in found.items():
+              assert set(x.strip() for x in value.split(',') if x.strip()) <= {
+                  'propext', 'Classical.choice', 'Quot.sound'}, (name, value)
+          print('4 named standard-only axiom audits passed')
+          PY

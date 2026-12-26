@@ -13,7 +13,11 @@ public import Mathlib.Analysis.SpecialFunctions.Complex.Arg
 /-!
 # Projective geometry of finite classical phase configurations
 
-The order parameter is precisely the normalized squared complex overlap
+The squared Kuramoto order is an exact normalized overlap of finite phase vectors.
+
+## i. Overview
+
+The squared order parameter is precisely the normalized squared complex overlap
 with the all-ones reference vector. The same configuration defines a
 ray and native Physlib vector state, invariant under common phase shift.
 
@@ -23,6 +27,26 @@ exact geometric embedding of classical data, not an assertion of quantum
 dynamics or a physical identification of the two models.
 
 The two endpoints are attained by identical and antipodal phases.
+
+## ii. Key results
+
+- `phaseOrder_shift`: the scalar order is invariant under common phase shift.
+- `phaseRay_shift`: a common phase shift preserves the projective ray.
+- `phaseVectorState_shift`: the native vector state is likewise invariant.
+- `phaseOrder_sq_eq_overlap`: squared order equals normalized squared overlap.
+- `one_sub_phaseOrder_sq`: exact normalized pairwise chordal variance.
+
+## iii. Table of contents
+
+- A. Phase factors and scalar order
+- B. Projective phase representation
+- C. Chordal variance and exact endpoints
+
+## iv. References
+
+The native phase model is in `Physlib.ClassicalMechanics.Kuramoto.Basic`.
+The native ray-state construction is in
+`Physlib.QuantumMechanics.HilbertSpaces.VectorState`.
 -/
 
 @[expose] public section
@@ -32,6 +56,10 @@ open scoped InnerProductSpace LinearAlgebra.Projectivization
 namespace ClassicalMechanics.KuramotoNetwork
 
 variable {ι : Type} [Fintype ι]
+
+/-!
+## A. Phase factors and scalar order
+-/
 
 /-- The unit complex phasor associated with a lifted real angle. -/
 noncomputable def phasor (t : ℝ) : ℂ := Complex.exp ((t : ℂ) * Complex.I)
@@ -58,6 +86,10 @@ the order scalar. -/
 lemma phaseOrder_shift (θ : ι → ℝ) (c : ℝ) :
     phaseOrder (fun i ↦ θ i + c) = phaseOrder θ := by
   simp only [phaseOrder, phasor_add, ← Finset.sum_mul, norm_mul, phasor_norm, mul_one]
+
+/-!
+## B. Projective phase representation
+-/
 
 /-- The unscaled Hilbert-space representative. Normalized overlap is
 independent of the choice of nonzero scalar representative. -/
@@ -132,6 +164,10 @@ lemma phaseOrder_sq_eq_overlap (θ : ι → ℝ) :
         (‖(coherentVector : EuclideanSpace ℂ ι)‖ ^ 2 * ‖phaseVector θ‖ ^ 2) := by
   rw [coherent_inner_phaseVector, coherentVector_norm_sq, phaseVector_norm_sq, phaseOrder, div_pow]
   ring
+
+/-!
+## C. Chordal variance and exact endpoints
+-/
 
 private lemma pair_sq_sum (x : ι → ℝ) :
     (∑ i, ∑ j, (x i - x j)^2) =

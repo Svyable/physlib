@@ -1,0 +1,63 @@
+name: Kuramoto rooted-flow replay
+on:
+  push:
+    branches: ['research/kuramoto-tree-exact-residual']
+  pull_request:
+    paths:
+      - 'Physlib/ClassicalMechanics/Kuramoto/RootedFlow.lean'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  kernel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Exact head and toolchain
+        run: |
+          set -euxo pipefail
+          test "$(git rev-parse HEAD)" = "${{ github.event.pull_request.head.sha || github.sha }}"
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Build actual Physlib module
+        run: |
+          set -euxo pipefail
+          lake exe cache get
+          lake build Physlib.ClassicalMechanics.Kuramoto.RootedFlow
+          lake env lean -DwarningAsError=true Physlib/ClassicalMechanics/Kuramoto/RootedFlow.lean
+          if grep -nE '\b(sorry|admit|native_decide)\b|^[[:space:]]*axiom ' Physlib/ClassicalMechanics/Kuramoto/RootedFlow.lean; then exit 1; fi
+      - name: Audit and replay actual public module
+        run: |
+          set -euxo pipefail
+          cat > /tmp/KuramotoRootedFlowAudit.lean <<'LEAN'
+          import Physlib.ClassicalMechanics.Kuramoto.RootedFlow
+          open ClassicalMechanics
+          #print axioms KuramotoNetwork.phaseFlow_bounded
+          #print axioms KuramotoNetwork.flow_eq_zero_of_coupling_eq_zero
+          #print axioms KuramotoNetwork.exists_phases_of_boundedFlow
+          #print axioms KuramotoNetwork.attainable_velocity_iff_flow
+          #print axioms KuramotoNetwork.attainable_error_iff_flow
+          #print axioms KuramotoNetwork.cut_optimal_phase_of_flow_witness
+          #print axioms KuramotoNetwork.boundedFlow_locked_cut_le
+          #print axioms KuramotoNetwork.two_vertex_exact_optimum
+          #print axioms KuramotoNetwork.exists_rootedSupport_of_isTree
+          #print axioms KuramotoNetwork.exists_phases_of_isTree
+          #print axioms KuramotoNetwork.triangleFlow_bounded
+          #print axioms KuramotoNetwork.triangleFlow_locks
+          #print axioms KuramotoNetwork.triangle_no_lock
+          #print axioms KuramotoNetwork.triangle_cut_feasible_no_lock
+          LEAN
+          lake env lean -DwarningAsError=true /tmp/KuramotoRootedFlowAudit.lean | tee audit.log
+          python3 - <<'PY'
+          import re
+          s=open("audit.log").read()
+          rows=re.findall(r"'([^']+)' (?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)",s)
+          assert len(rows)==14,rows
+          for n,a in rows:
+              assert set(filter(None,map(str.strip,a.split(",")))) <= {"propext","Classical.choice","Quot.sound"},(n,a)
+          PY
+          lake env leanchecker --verbose Physlib.ClassicalMechanics.Kuramoto.RootedFlow
