@@ -64,8 +64,8 @@ lemma displacement_eq (ω t : ℝ) (p : ℂ × ℂ) :
     (spin ω t - 1) * offset ω p by ring, norm_mul, norm_offset]
   have h : ‖spin ω t - 1‖ = 2 * |Real.sin (ω * t / 2)| := by
     unfold spin
-    rw [mul_comm _ Complex.I]
-    simp [Complex.norm_exp_I_mul_ofReal_sub_one]
+    rw [mul_comm _ Complex.I, Complex.norm_exp_I_mul_ofReal_sub_one]
+    simp
   rw [h]
 
 /-- The maximum chord for a particle of velocity `v` during the first `T` units of time. -/
