@@ -70,7 +70,7 @@ private lemma tendsto_interval_cutoff {f : ℝ → ℝ} (hf : Integrable f) :
   have h := tendsto_setIntegral_of_monotone (f := f)
     (fun n => measurableSet_Ioc : ∀ n, MeasurableSet (cutoff n)) cutoff_mono
     (hf.integrableOn : IntegrableOn f (⋃ n, cutoff n))
-  rw [cutoff_iUnion, restrict_univ] at h
+  rw [cutoff_iUnion, Measure.restrict_univ] at h
   convert h using 1
   ext n
   rw [intervalIntegral.integral_of_le (by have hn : 0 ≤ (n : ℝ) := Nat.cast_nonneg n; linarith : -(n : ℝ) ≤ n)]
@@ -94,23 +94,22 @@ private lemma tendsto_source_cutoff {source : ℝ → ℝ → ℝ} {t₀ t₁ : 
   have h := tendsto_setIntegral_of_monotone (μ := μ) (f := uncurry source)
     (fun n => MeasurableSet.univ.prod measurableSet_Ioc : ∀ n, MeasurableSet (S n))
     hm (hf.integrableOn : IntegrableOn (uncurry source) (⋃ n, S n) μ)
-  rw [hu, restrict_univ] at h
+  rw [hu, Measure.restrict_univ] at h
   have he (n : ℕ) :
       (∫ z in S n, uncurry source z ∂μ) =
         ∫ t in t₀..t₁, ∫ x in -(n : ℝ)..(n : ℝ), source t x := by
     dsimp [S, μ]
-    rw [← Measure.prod_restrict, restrict_univ,
+    rw [← Measure.prod_restrict, Measure.restrict_univ,
       intervalIntegral.integral_of_le ht,
       integral_prod _]
     · simp only [cutoff, intervalIntegral.integral_of_le (by have hn : 0 ≤ (n : ℝ) := Nat.cast_nonneg n; linarith : -(n : ℝ) ≤ n),
         uncurry_def]
     · have hi := hf.integrableOn (s := univ ×ˢ cutoff n)
-      rwa [IntegrableOn, ← Measure.prod_restrict, restrict_univ] at hi
+      rwa [IntegrableOn, ← Measure.prod_restrict, Measure.restrict_univ] at hi
   have hlim : (∫ z, uncurry source z ∂μ) =
       ∫ t in t₀..t₁, ∫ x, source t x := by
-    dsimp [μ]
-    rw [integral_prod _ hf, intervalIntegral.integral_of_le ht]
-    rfl
+    simpa only [μ, intervalIntegral.integral_of_le ht, uncurry_def] using
+      integral_prod (uncurry source) hf
   simpa only [he, hlim] using h
 
 /-!

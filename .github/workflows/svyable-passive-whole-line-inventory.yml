@@ -1,7 +1,7 @@
 name: Passive continuum whole-line inventory replay
 on:
   push:
-    branches: ['ci/passive-whole-line-inventory-balance']
+    branches: ['ci/passive-whole-line-inventory']
   workflow_dispatch:
 permissions:
   contents: read
@@ -46,6 +46,27 @@ jobs:
               (fun _ _ x => hasDerivAt_const x (0 : ℝ))
               (by intros; norm_num) (by simp) (by simp) (by simp)
               (bound := fun _ => 0) tendsto_const_nhds (by intros; simp)
+          -- An integrable representative can have unit spikes at every integer.
+          -- It is zero almost everywhere, but the integer trace does not decay.
+          example : ∃ f : ℝ → ℝ, Integrable f ∧
+              ¬ Tendsto (fun n : ℕ => f (n : ℝ)) atTop (𝓝 0) := by
+            let S : Set ℝ := ⋃ n : ℕ, ({(n : ℝ)} : Set ℝ)
+            let f := S.indicator (fun _ : ℝ => (1 : ℝ))
+            have hnull : volume S = 0 := measure_iUnion_null (fun n => measure_singleton (n : ℝ))
+            have hae : ∀ᵐ x ∂volume, x ∉ S := by
+              rw [ae_iff]
+              simpa using hnull
+            have hzero : f =ᵐ[volume] (fun _ => 0) := by
+              filter_upwards [hae] with x hx
+              exact indicator_of_notMem hx _
+            have hval (n : ℕ) : f (n : ℝ) = 1 := by
+              apply indicator_of_mem
+              exact mem_iUnion.mpr ⟨n, by simp⟩
+            refine ⟨f, integrable_zero.congr hzero.symm, ?_⟩
+            intro h
+            have h1 : Tendsto (fun n : ℕ => f (n : ℝ)) atTop (𝓝 1) := by
+              simpa only [hval] using (tendsto_const_nhds : Tendsto (fun _ : ℕ => (1 : ℝ)) atTop (𝓝 1))
+            exact zero_ne_one (tendsto_nhds_unique h h1)
           LEAN
           lake env lean -DwarningAsError=true AuditWholeLineBalance.lean | tee audit.log
           python3 - <<'PY'
