@@ -57,7 +57,7 @@ private lemma rectangleIntegrable {f : ℝ → ℝ → ℝ}
     (hf : Continuous (uncurry f)) (t₀ t₁ a b : ℝ) :
     IntegrableOn (uncurry f) (uIoc t₀ t₁ ×ˢ uIoc a b) := by
   refine (hf.continuousOn.integrableOn_compact
-    (isCompact_uIcc.prod isCompact_uIcc)).mono_set ?_
+    ((isCompact_uIcc (a := t₀) (b := t₁)).prod (isCompact_uIcc (a := a) (b := b)))).mono_set ?_
   exact Set.prod_subset_prod uIoc_subset_uIcc uIoc_subset_uIcc
 
 private lemma intervalIntegrable_rectangle_left {f : ℝ → ℝ → ℝ}
@@ -70,10 +70,14 @@ private lemma intervalIntegrable_rectangle_left {f : ℝ → ℝ → ℝ}
     using hi.integral_prod_left
 
 private lemma continuous_space_slice {f : ℝ → ℝ → ℝ} (hf : Continuous (uncurry f))
-    (t : ℝ) : Continuous (f t) := hf.comp (by fun_prop)
+    (t : ℝ) : Continuous (f t) := by
+  change Continuous ((uncurry f) ∘ fun x : ℝ => (t, x))
+  exact hf.comp (by fun_prop)
 
 private lemma continuous_time_slice {f : ℝ → ℝ → ℝ} (hf : Continuous (uncurry f))
-    (x : ℝ) : Continuous (fun t => f t x) := hf.comp (by fun_prop)
+    (x : ℝ) : Continuous (fun t => f t x) := by
+  change Continuous ((uncurry f) ∘ fun t : ℝ => (t, x))
+  exact hf.comp (by fun_prop)
 
 /-!
 
