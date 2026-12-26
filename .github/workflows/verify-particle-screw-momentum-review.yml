@@ -63,7 +63,7 @@ jobs:
               fin_cases i <;> simp [screwField]
             rw [screwMomentum, hz]
           example : ((EuclideanSpace.single (0 : Fin 3) (1 : ℝ)) ⨯ₑ₃ EuclideanSpace.single 2 1) 1 = -1 := by
-            norm_num [cross_apply, EuclideanSpace.single_apply]
+            norm_num [cross_apply]
           EOF
           lake env lean -DwarningAsError=true /tmp/StreamingTest.lean | tee /tmp/audit.log
           python3 - <<'PY'
