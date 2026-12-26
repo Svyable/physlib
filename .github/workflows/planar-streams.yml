@@ -1,7 +1,7 @@
 name: Planar streams kernel replay
 on:
   push:
-    branches: ['research/planar-two-stream', 'research/cathode-boundary', 'research/cathode-stability', 'research/reflection-ambiguity', 'research/join-identification', 'research/field-zero-dynamics', 'research/ballistic-field-zero']
+    branches: ['research/planar-two-stream', 'research/cathode-boundary', 'research/cathode-stability', 'research/reflection-ambiguity', 'research/join-identification', 'research/field-zero-dynamics', 'research/ballistic-field-zero', 'research/kinetic-zero-drift']
 permissions:
   contents: read
 jobs:
@@ -17,14 +17,14 @@ jobs:
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
       - name: Cache dependencies
         run: |
-          lake exe cache get Mathlib.Analysis.SpecialFunctions.Sqrt Mathlib.Analysis.Calculus.Deriv.Inv Mathlib.Analysis.Calculus.Deriv.MeanValue Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus Mathlib.Tactic.LinearCombination Mathlib.Tactic.Positivity Mathlib.Tactic.FieldSimp Mathlib.Tactic.NormNum Mathlib.Tactic.Linarith Mathlib.Tactic.Ring Mathlib.Analysis.SpecialFunctions.ExpDeriv
+          lake exe cache get Mathlib.Analysis.SpecialFunctions.Sqrt Mathlib.Analysis.Calculus.Deriv.Inv Mathlib.Analysis.Calculus.Deriv.MeanValue Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus Mathlib.Tactic.LinearCombination Mathlib.Tactic.Positivity Mathlib.Tactic.FieldSimp Mathlib.Tactic.NormNum Mathlib.Tactic.Linarith Mathlib.Tactic.Ring Mathlib.Analysis.SpecialFunctions.ExpDeriv Mathlib.MeasureTheory.Measure.Haar.NormedSpace
       - name: Compile, replay and audit the checked-out commit
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "${{ github.sha }}"
           export LEAN_PATH="$PWD:$(lake env printenv LEAN_PATH)"
           dir=PhyslibAlpha/Plasma
-          for m in TwoStream TurningPoint VirtualCathode BoundaryReflection CathodeStability ReflectionAmbiguity JoinIdentification FieldZero BallisticZero; do
+          for m in TwoStream TurningPoint VirtualCathode BoundaryReflection CathodeStability ReflectionAmbiguity JoinIdentification FieldZero BallisticZero KineticDrift; do
             src="$dir/$m.lean"
             if ! test -f "$src"; then continue; fi
             grep -Fx "public import PhyslibAlpha.Plasma.$m" PhyslibAlpha.lean
