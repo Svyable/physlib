@@ -1,0 +1,55 @@
+name: MLSI calibrated-stopping replay
+on:
+  push:
+    branches: ['research/mlsi-calibrated-stopping']
+permissions:
+  contents: read
+jobs:
+  kernel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install Lean
+        run: |
+          test "$(git rev-parse HEAD)" = "${{ github.sha }}"
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Build and replay
+        run: |
+          set -euo pipefail
+          lake exe cache get
+          if grep -nE '\b(sorry|admit|native_decide)\b|^[[:space:]]*axiom ' PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/CalibratedStopping.lean; then exit 1; fi
+          lake build PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.CalibratedStopping
+          lake env lean -DwarningAsError=true PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/CalibratedStopping.lean
+          cat > /tmp/Regression.lean <<'LEAN'
+          import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.CalibratedStopping
+          open QuantumRelaxation.Grid
+          #eval rounds 2 (1/100)
+          #eval bisect (fun x => decide (x ≤ 1)) 4 0 2
+          #eval bracketAt (fun _ : Fin 2 => 1/2) (fun _ _ => 0) (1/100) 0
+          LEAN
+          lake env lean /tmp/Regression.lean | tee regression.log
+          test "$(cat regression.log)" = "$(printf '9\n(1, 9 / 8)\n(0, 0)')"
+          cat > /tmp/Audit.lean <<'LEAN'
+          import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.CalibratedStopping
+          #print axioms QuantumRelaxation.Grid.bisect_width
+          #print axioms QuantumRelaxation.Grid.bisect_bounds
+          #print axioms QuantumRelaxation.Grid.rounds_spec
+          #print axioms QuantumRelaxation.Grid.bracket_width
+          #print axioms QuantumRelaxation.Grid.bracket_sound
+          #print axioms QuantumRelaxation.Grid.eventual_brackets
+          LEAN
+          lake env lean /tmp/Audit.lean | tee audit.log
+          python3 - <<'PY'
+          import re
+          rows = re.findall(r"depends on axioms:\s*\[([^\]]*)\]", open("audit.log").read())
+          assert len(rows) == 6, rows
+          for row in rows:
+              assert set(map(str.strip, row.split(","))) <= {"propext", "Classical.choice", "Quot.sound"}
+          PY
+          for mod in PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.CalibratedStopping; do
+            lake env leanchecker --verbose "$mod"
+          done
