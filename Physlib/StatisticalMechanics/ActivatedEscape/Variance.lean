@@ -111,7 +111,9 @@ private lemma hasDerivAt_adjustedRate (E ν : ι → ℝ) (m x : ℝ) :
     HasDerivAt (fun y => escapeRate E ν y - (m/2)*y^2)
       (escapeRateSlope E ν x - m*x) x := by
   have hq : HasDerivAt (fun y : ℝ => (m/2)*y^2) (m*x) x := by
-    convert ((hasDerivAt_id x).pow 2).const_mul (m/2) using 1
+    have hd : HasDerivAt (fun y : ℝ => y^2) (2*x) x := by
+      simpa using (hasDerivAt_id x).fun_pow 2
+    convert hd.const_mul (m/2) using 1
     ring
   exact (hasDerivAt_escapeRate E ν x).sub hq
 
