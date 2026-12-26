@@ -48,6 +48,7 @@ in general dimensions.
   - C.1. The time derivative of the electric field in terms of magnetic field
   - C.2. The space derivative of the electric field in terms of magnetic field
   - C.3. Electric field equal propogator cross magnetic field up to constant
+- D. Recovering the propagation direction from two events
 
 ## iv. References
 
@@ -521,6 +522,78 @@ lemma electricField_eq_propogator_cross_magneticFieldMatrix {d : ℕ}
   · intro t x i
     rw [P.space_deriv_electricField_eq_magneticFieldMatrix hA]
     congr
+
+/-!
+
+## D. Recovering the propagation direction from two events
+
+Subtracting the fields at two events removes the unknown constant backgrounds.
+The electric difference is transverse, so contracting the magnetic difference
+with it recovers the propagation direction whenever the electric field changes.
+
+-/
+
+/-- A skew matrix sends a vector to a vector orthogonal to it. -/
+private lemma skew_contraction_zero {d : ℕ} (b : Fin d × Fin d → ℝ) (u : Fin d → ℝ)
+    (hb : ∀ i j, b (i, j) = -b (j, i)) :
+    ∑ i, (∑ j, b (i, j) * u j) * u i = 0 := by
+  simp only [Finset.sum_mul]
+  apply eq_zero_of_neg_eq
+  rw [← Finset.sum_neg_distrib, Finset.sum_comm]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  rw [← Finset.sum_neg_distrib]
+  refine Finset.sum_congr rfl fun j _ => ?_
+  rw [hb j i]
+  ring
+
+/-- Contraction of the two field differences cancels the transverse term. -/
+private lemma direction_contraction {d : ℕ} (e u : Fin d → ℝ) (b : Fin d × Fin d → ℝ)
+    (hb : ∀ i j, b (i, j) = u j * e i - u i * e j)
+    (he : ∀ i, e i = ∑ j, b (i, j) * u j) (j : Fin d) :
+    ∑ i, b (i, j) * e i = u j * ∑ i, e i ^ 2 := by
+  have ht : ∑ i, e i * u i = 0 := by
+    conv_lhs => arg 2; ext i; rw [he i]
+    apply skew_contraction_zero
+    intro i k
+    rw [hb, hb]
+    ring
+  calc
+    _ = u j * (∑ i, e i ^ 2) - e j * ∑ i, e i * u i := by
+      rw [Finset.mul_sum, Finset.mul_sum, ← Finset.sum_sub_distrib]
+      refine Finset.sum_congr rfl fun i _ => ?_
+      rw [hb]
+      ring
+    _ = _ := by rw [ht, mul_zero, sub_zero]
+
+/-- Two field samples with nonzero electric difference determine the direction
+of a smooth vacuum plane wave. The events may be at the same spatial position. -/
+lemma direction_of_field_differences {d : ℕ} {𝓕 : FreeSpace}
+    {A : ElectromagneticPotential d} {s : Direction d}
+    (P : IsPlaneWave 𝓕 A s) (hA : ContDiff ℝ ∞ A) (h : IsExtrema 𝓕 A 0)
+    (t₀ t₁ : Time) (x₀ x₁ : Space d) (j : Fin d) :
+    let e := fun i => A.electricField 𝓕.c t₁ x₁ i - A.electricField 𝓕.c t₀ x₀ i
+    let b := fun ij => 𝓕.c.1 * (A.magneticFieldMatrix 𝓕.c t₁ x₁ ij -
+      A.magneticFieldMatrix 𝓕.c t₀ x₀ ij)
+    (∑ i, e i ^ 2) ≠ 0 → s.unit j = (∑ i, b (i, j) * e i) / ∑ i, e i ^ 2 := by
+  intro e b hn
+  apply (eq_div_iff hn).mpr
+  symm
+  apply direction_contraction e (fun k => s.unit k) b
+  · intro i k
+    have hA2 : ContDiff ℝ 2 A := hA.of_le ENat.LEInfty.out
+    obtain ⟨C, hC⟩ := P.magneticFieldMatrix_eq_propogator_cross_electricField hA2 i k
+    unfold b e
+    rw [hC, hC]
+    have hc : 𝓕.c.1 ≠ 0 := 𝓕.c.val_ne_zero
+    field_simp
+    ring
+  · intro i
+    obtain ⟨C, hC⟩ := P.electricField_eq_propogator_cross_magneticFieldMatrix hA h i
+    unfold e b
+    rw [hC, hC, add_sub_add_right_eq_sub, ← mul_sub, ← Finset.sum_sub_distrib,
+      Finset.mul_sum]
+    refine Finset.sum_congr rfl fun k _ => ?_
+    ring
 
 end IsPlaneWave
 
