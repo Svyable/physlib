@@ -222,6 +222,7 @@ lemma measurement_bound :
         (fun a _ => weights_nonneg e ρ i a) (rows e ρ i) (fun a _ => ρ.pos a)
     _ = _ := by rw [sum_comm]; simp only [← sum_mul, cols, one_mul]
 
+set_option maxHeartbeats 1000000 in
 omit [DecidableEq ι] in
 /-- Entropy is continuous even with arbitrary time-dependent relabeling and
 degeneracies. Maximize negative measurement entropy over all bases. -/
