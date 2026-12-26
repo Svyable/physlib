@@ -1,0 +1,62 @@
+name: Kuramoto signed-detour replay
+on:
+  push:
+    branches: ['research/kuramoto-signed-detour']
+  pull_request:
+    paths:
+      - 'Physlib/ClassicalMechanics/Kuramoto/SignedDetour*.lean'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  kernel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Exact head and toolchain
+        run: |
+          set -euxo pipefail
+          test "$(git rev-parse HEAD)" = "${{ github.event.pull_request.head.sha || github.sha }}"
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Build actual Physlib signed-detour modules
+        run: |
+          set -euxo pipefail
+          lake exe cache get
+          lake build Physlib.ClassicalMechanics.Kuramoto.SignedDetourRegression
+          for f in SignedDetour SignedDetourRegression; do
+            lake env lean -DwarningAsError=true "Physlib/ClassicalMechanics/Kuramoto/$f.lean"
+            if grep -nE '\b(sorry|admit|native_decide)\b|^[[:space:]]*axiom ' "Physlib/ClassicalMechanics/Kuramoto/$f.lean"; then exit 1; fi
+          done
+      - name: Audit and replay actual modules
+        run: |
+          set -euxo pipefail
+          cat > /tmp/KuramotoDetourAudit.lean <<'LEAN'
+          import Physlib.ClassicalMechanics.Kuramoto.SignedDetourRegression
+          open ClassicalMechanics
+          #print axioms KuramotoNetwork.hasDerivAt_phaseVelocity_perturb
+          #print axioms KuramotoNetwork.signedEnergy_eq_negative_linearized_form
+          #print axioms KuramotoNetwork.single_negative_detour_le
+          #print axioms KuramotoNetwork.backboneEnergy_pos_of_edge_diff
+          #print axioms KuramotoNetwork.regression_locked
+          #print axioms KuramotoNetwork.regression_stiffness
+          #print axioms KuramotoNetwork.regression_detour_bound
+          #print axioms KuramotoNetwork.regression_positive_nonconstant
+          #print axioms KuramotoNetwork.four_edge_path_exact_cutoff
+          #print axioms KuramotoNetwork.two_chord_counterexample
+          LEAN
+          lake env lean -DwarningAsError=true /tmp/KuramotoDetourAudit.lean | tee audit.log
+          python3 - <<'PY'
+          import re
+          s=open("audit.log").read()
+          rows=re.findall(r"'([^']+)' (?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)",s)
+          assert len(rows)==10,rows
+          for n,a in rows:
+              assert set(filter(None,map(str.strip,a.split(",")))) <= {"propext","Classical.choice","Quot.sound"},(n,a)
+          PY
+          lake env leanchecker --verbose Physlib.ClassicalMechanics.Kuramoto.SignedDetour
+          lake env leanchecker --verbose Physlib.ClassicalMechanics.Kuramoto.SignedDetourRegression
