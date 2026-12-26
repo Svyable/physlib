@@ -95,7 +95,7 @@ lemma hasDerivAt_flux {t : ℝ} {L : Fin 3 → Fin 3 → ℝ} {R : Fin 3 → ℝ
     ((hB 2).mul (area 0 1))
   refine h.congr_deriv ?_
   rw [← flux_inductionRate_add_stretch L (B t) (u t) (v t) R]
-  simp only [flux, Pi.add_apply]
+  simp only [flux, Pi.add_apply, Pi.sub_apply, Pi.mul_apply]
   ring
 
 /-- Along an ideal material trajectory the oriented flux density stays constant,
