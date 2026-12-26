@@ -53,16 +53,19 @@ namespace POVM
 
 variable (D : Type*) [Fintype D] [DecidableEq D]
 
+/-- The rank-one projector for basis outcome `i`. -/
+def basisEffect (i : D) : HermitianMat D ℂ :=
+  ⟨Matrix.single i i (1 : ℂ),
+    ((Matrix.PosSemidef.stdBasisMatrix_iff_eq i i (zero_lt_one' ℂ)).2 rfl).1⟩
+
 /-- Projective measurement in the computational basis. -/
 def readBasis : POVM D D where
-  mats i := ⟨Matrix.single i i 1,
-    ((Matrix.PosSemidef.stdBasisMatrix_iff_eq i i (zero_lt_one' ℂ)).2 rfl).1⟩
+  mats := basisEffect D
   nonneg i := HermitianMat.zero_le_iff.mpr
     ((Matrix.PosSemidef.stdBasisMatrix_iff_eq i i (zero_lt_one' ℂ)).2 rfl)
-  normalized := by
-    apply HermitianMat.ext
-    rw [HermitianMat.mat_finset_sum]
-    exact Matrix.sum_single_one (m := D) (α := ℂ)
+  normalized := HermitianMat.ext
+    ((HermitianMat.mat_finset_sum (basisEffect D) Finset.univ).trans
+      (Matrix.sum_single_one (m := D) (α := ℂ)))
 
 /-- A diagonal state returns the original distribution. -/
 lemma readBasis_ofClassical (p : ProbDistribution D) :
