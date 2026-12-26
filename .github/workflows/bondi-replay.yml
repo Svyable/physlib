@@ -15,11 +15,11 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
-          ref: a694c801c9b0189582796f6d4e3693a83786c921
+          ref: b677054dc3f0af500aacb9565c00e71b939b7123
       - name: Confirm source and install Lean
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "a694c801c9b0189582796f6d4e3693a83786c921"
+          test "$(git rev-parse HEAD)" = "b677054dc3f0af500aacb9565c00e71b939b7123"
           if grep -nE '\b(sorry|admit|native_decide|axiom)\b' PhyslibAlpha/Relativity/General/Bondi/Memory.lean PhyslibAlpha/Relativity/General/Bondi/AngularMemory.lean PhyslibAlpha/Relativity/General/Bondi/Stability.lean PhyslibAlpha/Relativity/General/Bondi/Sharpness.lean; then exit 1; fi
           cat lean-toolchain
           curl --retry 5 --retry-all-errors -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
