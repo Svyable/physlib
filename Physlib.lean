@@ -754,6 +754,7 @@ public import Physlib.SpaceAndTime.WaveVectorSpace.Fourier.L2Space
 public import Physlib.SpaceAndTime.WaveVectorSpace.Fourier.SchwartzMap
 public import Physlib.StatisticalMechanics.BoltzmannConstant
 public import Physlib.StatisticalMechanics.CanonicalEnsemble.Basic
+public import Physlib.StatisticalMechanics.CanonicalEnsemble.EntropyProduction
 public import Physlib.StatisticalMechanics.CanonicalEnsemble.Finite
 public import Physlib.StatisticalMechanics.CanonicalEnsemble.Lemmas
 public import Physlib.StatisticalMechanics.CanonicalEnsemble.SpecificCases.Paramagnet
