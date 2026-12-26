@@ -24,12 +24,17 @@ linear constraints. A Vandermonde argument excludes global cancellation.
 ## ii. Key results
 
 - `four_le_invisible` gives a lower bound for every nonempty array.
+- `least_two_detectors` gives the exact minimum for every pair.
+- `least_three_detectors` extends the minimum to arbitrary triples.
+- `parallel_line_bound` bounds the count using a parallel line cover.
 
 ## iii. Table of contents
 
 - A. Geometry of a transverse family
 - B. Polarization
 - C. Detector constraints
+- D. Array bounds
+- E. Periodic waves on two parallel lines
 
 ## iv. References
 
@@ -262,5 +267,182 @@ private lemma cancels {m : ℕ} (F : FreeSpace) (r : Frame n) (a : Fin m → ℝ
     rw [Finset.sum_add_distrib, ← Finset.sum_smul, ← Finset.sum_smul,
       show (∑ i, z i * first i.val) = 0 from h₁,
       show (∑ i, z i * second i.val) = 0 from h₂, zero_smul, zero_smul, add_zero, smul_zero]
+
+/-!
+## D. Array bounds
+-/
+
+/-- For any set covered by `k` parallel lines, three constraints per line
+suffice to hide a nonzero field. The set itself need not be finite. -/
+lemma parallel_line_bound (F : FreeSpace) {k : ℕ} (D : Set Space)
+    (n : Space) (hn : n ≠ 0) (p : Fin k → Space)
+    (cover : ∀ x ∈ D, ∃ j, ∃ l : ℝ, x = p j + l • n) :
+    3 * k + 1 ∈ invisibleCounts F D := by
+  obtain ⟨r⟩ := frame_exists n
+  obtain ⟨a, ha, h⟩ := weights r p
+  obtain ⟨y, hy⟩ := survives F hn r a ha
+  refine ⟨fun i => beam F r i.val (a i), ?_, 0, y, fun hz => hy hz.1⟩
+  intro x hx t
+  obtain ⟨j, l, rfl⟩ := cover x hx
+  exact cancels F r a (p j) (h j).1 (h j).2.1 (h j).2.2 t l
+
+/-- Every nonempty subset of a line has the same sharp minimum as a single site. -/
+lemma least_collinear (F : FreeSpace) (D : Set Space) (hne : D.Nonempty)
+    (p n : Space) (hn : n ≠ 0) (h : ∀ x ∈ D, ∃ l : ℝ, x = p + l • n) :
+    IsLeast (invisibleCounts F D) 4 := by
+  refine ⟨parallel_line_bound F D n hn (fun _ : Fin 1 => p) ?_, ?_⟩
+  · intro x hx
+    exact ⟨0, h x hx⟩
+  · intro m hm
+    exact four_le_invisible hne hm
+
+private lemma through_pair (p q : Space) :
+    ∃ n : Space, n ≠ 0 ∧ ∃ l : ℝ, q = p + l • n := by
+  by_cases h : q = p
+  · refine ⟨Space.basis 0, ?_, 0, by simp [h]⟩
+    intro hz
+    have he := Space.basis.orthonormal.1 (0 : Fin 3)
+    simp [hz] at he
+  · exact ⟨q - p, sub_ne_zero.mpr h, 1, by rw [one_smul, add_sub_cancel]⟩
+
+/-- Two arbitrarily prescribed stationary detectors require exactly four waves
+for a nonzero invisible field. Coincident sites are allowed. -/
+lemma least_two_detectors (F : FreeSpace) (p q : Space) :
+    IsLeast (invisibleCounts F {p, q}) 4 := by
+  obtain ⟨n, hn, l, hl⟩ := through_pair p q
+  refine least_collinear F _ ⟨p, by simp⟩ p n hn ?_
+  intro x hx
+  rcases Set.mem_insert_iff.mp hx with rfl | hx
+  · exact ⟨0, by simp⟩
+  · exact ⟨l, (Set.mem_singleton_iff.mp hx).trans hl⟩
+
+/-- For `m + 2` sites in any geometry, use a common line for the first two
+and a parallel line for each remaining site. This gives the bound `3N - 2`
+for `N ≥ 2`, with no genericity or separation hypothesis. -/
+lemma finite_array_bound (F : FreeSpace) {m : ℕ} (p : Fin (m + 2) → Space) :
+    3 * (m + 1) + 1 ∈ invisibleCounts F (Set.range p) := by
+  obtain ⟨n, hn, l, hl⟩ := through_pair (p (Fin.succ 0)) (p 0)
+  refine parallel_line_bound F _ n hn (fun j : Fin (m + 1) => p j.succ) ?_
+  rintro _ ⟨i, rfl⟩
+  cases i using Fin.cases with
+  | zero => exact ⟨0, l, hl⟩
+  | succ j => exact ⟨j, 0, by simp⟩
+
+/-!
+## E. Periodic waves on two parallel lines
+
+The free choice of frequency lets a second line see the same phases as
+the first. Four counterpropagating waves then cancel along both lines.
+-/
+
+private lemma matching_period (d : ℝ) :
+    ∃ f : ℝ → ℝ, Differentiable ℝ f ∧ Function.Periodic f d ∧
+      f 0 = 1 ∧ ∃ h, f h = -1 ∧ f (-h) = -1 := by
+  by_cases hd : d = 0
+  · subst d
+    exact ⟨Real.cos, Real.differentiable_cos, fun x => by simp, Real.cos_zero,
+      Real.pi, Real.cos_pi, by rw [Real.cos_neg, Real.cos_pi]⟩
+  let f := fun z : ℝ => Real.cos (z / d * (2 * Real.pi))
+  refine ⟨f, by unfold f; fun_prop, ?_, by simp [f], d / 2, ?_, ?_⟩
+  · intro x
+    unfold f
+    rw [add_div, div_self hd, add_mul, one_mul, Real.cos_add_two_pi]
+  · unfold f
+    rw [show d / 2 / d * (2 * Real.pi) = Real.pi by field_simp, Real.cos_pi]
+  · unfold f
+    rw [neg_div, neg_mul, Real.cos_neg,
+      show d / 2 / d * (2 * Real.pi) = Real.pi by field_simp, Real.cos_pi]
+
+private def paired (F : FreeSpace) (n p : Space) (s : Direction)
+    (hs : ⟪n, s.unit⟫_ℝ = 0) (f : ℝ → ℝ) (hf : Differentiable ℝ f) (a : ℝ) :
+    VacuumWave F where
+  dir := s
+  e z := (a * f (z - ⟪p, s.unit⟫_ℝ)) • electricAxis F n
+  b z := (a * f (z - ⟪p, s.unit⟫_ℝ)) • magneticAxis s.unit n
+  de := by fun_prop
+  db := by fun_prop
+  laws := transverse_wave F s hs (f := fun z => a * f (z - ⟪p, s.unit⟫_ℝ)) (by fun_prop)
+
+private lemma magnetic_neg (x n : Space) :
+    magneticAxis (-x) n = -magneticAxis x n := by
+  apply PiLp.ext
+  intro i
+  simp only [magneticAxis, PiLp.neg_apply, PiLp.toLp_apply, cross_index, Space.neg_apply]
+  ring
+
+private lemma four_periodic (F : FreeSpace) (p : Space) (hn : n ≠ 0) (r : Frame n)
+    (d : ℝ) (D : Set Space)
+    (hD : ∀ x ∈ D, ⟪x - p, r.u⟫_ℝ = 0 ∧
+      (⟪x - p, r.v⟫_ℝ = 0 ∨ ⟪x - p, r.v⟫_ℝ = d)) :
+    4 ∈ invisibleCounts F D := by
+  obtain ⟨f, hf, hp, h0, h, hh, hm⟩ := matching_period d
+  let w : Fin 4 → VacuumWave F :=
+    ![paired F n p ⟨r.u, r.hu⟩ r.nu f hf 1,
+      paired F n p ⟨-r.u, by rw [norm_neg, r.hu]⟩ (by simp [inner_neg_right, r.nu]) f hf 1,
+      paired F n p ⟨r.v, r.hv⟩ r.nv f hf (-1),
+      paired F n p ⟨-r.v, by rw [norm_neg, r.hv]⟩ (by simp [inner_neg_right, r.nv]) f hf (-1)]
+  have phase (x y : Space) (t : ℝ) :
+      ⟪x, y⟫_ℝ - F.c.1 * t - ⟪p, y⟫_ℝ =
+      -(F.c.1 * t) + ⟪x - p, y⟫_ℝ := by rw [inner_sub_left]; ring
+  refine ⟨w, ?_, 0, p + h • r.v, ?_⟩
+  · intro x hx t
+    obtain ⟨hu, hv⟩ := hD x hx
+    have hvp (z : ℝ) : f (z + ⟪x - p, r.v⟫_ℝ) = f z := by
+      rcases hv with h' | h'
+      · rw [h', add_zero]
+      · rw [h', hp]
+    have hvm (z : ℝ) : f (z + -⟪x - p, r.v⟫_ℝ) = f z := by
+      rcases hv with h' | h'
+      · rw [h', neg_zero, add_zero]
+      · rw [h', hp.neg]
+    simp only [Fin.sum_univ_succ, w, Matrix.cons_val_zero,
+      Matrix.cons_val_succ, planeWave, paired, phase]
+    simp [inner_neg_right, hu, hvp, hvm, magnetic_neg]
+  · intro hz
+    have hE := hz.1
+    have hu : ⟪p + h • r.v - p, r.u⟫_ℝ = 0 := by
+      rw [add_sub_cancel_left, real_inner_smul_left, real_inner_comm, r.uv, mul_zero]
+    have hv : ⟪p + h • r.v - p, r.v⟫_ℝ = h := by
+      rw [add_sub_cancel_left, real_inner_smul_left, real_inner_self_eq_norm_sq, r.hv]
+      ring
+    apply hn
+    apply Space.eq_of_apply
+    intro i
+    have hi := congrArg (fun v : V => v i) hE
+    simp only [Fin.sum_univ_succ, w, Matrix.cons_val_zero, Matrix.cons_val_succ,
+      planeWave, paired, phase] at hi
+    simp [inner_neg_right, hu, hv,
+      h0, hh, hm, electricAxis] at hi
+    change n i = 0
+    exact (mul_eq_zero.mp (show F.c.1 * n i = 0 by linarith)).resolve_left F.c.val_ne_zero
+
+/-- A field can vanish on two parallel lines by choosing the period to
+match their separation. This construction uses bounded cosine waves. -/
+lemma least_two_lines (F : FreeSpace) (D : Set Space) (hne : D.Nonempty)
+    (p q n : Space) (hn : n ≠ 0)
+    (cover : ∀ x ∈ D, ∃ l : ℝ, x = p + l • n ∨ x = q + l • n) :
+    IsLeast (invisibleCounts F D) 4 := by
+  obtain ⟨u, hu, nu, qu⟩ := normal_pair n (q - p)
+  obtain ⟨v, hv, nv, uv⟩ := normal_pair n u
+  let r : Frame n := ⟨u, v, hu, hv, nu, nv, uv⟩
+  refine ⟨four_periodic F p hn r ⟪q - p, v⟫_ℝ D ?_, fun _ h => four_le_invisible hne h⟩
+  intro x hx
+  obtain ⟨l, h | h⟩ := cover x hx
+  · rw [h, add_sub_cancel_left]
+    simp [r, real_inner_smul_left, nu, nv]
+  · rw [h, show q + l • n - p = q - p + l • n by abel]
+    simp [r, inner_add_left, real_inner_smul_left, nu, nv, qu]
+
+/-- Every triple of prescribed detector positions has sharp minimum four. -/
+lemma least_three_detectors (F : FreeSpace) (p q y : Space) :
+    IsLeast (invisibleCounts F {p, q, y}) 4 := by
+  obtain ⟨n, hn, l, hl⟩ := through_pair p q
+  refine least_two_lines F _ ⟨p, by simp⟩ p y n hn ?_
+  intro x hx
+  simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hx
+  rcases hx with rfl | rfl | rfl
+  · exact ⟨0, Or.inl (by simp)⟩
+  · exact ⟨l, Or.inl hl⟩
+  · exact ⟨0, Or.inr (by simp)⟩
 
 end Electromagnetism.ThreeDimension
