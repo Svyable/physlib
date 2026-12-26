@@ -64,7 +64,7 @@ def oscillation (x : ι → ℝ) : ℝ :=
 
 lemma abs_sub_le_oscillation (x : ι → ℝ) (i j : ι) :
     |x i - x j| ≤ oscillation x :=
-  le_sup' _ (mem_univ (i, j))
+  le_sup' (fun p : ι × ι => |x p.1 - x p.2|) (mem_univ (i, j))
 
 lemma oscillation_le (x : ι → ℝ) (r : ℝ) (h : ∀ i j, |x i - x j| ≤ r) :
     oscillation x ≤ r :=
@@ -97,6 +97,7 @@ variable [DecidableEq ι]
 def overlap (P : Matrix ι ι ℝ) : ℝ :=
   (univ : Finset (ι × ι)).inf' univ_nonempty (fun p => ∑ k, min (P p.1 k) (P p.2 k))
 
+omit [Nonempty ι] in
 lemma rowDistance_eq_one_sub (P : Matrix ι ι ℝ)
     (hP : P ∈ Matrix.rowStochastic ℝ ι) (i j : ι) :
     rowDistance P i j = 1 - ∑ k, min (P i k) (P j k) := by
@@ -137,8 +138,8 @@ lemma coefficient_le_one (P : Matrix ι ι ℝ) (hP : P ∈ Matrix.rowStochastic
 
 /-! ## B. Contraction and attainment -/
 
-/-- Choose the midpoint of the range; every centered value is bounded by half the oscillation. -/
 omit [DecidableEq ι] in
+/-- Choose the midpoint of the range; every centered value is bounded by half the oscillation. -/
 private lemma exists_center (x : ι → ℝ) :
     ∃ c : ℝ, ∀ k, |x k - c| ≤ oscillation x / 2 := by
   let lo := (univ : Finset ι).inf' univ_nonempty x
@@ -212,8 +213,10 @@ lemma exists_binary_attains (P : Matrix ι ι ℝ) (hP : P ∈ Matrix.rowStochas
       _ = ∑ k, (P p.1 k - P p.2 k) * x k := by
         simp only [Matrix.mulVec, dotProduct, sub_mul, sum_sub_distrib]
       _ = _ := by
-        simp only [hterm, sum_div, sum_add_distrib, sum_sub_distrib,
-          Matrix.sum_row_of_mem_rowStochastic hP, sub_self, zero_add]
+        simp_rw [hterm]
+        rw [← sum_div, sum_add_distrib, sum_sub_distrib,
+          Matrix.sum_row_of_mem_rowStochastic hP, Matrix.sum_row_of_mem_rowStochastic hP,
+          sub_self, zero_add]
   refine ⟨x, hb, hx, le_antisymm ?_ ?_⟩
   · calc
       _ ≤ coefficient P * oscillation x := oscillation_mulVec_le P hP x
