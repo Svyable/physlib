@@ -1,0 +1,101 @@
+name: FeedbackCapacity and kernel replay
+on:
+  push:
+    branches: ['research/feedback-capacity']
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      LAKE_CACHE_DIR: .lake/cache
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Check exact head and install Lean
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Restore caches
+        run: |
+          lake exe cache get
+          LAKE_CONFIG="$PWD/lake-cache.toml" lake cache get --scope="physlib-master/$(tr '/:' '--' < lean-toolchain | tr -d '[:space:]')/physlib" || echo "Building locally"
+      - name: Compile and replay
+        run: |
+          set -euo pipefail
+          if grep -nE '\b(sorry|admit|native_decide|axiom)\b' QuantumInfo/Measurements/FeedbackCapacity.lean; then exit 1; fi
+          lake build QuantumInfo.Measurements.FeedbackCapacity
+          lake env lean -DwarningAsError=true QuantumInfo/Measurements/FeedbackCapacity.lean
+          lake env leanchecker --verbose QuantumInfo.Measurements.FeedbackCapacity
+          lake exe module_doc_lint
+          bash scripts/lint/required/lint-style.sh
+      - name: Audit axioms and regression tests
+        run: |
+          set -euo pipefail
+          cat > /tmp/CheckModel.lean <<'LEAN'
+          import QuantumInfo.Measurements.FeedbackCapacity
+          noncomputable section
+          #print axioms GuessTrial.BinaryChannel.Feedback.Saturates
+          #print axioms GuessTrial.BinaryChannel.Feedback.prune
+          #print axioms GuessTrial.BinaryChannel.Feedback.stopped_eq
+          #print axioms GuessTrial.BinaryChannel.Feedback.Depth
+          #print axioms GuessTrial.BinaryChannel.Feedback.full_length
+          #print axioms GuessTrial.BinaryChannel.Feedback.joint
+          #print axioms GuessTrial.BinaryChannel.Feedback.joint_sum
+          #print axioms GuessTrial.BinaryChannel.Feedback.tailTree
+          #print axioms GuessTrial.BinaryChannel.Feedback.tail_step
+          #print axioms GuessTrial.BinaryChannel.Feedback.tail_saturates
+          #print axioms GuessTrial.BinaryChannel.Feedback.head_step
+          #print axioms GuessTrial.BinaryChannel.Feedback.tail_depth
+          #print axioms GuessTrial.BinaryChannel.Feedback.tail_detect
+          #print axioms GuessTrial.BinaryChannel.Feedback.bit
+          #print axioms GuessTrial.BinaryChannel.Feedback.optimal_bit
+          #print axioms GuessTrial.BinaryChannel.Feedback.prepend
+          #print axioms GuessTrial.BinaryChannel.Feedback.Endpoints
+          #print axioms GuessTrial.BinaryChannel.Feedback.tail_endpoints
+          #print axioms GuessTrial.BinaryChannel.Feedback.bit_endpoints
+          #print axioms GuessTrial.BinaryChannel.Feedback.construct
+          #print axioms GuessTrial.BinaryChannel.Feedback.sharp
+          #print axioms GuessTrial.BinaryChannel.Feedback.fixed_le
+          open GuessTrial GuessTrial.SpinNetwork GuessTrial.BinaryChannel Filter
+          open scoped Topology
+
+          example (a b : Prob) :
+              ∃ (D : Type) (_ : Fintype D) (μ : ProbDistribution D) (t : Feedback.Tree D),
+                Feedback.Depth t 82 ∧ Feedback.Endpoints a b t ∧
+                Feedback.information t (fun i ↦ (μ i : ℝ)) = 82 * capacity a b := by
+            obtain ⟨D, inst, μ, t, hd, he, _, hi, _⟩ := Feedback.sharp a b 82
+            exact ⟨D, inst, μ, t, hd, he, by simpa using hi⟩
+
+          example (dark bright : Prob) (hc : dark ≠ bright) :
+              ∀ᶠ s in 𝓝[>] (0 : ℝ),
+                ∃ (D : Type) (_ : Fintype D) (μ : ProbDistribution D) (t : Feedback.Tree D),
+                  Feedback.Depth t 2 ∧
+                  Feedback.Endpoints
+                    (Receptor.mix (transition _ (block_adjoint 1) (0, 1) (1, 0) 0) dark bright)
+                    (Receptor.mix (transition _ (block_adjoint 1) (0, 1) (1, 0) s) dark bright) t ∧
+                  0 < Feedback.information t (fun i ↦ (μ i : ℝ)) := by
+            have h : block 1 (0, 1) (1, 0) ≠ 0 := by
+              rw [exchange_flip]
+              norm_num [Matrix.one_apply]
+            filter_upwards [pulse_capacity (block_adjoint 1) (by decide) h dark bright hc] with s hs
+            obtain ⟨D, inst, μ, t, hd, he, _, hi, _⟩ := Feedback.sharp
+              (Receptor.mix (transition _ (block_adjoint 1) (0, 1) (1, 0) 0) dark bright)
+              (Receptor.mix (transition _ (block_adjoint 1) (0, 1) (1, 0) s) dark bright) 2
+            refine ⟨D, inst, μ, t, hd, he, ?_⟩
+            rw [hi]
+            exact mul_pos (by norm_num) hs
+          LEAN
+          lake env lean -DwarningAsError=true /tmp/CheckModel.lean | tee audit.log
+          python3 - <<'PY'
+          import re
+          results = re.findall(r"'([^']+)' (?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)", open("audit.log").read())
+          assert len(results) == 22, results
+          for name, axioms in results:
+              assert set(filter(None, map(str.strip, axioms.split(",")))) <= {"propext", "Classical.choice", "Quot.sound"}, name
+          PY
