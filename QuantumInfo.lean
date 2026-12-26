@@ -78,6 +78,7 @@ public import QuantumInfo.ForMathlib.Unitary
 public import QuantumInfo.Measurements.ConditionalState
 public import QuantumInfo.Measurements.HeraldedChannel
 public import QuantumInfo.Measurements.HiddenStateWitness
+public import QuantumInfo.Measurements.JointSteering
 public import QuantumInfo.Measurements.NoSignalling
 public import QuantumInfo.Measurements.NoisySteering
 public import QuantumInfo.Measurements.POVM
@@ -88,6 +89,7 @@ public import QuantumInfo.Measurements.SteeringBall
 public import QuantumInfo.Measurements.SteeringDisk
 public import QuantumInfo.Measurements.SteeringEnsemble
 public import QuantumInfo.Measurements.SteeringLabels
+public import QuantumInfo.Measurements.SteeringLengths
 public import QuantumInfo.Measurements.SteeringLift
 public import QuantumInfo.Measurements.ThreeAxisSteering
 public import QuantumInfo.Operators.Unitary

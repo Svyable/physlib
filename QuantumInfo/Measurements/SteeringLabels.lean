@@ -122,7 +122,7 @@ lemma active_states_ge_four (P : Triad) {a b c : ℝ} (ha : a ≠ 0) (hb : b ≠
   have hx := (recover_axis S P.x hb (by rw [← hs]; exact response_mem_span e s)).2
   have hy := (recover_axis S P.y hc (by rw [← ht]; exact response_mem_span e t)).2
   have hf : (activeStates e).Finite := (Set.toFinite _).image _
-  letI := hf.fintype
+  let := hf.fintype
   have hle : Submodule.span ℝ (Set.range ![(1 : HermitianMat Qubit ℂ), P.z, P.x, P.y]) ≤ S := by
     apply Submodule.span_le.mpr
     rintro _ ⟨j, rfl⟩

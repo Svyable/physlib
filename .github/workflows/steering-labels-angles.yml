@@ -13,11 +13,11 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
-          ref: 77d1c41b39b0ce3834b1edac12194dbf2e911f7a
+          ref: e45c68846f6afa2315b7516c52f3014501887599
       - name: Check research head and install the pinned toolchain
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "77d1c41b39b0ce3834b1edac12194dbf2e911f7a"
+          test "$(git rev-parse HEAD)" = "e45c68846f6afa2315b7516c52f3014501887599"
           curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
           ./scripts/lint/required/lint-style.sh
@@ -28,12 +28,14 @@ jobs:
           lake exe cache get
           export LAKE_CACHE_DIR=.lake/cache
           LAKE_CONFIG="$PWD/lake-cache.toml" lake cache get --scope="physlib-master/$(tr '/:' '--' < lean-toolchain | tr -d '[:space:]')/physlib" || echo "Building from source"
-          lake build QuantumInfo.Measurements.SteeringLabels
+          lake build QuantumInfo.Measurements.SteeringLabels QuantumInfo.Measurements.JointSteering QuantumInfo.Measurements.SteeringLengths
       - name: Audit all new declarations and replay each module
         run: |
           set -euo pipefail
           cat > /tmp/SteeringAudit.lean <<'LEAN'
           import QuantumInfo.Measurements.SteeringLabels
+          import QuantumInfo.Measurements.JointSteering
+          import QuantumInfo.Measurements.SteeringLengths
           #print axioms Steering.axes_zero
           #print axioms Steering.triad_independent
           #print axioms Steering.recover_axis
@@ -42,6 +44,21 @@ jobs:
           #print axioms Steering.active_states_ge_four
           #print axioms Steering.four_labels_necessary
           #print axioms Steering.least_hidden_labels
+          #print axioms Steering.JointBlocks
+          #print axioms Steering.joint_of_hidden
+          #print axioms Steering.blockState
+          #print axioms Steering.blockState_spec
+          #print axioms Steering.hidden_of_joint
+          #print axioms Steering.HasLength
+          #print axioms Steering.HasLength.neg
+          #print axioms Steering.HasLength.shift
+          #print axioms Steering.HasLength.shift_le
+          #print axioms Steering.HasLength.pairing
+          #print axioms Steering.difference_cost
+          #print axioms Steering.lengths_necessary
+          #print axioms Steering.jointCell
+          #print axioms Steering.joint_of_lengths
+          #print axioms Steering.lengths_iff
 
           open Steering
 
@@ -62,10 +79,14 @@ jobs:
           import re
           s=open("audit.log").read()
           rows=re.findall(r"'([^']+)' (?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)",s)
-          assert len(rows)==8,rows
+          assert len(rows)==23,rows
           for n,a in rows:
               assert set(filter(None,map(str.strip,a.split(",")))) <= {"propext","Classical.choice","Quot.sound"},(n,a)
           PYEND
           lake env leanchecker --verbose QuantumInfo.Measurements.SteeringLabels
-          if grep -nE '\b(sorry|admit|native_decide|axiom)\b' QuantumInfo/Measurements/SteeringLabels.lean; then exit 1; fi
+          lake env leanchecker --verbose QuantumInfo.Measurements.JointSteering
+          lake env leanchecker --verbose QuantumInfo.Measurements.SteeringLengths
+          if grep -nE '\b(sorry|admit|native_decide|axiom)\b' QuantumInfo/Measurements/SteeringLabels.lean QuantumInfo/Measurements/JointSteering.lean QuantumInfo/Measurements/SteeringLengths.lean; then exit 1; fi
           lake env lean -DwarningAsError=true QuantumInfo/Measurements/SteeringLabels.lean
+          lake env lean -DwarningAsError=true QuantumInfo/Measurements/JointSteering.lean
+          lake env lean -DwarningAsError=true QuantumInfo/Measurements/SteeringLengths.lean
