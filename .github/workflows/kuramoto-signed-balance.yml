@@ -1,0 +1,64 @@
+name: Kuramoto signed-balance replay
+on:
+  push:
+    branches: ['research/kuramoto-signed-balance']
+  pull_request:
+    paths:
+      - 'Physlib/ClassicalMechanics/Kuramoto/SignBalance*.lean'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  kernel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Exact head and toolchain
+        run: |
+          set -euxo pipefail
+          test "$(git rev-parse HEAD)" = "${{ github.event.pull_request.head.sha || github.sha }}"
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Build actual Physlib signed-balance modules
+        run: |
+          set -euxo pipefail
+          lake exe cache get
+          lake build Physlib.ClassicalMechanics.Kuramoto.SignBalanceRegression
+          for f in SignBalance SignBalanceRegression; do
+            lake env lean -DwarningAsError=true "Physlib/ClassicalMechanics/Kuramoto/$f.lean"
+            if grep -nE '\b(sorry|admit|native_decide)\b|^[[:space:]]*axiom ' "Physlib/ClassicalMechanics/Kuramoto/$f.lean"; then exit 1; fi
+          done
+      - name: Audit and replay actual modules
+        run: |
+          set -euxo pipefail
+          cat > /tmp/KuramotoSignBalanceAudit.lean <<'LEAN'
+          import Physlib.ClassicalMechanics.Kuramoto.SignBalanceRegression
+          open ClassicalMechanics
+          #print axioms KuramotoNetwork.norm_le_norm_entrywiseAbs
+          #print axioms KuramotoNetwork.norm_eq_abs_of_signBalanced
+          #print axioms KuramotoNetwork.signBalanced_of_norm_eq_abs
+          #print axioms KuramotoNetwork.norm_eq_abs_iff_signBalanced
+          #print axioms KuramotoNetwork.criticalGram_posSemidef
+          #print axioms KuramotoNetwork.criticalGram_support_connected
+          #print axioms KuramotoNetwork.criticalGram_not_signBalanced
+          #print axioms KuramotoNetwork.zero_signBalanced
+          #print axioms KuramotoNetwork.disconnectedBalance_posSemidef
+          #print axioms KuramotoNetwork.disconnectedBalance_norm_eq
+          #print axioms KuramotoNetwork.disconnectedBalance_support_disconnected
+          #print axioms KuramotoNetwork.disconnectedBalance_not_signBalanced
+          LEAN
+          lake env lean -DwarningAsError=true /tmp/KuramotoSignBalanceAudit.lean | tee audit.log
+          python3 - <<'PY'
+          import re
+          s=open("audit.log").read()
+          rows=re.findall(r"'([^']+)' (?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)",s)
+          assert len(rows)==12,rows
+          for n,a in rows:
+              assert set(filter(None,map(str.strip,a.split(",")))) <= {"propext","Classical.choice","Quot.sound"},(n,a)
+          PY
+          lake env leanchecker --verbose Physlib.ClassicalMechanics.Kuramoto.SignBalance
+          lake env leanchecker --verbose Physlib.ClassicalMechanics.Kuramoto.SignBalanceRegression

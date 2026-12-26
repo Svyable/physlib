@@ -42,6 +42,8 @@ public import Physlib.ClassicalMechanics.Kuramoto.OptimalTariff
 public import Physlib.ClassicalMechanics.Kuramoto.OptimalTariffRegression
 public import Physlib.ClassicalMechanics.Kuramoto.ProjectiveOrder
 public import Physlib.ClassicalMechanics.Kuramoto.RootedFlow
+public import Physlib.ClassicalMechanics.Kuramoto.SignBalance
+public import Physlib.ClassicalMechanics.Kuramoto.SignBalanceRegression
 public import Physlib.ClassicalMechanics.Kuramoto.SignedDetour
 public import Physlib.ClassicalMechanics.Kuramoto.SignedDetourRegression
 public import Physlib.ClassicalMechanics.Kuramoto.SignedOverlap
