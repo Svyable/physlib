@@ -98,8 +98,9 @@ lemma qutrit_failure :
 include g in
 lemma checker_failure (r s : Fin 3 → Fin 3 → ℚ) :
     separates thirds r (1/25) hiddenCell s = false := by
-  rw [← Bool.not_eq_true,separates,decide_eq_true_eq]
-  rintro ⟨hs,hb,_,⟨i,j,hij⟩,ht⟩
+  rw [← Bool.not_eq_true,separates]
+  intro hcheck
+  obtain ⟨hs,hb,_,⟨i,j,hij⟩,ht⟩ := @of_decide_eq_true _ _ hcheck
   have h := multiscale_sound g (q := thirds) (by intro k; norm_num [thirds]) hb
     (by norm_num [thirds]) hs
   have he : (fun i => (thirds i : ℝ)) = Q := by funext i; norm_num [thirds]
