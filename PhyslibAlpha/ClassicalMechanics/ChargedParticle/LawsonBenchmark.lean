@@ -175,7 +175,7 @@ lemma benchmark_strict {dt z : ℝ} (hd : 0 < dt) (hz : z ∈ benchmarkProducts 
   have hz' : 1 * T / benchmarkAllowance k T < z := hp.2.1
   exact lt_of_le_of_lt ((le_div_iff₀ hq).mpr (by linarith [benchmark_bound k ht.le])) hz'
 
-/-- The optimizing temperature and count admit exactly this half-open interval. -/
+/-- The optimizing temperature and count yield exactly this half-open interval. -/
 lemma benchmark_optimal_band {dt : ℝ} (hd : 0 < dt) :
     exportProducts benchmarkBurn benchmarkVoltage benchmarkCurrent benchmarkPlant 1 2 1 1 dt 0 =
       Set.Ioc (2 / 25) (1 / 11) := by
