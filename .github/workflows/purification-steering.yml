@@ -1,0 +1,96 @@
+name: Purification steering replay
+on:
+  push:
+    branches: [audit/purification-steering]
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+          ref: c0413f1195363753a68f02f40c6597a829de3fe2
+      - name: Check research head and install the pinned toolchain
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "c0413f1195363753a68f02f40c6597a829de3fe2"
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          ./scripts/lint/required/lint-style.sh
+      - name: Build steering against Physlib
+        run: |
+          set -euo pipefail
+          lean --version
+          lake exe cache get
+          export LAKE_CACHE_DIR=.lake/cache
+          LAKE_CONFIG="$PWD/lake-cache.toml" lake cache get --scope="physlib-master/$(tr '/:' '--' < lean-toolchain | tr -d '[:space:]')/physlib" || echo "Building from source"
+          lake build QuantumInfo.Measurements.SteeringLift QuantumInfo.Measurements.PurificationSteering
+      - name: Audit all new declarations and replay each module
+        run: |
+          set -euo pipefail
+          cat > /tmp/SteeringAudit.lean <<'LEAN'
+          import QuantumInfo.Measurements.SteeringLift
+          import QuantumInfo.Measurements.PurificationSteering
+          #print axioms Steering.exists_section
+          #print axioms Steering.support_section
+          #print axioms Steering.kill_part
+          #print axioms Steering.recover_part
+          #print axioms Steering.lift_decomposition
+          #print axioms Steering.amplitudes
+          #print axioms Steering.marginal
+          #print axioms Steering.joint
+          #print axioms Steering.total
+          #print axioms Steering.flag_entry
+          #print axioms Steering.block_formula
+          #print axioms Steering.effects
+          #print axioms Steering.measurement_of_blocks
+          #print axioms Steering.blocks_iff
+          #print axioms Steering.ensemble_iff
+          #print axioms Steering.success_iff
+          #print axioms Steering.conditional_iff
+          #print axioms Steering.canonical
+          #print axioms Steering.canonical_marginal
+          #print axioms Steering.canonical_ensemble_iff
+
+          open Steering
+
+          example (ψ : Ket (Fin 2 × Fin 5)) (e : MEnsemble (Fin 5) (Fin 7)) :
+              (∃ L : CPTPMap (Fin 2) (Fin 7), ∀ x, (joint ψ L).rightBlock x =
+                (e.distr x : ℝ) • (e.states x).M) ↔ Ensemble.mix e = (MState.pure ψ).traceLeft :=
+            ensemble_iff ψ e
+
+          example (ψ : Ket (Fin 1 × Fin 3)) :
+              ∃ L : CPTPMap (Fin 1) Bool, (joint ψ L).rightBlock true =
+                (1 : ℝ) • (MState.pure ψ).traceLeft.M :=
+            (success_iff ψ _ (by norm_num : (0 : ℝ) ≤ 1)).mpr (by simp)
+
+          example {D : Type} [Fintype D] [DecidableEq D] (ρ σ : MState D) (p : ℝ) (hp : 0 < p) :
+              (∃ L : CPTPMap D Bool, (joint (canonical ρ) L).outcomeWeight true = p ∧
+                ∃ h : 0 < (joint (canonical ρ) L).outcomeWeight true,
+                  (joint (canonical ρ) L).conditionalRight true h = σ) ↔ p • σ.M ≤ ρ.M := by
+            rw [conditional_iff _ _ hp, canonical_marginal]
+
+          example {D : Type} [Fintype D] [DecidableEq D] (ρ σ : MState D) :
+              ∃ L : CPTPMap D Bool, (joint (canonical ρ) L).rightBlock true = (0 : ℝ) • σ.M := by
+            rw [success_iff _ _ (le_refl (0 : ℝ)), canonical_marginal, zero_smul]
+            exact ρ.nonneg
+
+          LEAN
+          lake env lean -DwarningAsError=true /tmp/SteeringAudit.lean | tee audit.log
+          python3 - <<'PYEND'
+          import re
+          s=open("audit.log").read()
+          rows=re.findall(r"'([^']+)' (?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)",s)
+          assert len(rows)==20,rows
+          for n,a in rows:
+              assert set(filter(None,map(str.strip,a.split(",")))) <= {"propext","Classical.choice","Quot.sound"},(n,a)
+          PYEND
+          lake env leanchecker --verbose QuantumInfo.Measurements.SteeringLift
+          lake env leanchecker --verbose QuantumInfo.Measurements.PurificationSteering
+          if grep -nE '\b(sorry|admit|native_decide|axiom)\b' QuantumInfo/Measurements/SteeringLift.lean QuantumInfo/Measurements/PurificationSteering.lean; then exit 1; fi
+          lake env lean -DwarningAsError=true QuantumInfo/Measurements/SteeringLift.lean
+          lake env lean -DwarningAsError=true QuantumInfo/Measurements/PurificationSteering.lean
