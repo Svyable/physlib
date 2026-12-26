@@ -353,6 +353,7 @@ lemma triangle_exit_le_five (i : Fin 3) : triangle.exitRate i ≤ 5 := by
 /-- Two different physical modes, with eigenvalues eight and six. -/
 def modeEight (i : Fin 3) : ℝ := if i = 0 then 1 else if i = 2 then -1 else 0
 
+/-- Symmetric endpoint mode with eigenvalue six. -/
 def modeSix (i : Fin 3) : ℝ := if i = 1 then -2 else 1
 
 lemma mode_eight_eigen (i : Fin 3) :
