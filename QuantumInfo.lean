@@ -93,6 +93,7 @@ public import QuantumInfo.Measurements.SpinRecombination
 public import QuantumInfo.Measurements.SpinTransition
 public import QuantumInfo.Measurements.TraceDistance
 public import QuantumInfo.Measurements.UnboundedFeedback
+public import QuantumInfo.Measurements.UnboundedFeedbackCapacity
 public import QuantumInfo.Operators.Unitary
 public import QuantumInfo.ResourceTheory.FreeState
 public import QuantumInfo.ResourceTheory.HypothesisTesting
