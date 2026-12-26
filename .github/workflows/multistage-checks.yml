@@ -1,7 +1,7 @@
 name: Multistage direct conversion
 on:
   pull_request:
-    branches: ['research/mirror-collector', 'research/multistage-voltage', 'research/multistage-loss', 'research/multistage-output', 'research/multistage-plant', 'research/space-charge-feedback', 'research/plasma-ignition', 'research/plasma-stability', 'research/sustained-conversion', 'research/plasma-response', 'research/coupled-stability', 'research/plasma-burn-window', 'research/net-export-ceiling']
+    branches: ['research/mirror-collector', 'research/multistage-voltage', 'research/multistage-loss', 'research/multistage-output', 'research/multistage-plant', 'research/space-charge-feedback', 'research/plasma-ignition', 'research/plasma-stability', 'research/sustained-conversion', 'research/plasma-response', 'research/coupled-stability', 'research/plasma-burn-window', 'research/net-export-ceiling', 'research/generalized-lawson']
 permissions:
   contents: read
 jobs:
@@ -35,7 +35,7 @@ jobs:
           python3 scripts/lint/required/alpha/noAlphaImports.py
           scripts/lint/required/alpha/alphaPythonLinters.sh
           git diff --exit-code
-          for mod in Multistage RecoveryLoss CollectorOutput PlantBalance SpaceCharge IgnitionThreshold OperatingStability SustainedConversion PlasmaResponse CoupledStability BurnWindow ExportCeiling Lawson; do
+          for mod in Multistage RecoveryLoss CollectorOutput PlantBalance SpaceCharge IgnitionThreshold OperatingStability SustainedConversion PlasmaResponse CoupledStability BurnWindow ExportCeiling Lawson LawsonDesign; do
             src="$dir/$mod.lean"
             if grep -nE '\b(sorry|admit|axiom|native_decide)\b' "$src"; then exit 1; fi
             lake build "$ns.$mod"
@@ -48,7 +48,7 @@ jobs:
           python3 - <<'PY'
           import re
           rows = re.findall(r"'([^']+)' depends on axioms:\s*\[([^\]]*)\]", open("/tmp/axioms.log").read())
-          assert len({name for name, _ in rows}) == 101, rows
+          assert len({name for name, _ in rows}) == 105, rows
           for name, axioms in rows:
               assert set(map(str.strip, axioms.split(','))) <= {'propext', 'Classical.choice', 'Quot.sound'}, name
           print('Audited',len(rows),'declarations.')
@@ -415,5 +415,47 @@ jobs:
             norm_num
           example : ¬ LawsonBand 4 (-1) 0 100 := by norm_num [LawsonBand]
           example : LawsonBand 4 (-1) 2 100 := by norm_num [LawsonBand]
+          LEAN
+          lake env lean -DwarningAsError=true /tmp/Check.lean
+          cat >/tmp/Check.lean <<'LEAN'
+          import PhyslibAlpha.ClassicalMechanics.ChargedParticle.LawsonDesign
+          import Mathlib.Tactic.NormNum
+          import Mathlib.Tactic.Linarith
+          open ClassicalMechanics.DirectConverter
+          noncomputable def sample : Burn := ⟨1, 1, 1, 1, fun t => 15 * min t 1 + t, 1⟩
+          noncomputable def plant : Plant := ⟨0, 1 / 2, 1 / 2, 1 / 8, 3 / 8⟩
+          noncomputable def u (_ : Unit) : ℝ := 4
+          noncomputable def i (_ : Unit) : ℝ := 1
+          lemma demoCap : capacity u i 1 = 4 := by
+            have h := (zero_loss_iff u i 1 (by intro j; norm_num [u])
+              (by intro j; norm_num [i])).mpr (by norm_num [activeLevels, i, u])
+            simpa [u, i] using (sub_eq_zero.mp h).symm
+          lemma sqrt_four : Real.sqrt 4 = 2 := by
+            rw [show (4 : ℝ) = 2 ^ 2 by norm_num]
+            exact Real.sqrt_sq (by norm_num)
+          lemma short : shortfall u i plant 1 sample 0 4 = 2 := by
+            norm_num [shortfall, cooling, sample, sqrt_four, bypass, demand, plant, sourceGain, u, i]
+          example (J : ℝ) (hj : 0 ≤ J) :
+              ExportsAbove u i plant 1 J 4 sample (1 / 8) 0 ↔ 1 < J := by
+            rw [current_threshold_iff _ _ _ _ _ _ (by intro j; norm_num [i]) (by norm_num [i])
+              (by norm_num [sample]) (by norm_num) (by norm_num [sample]) (by norm_num) hj
+              (by norm_num [margin, plant]) (by rw [demoCap]; norm_num)]
+            rw [requiredScale, short, demoCap]
+            norm_num [cooling, sample, sqrt_four, sourceGain, u, i, margin, plant]
+          example (d : ℝ) (hg : 0 < d) :
+              ExportsAbove u i plant 1 (planarLimit (1 / 4) 4 d) 4 sample (1 / 8) 0 ↔ d ^ 2 < 2 := by
+            rw [planar_gap_iff _ _ _ _ _ _ (by intro j; norm_num [i]) (by norm_num [i])
+              (by norm_num [sample]) (by norm_num) (by norm_num [sample]) (by norm_num)
+              (by norm_num [margin, plant]) (by rw [demoCap]; norm_num)
+              (by rw [short]; norm_num) (by norm_num) (by norm_num) hg]
+            rw [requiredScale, short, demoCap]
+            norm_num [cooling, sample, sqrt_four, sourceGain, u, i, margin, plant]
+          example (r : ℝ) :
+              ExportsAbove u i {plant with recirculation := r} 1 2 4 sample (1 / 8) 0 ↔ r < 5 / 8 := by
+            rw [recirculation_iff _ _ _ _ _ _ (by intro j; norm_num [i]) (by norm_num [sample])
+              (by norm_num) (by norm_num [sample])
+              (by rw [demoCap]; norm_num [saturationDrive, i]), demoCap]
+            norm_num [shortfall, cooling, sample, sqrt_four, bypass, demand, plant, sourceGain, u, i,
+              saturationDrive]
           LEAN
           lake env lean -DwarningAsError=true /tmp/Check.lean

@@ -169,6 +169,7 @@ public import PhyslibAlpha.ClassicalMechanics.ChargedParticle.ExportCeiling
 public import PhyslibAlpha.ClassicalMechanics.ChargedParticle.IgnitionThreshold
 public import PhyslibAlpha.ClassicalMechanics.ChargedParticle.KineticEnergy
 public import PhyslibAlpha.ClassicalMechanics.ChargedParticle.Lawson
+public import PhyslibAlpha.ClassicalMechanics.ChargedParticle.LawsonDesign
 public import PhyslibAlpha.ClassicalMechanics.ChargedParticle.LorentzForce
 public import PhyslibAlpha.ClassicalMechanics.ChargedParticle.MagneticMirror
 public import PhyslibAlpha.ClassicalMechanics.ChargedParticle.MirrorConverter
