@@ -13,11 +13,11 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
-          ref: b9ed62154d9f4400abbc41d8303301d90cc2d01b
+          ref: 4b0621585b50ae56f80dbb46594fc6d4988fd86a
       - name: Check research head and install the pinned toolchain
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "b9ed62154d9f4400abbc41d8303301d90cc2d01b"
+          test "$(git rev-parse HEAD)" = "4b0621585b50ae56f80dbb46594fc6d4988fd86a"
           curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
           ./scripts/lint/required/lint-style.sh
@@ -47,6 +47,7 @@ jobs:
           #print axioms Steering.total
           #print axioms Steering.flag_entry
           #print axioms Steering.block_formula
+          #print axioms Steering.asEffect
           #print axioms Steering.effects
           #print axioms Steering.measurement_of_blocks
           #print axioms Steering.blocks_iff
@@ -61,11 +62,13 @@ jobs:
           #print axioms Steering.response
           #print axioms Steering.contribution_le
           #print axioms Steering.HiddenPair
+          #print axioms Steering.single_setting
           #print axioms Steering.forced_state
           #print axioms Steering.orthogonal_response
           #print axioms Steering.testBlocks
           #print axioms Steering.no_hidden_pair
           #print axioms Steering.realize_test
+          #print axioms Steering.Witness
           #print axioms Steering.two_settings
           #print axioms Steering.qubit_overlap
           #print axioms Steering.qubit_witness
@@ -99,7 +102,7 @@ jobs:
           import re
           s=open("audit.log").read()
           rows=re.findall(r"'([^']+)' (?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)",s)
-          assert len(rows)==33,rows
+          assert len(rows)==36,rows
           for n,a in rows:
               assert set(filter(None,map(str.strip,a.split(",")))) <= {"propext","Classical.choice","Quot.sound"},(n,a)
           PYEND
