@@ -1,0 +1,111 @@
+name: Replay smooth Bondi angular operators
+on:
+  pull_request:
+    branches: ['review/plane-wave-base']
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      LAKE_CACHE_DIR: .lake/cache
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+          ref: 39193de194156e1c25cb171db7738fff6126f2ab
+      - name: Confirm source and install Lean
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "39193de194156e1c25cb171db7738fff6126f2ab"
+          if grep -nE '\b(sorry|admit|native_decide|axiom)\b' PhyslibAlpha/Relativity/General/Bondi/SpinTwo.lean PhyslibAlpha/Relativity/General/Bondi/SkyPolynomial.lean PhyslibAlpha/Relativity/General/Bondi/SkyResponse.lean PhyslibAlpha/Relativity/General/Bondi/SkyCounterexample.lean PhyslibAlpha/Relativity/General/Bondi/SkyGeodesic.lean PhyslibAlpha/Relativity/General/Bondi/SmoothRotations.lean; then exit 1; fi
+          cat lean-toolchain
+          curl --retry 5 --retry-all-errors -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Build and replay the module
+        run: |
+          set -euo pipefail
+          lake exe cache get
+          scope="physlib-master/$(tr '/:' '--' < lean-toolchain | tr -d '[:space:]')"
+          LAKE_CONFIG="$PWD/lake-cache.toml" lake cache get --scope="$scope/physlib" || echo "No core cache"
+          if test -d .lake/cache/revisions/Physlib; then mv .lake/cache/revisions/Physlib /tmp/core-revisions; fi
+          LAKE_CONFIG="$PWD/lake-cache.toml" lake cache get --scope="$scope/alpha" || echo "No alpha cache"
+          lake build PhyslibAlpha.Relativity.General.Bondi.SpinTwo PhyslibAlpha.Relativity.General.Bondi.SkyPolynomial PhyslibAlpha.Relativity.General.Bondi.SkyResponse PhyslibAlpha.Relativity.General.Bondi.SkyCounterexample PhyslibAlpha.Relativity.General.Bondi.SkyGeodesic PhyslibAlpha.Relativity.General.Bondi.SmoothRotations
+          lake env lean -DwarningAsError=true PhyslibAlpha/Relativity/General/Bondi/SpinTwo.lean
+          lake env leanchecker --verbose PhyslibAlpha.Relativity.General.Bondi.SpinTwo
+          lake env lean -DwarningAsError=true PhyslibAlpha/Relativity/General/Bondi/SkyPolynomial.lean
+          lake env leanchecker --verbose PhyslibAlpha.Relativity.General.Bondi.SkyPolynomial
+          lake env lean -DwarningAsError=true PhyslibAlpha/Relativity/General/Bondi/SkyResponse.lean
+          lake env leanchecker --verbose PhyslibAlpha.Relativity.General.Bondi.SkyResponse
+          lake env lean -DwarningAsError=true PhyslibAlpha/Relativity/General/Bondi/SkyCounterexample.lean
+          lake env leanchecker --verbose PhyslibAlpha.Relativity.General.Bondi.SkyCounterexample
+          lake env lean -DwarningAsError=true PhyslibAlpha/Relativity/General/Bondi/SkyGeodesic.lean
+          lake env leanchecker --verbose PhyslibAlpha.Relativity.General.Bondi.SkyGeodesic
+          lake env lean -DwarningAsError=true PhyslibAlpha/Relativity/General/Bondi/SmoothRotations.lean
+          lake env leanchecker --verbose PhyslibAlpha.Relativity.General.Bondi.SmoothRotations
+      - name: Audit public declarations
+        run: |
+          set -euo pipefail
+          cat > /tmp/TidalAudit.lean <<'LEAN'
+          import PhyslibAlpha.Relativity.General.Bondi.SpinTwo
+          import PhyslibAlpha.Relativity.General.Bondi.SkyPolynomial
+          import PhyslibAlpha.Relativity.General.Bondi.SkyResponse
+          import PhyslibAlpha.Relativity.General.Bondi.SkyCounterexample
+          import PhyslibAlpha.Relativity.General.Bondi.SkyGeodesic
+          import PhyslibAlpha.Relativity.General.Bondi.SmoothRotations
+          #print axioms GeneralRelativity.Bondi.Sky.horizontal
+          #print axioms GeneralRelativity.Bondi.Sky.spin_law
+          #print axioms GeneralRelativity.Bondi.Sky.electric_divergence
+          #print axioms GeneralRelativity.Bondi.Sky.magnetic_divergence
+          #print axioms GeneralRelativity.Bondi.Sky.lap_gram
+          #print axioms GeneralRelativity.Bondi.Sky.lap_coeff
+          #print axioms GeneralRelativity.Bondi.Sky.lap_add
+          #print axioms GeneralRelativity.Bondi.Sky.lap_sub
+          #print axioms GeneralRelativity.Bondi.Sky.lap_mono
+          #print axioms GeneralRelativity.Bondi.Sky.disk
+          #print axioms GeneralRelativity.Bondi.Sky.response_add
+          #print axioms GeneralRelativity.Bondi.Sky.response_sub
+          #print axioms GeneralRelativity.Bondi.Sky.response_coeff
+          #print axioms GeneralRelativity.Bondi.Sky.response_mono
+          #print axioms GeneralRelativity.Bondi.Sky.source_bound
+          #print axioms GeneralRelativity.Bondi.Sky.sky_scalar
+          #print axioms GeneralRelativity.Bondi.Sky.source_equation
+          #print axioms GeneralRelativity.Bondi.Sky.pole_frame
+          #print axioms GeneralRelativity.Bondi.Sky.pole_shear
+          #print axioms GeneralRelativity.Bondi.Sky.quarter_fails
+          #print axioms GeneralRelativity.Bondi.Sky.moving_derivative
+          #print axioms GeneralRelativity.Bondi.Sky.alongEast_frame
+          #print axioms GeneralRelativity.Bondi.Sky.alongNorth_frame
+          #print axioms GeneralRelativity.Bondi.Sky.alongEast_derivative
+          #print axioms GeneralRelativity.Bondi.Sky.alongNorth_derivative
+          #print axioms GeneralRelativity.Bondi.Sky.geodesic_plus
+          #print axioms GeneralRelativity.Bondi.Sky.div_realize
+          #print axioms GeneralRelativity.Bondi.Sky.source_attained
+          #print axioms GeneralRelativity.Bondi.Sky.quarter_fails_geodesic
+          #print axioms GeneralRelativity.Bondi.Sky.regular
+          #print axioms GeneralRelativity.Bondi.Sky.drive_commutator
+          #print axioms GeneralRelativity.Bondi.Sky.smooth_horizontal
+          #print axioms GeneralRelativity.Bondi.Sky.smooth_rotate_east
+          #print axioms GeneralRelativity.Bondi.Sky.smooth_rotate_north
+          LEAN
+          lake env lean -DwarningAsError=true /tmp/TidalAudit.lean | tee audit.log
+          python3 - <<'PY'
+          import re
+          rows=re.findall(r"'([^']+)' (?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)",open("audit.log").read())
+          assert len(rows)==34,rows
+          for n,a in rows:
+              assert set(filter(None,map(str.strip,a.split(",")))) <= {"propext","Classical.choice","Quot.sound"},(n,a)
+          PY
+      - name: Check the integrated PhyslibAlpha tree
+        run: |
+          set -euo pipefail
+          bash scripts/lint/required/lint-style.sh
+          bash scripts/lint/required/alpha/alphaPythonLinters.sh
+          lake exe module_doc_lint
+          lake build -KCI --iofail PhyslibAlpha
+          lake exe runPhyslibAlphaLinters
+          lake exe theorem_lint PhyslibAlpha
+          lake exe pseudo_lint PhyslibAlpha
+          lake exe alphaFileImports
