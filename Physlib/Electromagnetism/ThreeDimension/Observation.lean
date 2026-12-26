@@ -483,7 +483,7 @@ private lemma shifted_sum_deriv (p : ι → ℝ → V) (hp : ∀ i, Differentiab
     HasDerivAt (fun z => ∑ i ∈ S, p i (q i + z))
       (∑ i ∈ S, deriv (p i) (q i + u)) u := by
   refine HasDerivAt.fun_sum fun i _ => ?_
-  simpa using ((hp i (q i + u)).hasDerivAt.scomp u
+  simpa [Function.comp_def] using ((hp i (q i + u)).hasDerivAt.scomp u
     ((hasDerivAt_id' u).const_add (q i)))
 
 private lemma constant_group (w : ι → VacuumWave F) (hn : Fintype.card ι ≤ 3)
