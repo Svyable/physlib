@@ -576,6 +576,7 @@ public import PhyslibAlpha.Plasma.CurvatureError
 public import PhyslibAlpha.Plasma.FiniteTimeEscape
 public import PhyslibAlpha.Plasma.FreeStreaming
 public import PhyslibAlpha.Plasma.HelicalExcursion
+public import PhyslibAlpha.Plasma.HelicalMomentum
 public import PhyslibAlpha.Plasma.LorentzCharacteristics
 public import PhyslibAlpha.Plasma.LorentzConfinement
 public import PhyslibAlpha.Plasma.MirrorExclusion
