@@ -97,7 +97,8 @@ lemma support_iff {G : Fin n → HermitianMat Qubit ℂ} (hg : G ∈ parentSet n
     (T : HermitianMat Qubit ℂ) (v : ℝ) :
     Covered G (noisy (v • T) 1 true) ↔
       ∀ f : HermitianMat Qubit ℂ →L[ℝ] ℝ, v * f T ≤ budget G f := by
-  unfold Covered
+  change (∀ f : HermitianMat Qubit ℂ →L[ℝ] ℝ,
+    f (noisy (v • T) 1 true) ≤ ∑ i, max (f (G i)) 0) ↔ _
   apply forall_congr'
   intro f
   rw [budget_identity hg]
