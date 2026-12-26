@@ -21,7 +21,10 @@ context-dependent factor and is distinct from undisturbed selection.
 For disjoint singleton queries with one spare basis coordinate, the minimum real total
 variation is exactly the larger of one and twice the sum of the individual lower quotas
 minus one. The arbitrary-weight realization theorem turns this into an attained
-undisturbed selection probability.
+undisturbed selection probability. With perfect confidence and m positive singleton queries,
+this probability is `1 / (2*m - 1)^2`. For two ninety-percent confidence queries the undisturbed
+probability is one quarter, whereas the retained probability of each actual binary query is
+five thirty-seconds. These are separate experiments, not a claim about a joint measurement.
 
 ## ii. Key results
 
@@ -30,6 +33,8 @@ undisturbed selection probability.
 - `QuantumMechanics.exists_singletonTariff_real_sharp`: attained real price.
 - `QuantumMechanics.singletonTariff_success_bound`: quantum success upper bound.
 - `QuantumMechanics.exists_singletonTariff_sharp`: exact optimal preparation and postselection.
+- `QuantumMechanics.exists_two_ninety_actual`: exact difference between undisturbed and actual
+  measured-context probabilities.
 
 ## iii. Table of contents
 
