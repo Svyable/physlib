@@ -163,6 +163,7 @@ public import PhyslibAlpha.ClassicalMechanics.ChargedParticle.CollectorOutput
 public import PhyslibAlpha.ClassicalMechanics.ChargedParticle.DirectConverter
 public import PhyslibAlpha.ClassicalMechanics.ChargedParticle.Energy
 public import PhyslibAlpha.ClassicalMechanics.ChargedParticle.EquationOfMotion
+public import PhyslibAlpha.ClassicalMechanics.ChargedParticle.IgnitionThreshold
 public import PhyslibAlpha.ClassicalMechanics.ChargedParticle.KineticEnergy
 public import PhyslibAlpha.ClassicalMechanics.ChargedParticle.LorentzForce
 public import PhyslibAlpha.ClassicalMechanics.ChargedParticle.MagneticMirror
