@@ -92,6 +92,7 @@ public import QuantumInfo.Measurements.SteeringCardinality
 public import QuantumInfo.Measurements.SteeringCenter
 public import QuantumInfo.Measurements.SteeringCollapse
 public import QuantumInfo.Measurements.SteeringCorners
+public import QuantumInfo.Measurements.SteeringCost
 public import QuantumInfo.Measurements.SteeringCube
 public import QuantumInfo.Measurements.SteeringCuts
 public import QuantumInfo.Measurements.SteeringDisk
@@ -105,7 +106,9 @@ public import QuantumInfo.Measurements.SteeringMedian
 public import QuantumInfo.Measurements.SteeringMesh
 public import QuantumInfo.Measurements.SteeringMinimum
 public import QuantumInfo.Measurements.SteeringNoiseCertificate
+public import QuantumInfo.Measurements.SteeringNoiseRange
 public import QuantumInfo.Measurements.SteeringNoiseWitness
+public import QuantumInfo.Measurements.SteeringPattern
 public import QuantumInfo.Measurements.SteeringPerturbation
 public import QuantumInfo.Measurements.SteeringPrecision
 public import QuantumInfo.Measurements.SteeringResponses

@@ -86,6 +86,16 @@ lemma missed_corner {x y z a b c l : ℝ} (hx : x ^ 2 = 1) (hy : y ^ 2 = 1)
 /-- Weighted pair correlation of two stochastic biases. -/
 def pairMean (p r s : I → ℝ) : ℝ := ∑ i, p i * (r i * s i)
 
+/-- Normalization, unbiasedness and per-label bounds without a small-noise hypothesis. -/
+structure SignLaw (p r s t L : I → ℝ) : Prop where
+  pos : ∀ i, 0 ≤ p i
+  total : ∑ i, p i = 1
+  meanR : ∑ i, p i * r i = 0
+  meanS : ∑ i, p i * s i = 0
+  meanT : ∑ i, p i * t i = 0
+  bounds : ∀ i, r i ^ 2 ≤ 1 ∧ s i ^ 2 ≤ 1 ∧ t i ^ 2 ≤ 1
+  defects : ∀ i, 1 - r i ^ 2 ≤ L i ∧ 1 - s i ^ 2 ≤ L i ∧ 1 - t i ^ 2 ≤ L i
+
 /-- Quantitative moment assumptions for a label count, allowing arbitrary stochastic biases. -/
 structure NearSigns (p r s t L : I → ℝ) : Prop where
   pos : ∀ i, 0 ≤ p i
@@ -100,7 +110,11 @@ structure NearSigns (p r s t L : I → ℝ) : Prop where
   rt : pairMean p r t ∈ Set.Icc (-3/10 : ℝ) (-1/5)
   st : pairMean p s t ∈ Set.Icc (-3/10 : ℝ) (-1/5)
 
-lemma near_mass (h : NearSigns p r s t L) (x y z : ℝ) :
+/-- Forget the specialized numerical tolerances. -/
+lemma NearSigns.law (h : NearSigns p r s t L) : SignLaw p r s t L :=
+  ⟨h.pos, h.total, h.meanR, h.meanS, h.meanT, h.bounds, h.defects⟩
+
+lemma sign_mass (h : SignLaw p r s t L) (x y z : ℝ) :
     (∑ i, p i * ((1 + x * r i) * (1 + y * s i) * (1 + z * t i))) =
       corner (pairMean p r s) (pairMean p r t) (pairMean p s t)
         (∑ i, p i * (r i * s i * t i)) x y z := by
@@ -113,13 +127,19 @@ lemma near_mass (h : NearSigns p r s t L) (x y z : ℝ) :
       simp only [Finset.sum_add_distrib, ← Finset.mul_sum, h.total, h.meanR, h.meanS, h.meanT,
         mul_zero, add_zero, corner, pairMean]
 
-lemma near_hit (h : NearSigns p r s t L) {x y z : ℝ}
+lemma near_mass (h : NearSigns p r s t L) (x y z : ℝ) :
+    (∑ i, p i * ((1 + x * r i) * (1 + y * s i) * (1 + z * t i))) =
+      corner (pairMean p r s) (pairMean p r t) (pairMean p s t)
+        (∑ i, p i * (r i * s i * t i)) x y z :=
+  sign_mass h.law x y z
+
+lemma defect_hit (h : SignLaw p r s t L) {x y z : ℝ}
     (hx : x ^ 2 = 1) (hy : y ^ 2 = 1) (hz : z ^ 2 = 1) :
     let m := corner (pairMean p r s) (pairMean p r t) (pairMean p s t)
       (∑ i, p i * (r i * s i * t i)) x y z
-    0 ≤ m ∧ (1 / 10 ≤ m → ∃ i, Hits x y z (r i) (s i) (t i)) := by
+    0 ≤ m ∧ (4 * (∑ i, p i * L i) < m → ∃ i, Hits x y z (r i) (s i) (t i)) := by
   dsimp only
-  rw [← near_mass h]
+  rw [← sign_mass h]
   constructor
   · refine Finset.sum_nonneg fun i _ => mul_nonneg (h.pos i) ?_
     obtain ⟨hr, hs, ht⟩ := h.bounds i
@@ -135,7 +155,15 @@ lemma near_hit (h : NearSigns p r s t L) {x y z : ℝ}
       obtain ⟨dr, ds, dt⟩ := h.defects i
       rw [mul_left_comm (4 : ℝ)]
       exact mul_le_mul_of_nonneg_left (missed_corner hx hy hz hr hs ht dr ds dt (hn i)) (h.pos i)
-    linarith [h.small]
+    exact hm.not_ge hu
+
+lemma near_hit (h : NearSigns p r s t L) {x y z : ℝ}
+    (hx : x ^ 2 = 1) (hy : y ^ 2 = 1) (hz : z ^ 2 = 1) :
+    let m := corner (pairMean p r s) (pairMean p r t) (pairMean p s t)
+      (∑ i, p i * (r i * s i * t i)) x y z
+    0 ≤ m ∧ (1 / 10 ≤ m → ∃ i, Hits x y z (r i) (s i) (t i)) := by
+  have he := defect_hit h.law hx hy hz
+  exact ⟨he.1, fun hm => he.2 (by linarith [h.small])⟩
 
 /-! ## C. Counting sign patterns -/
 

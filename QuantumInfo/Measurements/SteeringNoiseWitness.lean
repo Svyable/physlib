@@ -9,9 +9,9 @@ public import QuantumInfo.Measurements.SteeringNoiseCertificate
 import Mathlib.Tactic.Module
 
 /-!
-# Four randomized labels at eleven percent noise
+# Four randomized labels below eleven percent noise
 
-An asymmetric response tetrahedron retains 89 percent visibility for the rational triple.
+An asymmetric response tetrahedron retains 89.016 percent visibility for the rational triple.
 
 ## i. Overview
 
@@ -50,15 +50,15 @@ namespace Steering
 def rationalResponses : Matrix (Fin 4) (Fin 4) ℝ :=
   !![1, 1, 1, 1;
      1, 1, -1, -1;
-     1, -1, 1, -148/443;
-     139/443, -141/443, -1, 1]
+     1, -1, 1, -697/2087;
+     656/2087, -1329/4174, -1, 1]
 
 /-- Barycentric coordinates of the response tetrahedron. -/
 def rationalInverse : Matrix (Fin 4) (Fin 4) ℝ :=
-  !![43143/237619, 303257/950476, 196249/475238, 261813/950476;
-     151333/475238, 171981/950476, -196249/475238, -261813/950476;
-     108263/475238, -54353/237619, 31010/237619, -196249/475238;
-     64678/237619, -128913/475238, -31010/237619, 196249/475238]
+  !![957522/5274637, 3365509/10549274, 4355569/10549274, 1452552/5274637;
+     3359593/10549274, 954564/5274637, -4355569/10549274, -1452552/5274637;
+     9613787/42197096, -4824633/21098548, 5511767/42197096, -4355569/10549274;
+     11484761/42197096, -5724641/21098548, -5511767/42197096, 4355569/10549274]
 
 lemma rational_simplex : CubeSimplex rationalResponses rationalInverse := by
   have h : rationalResponses * rationalInverse = 1 := by
@@ -104,9 +104,10 @@ lemma row_square (P : Triad) (N : Matrix (Fin 4) (Fin 4) ℝ) (i : Fin 4) :
 
 /-! ## C. Rational bounds -/
 
-lemma rational_fit (P : Triad) :
-    FitsLabels ((89/100 : ℝ) • testA P) ((89/100 : ℝ) • testB P) ((89/100 : ℝ) • testC P) 4 := by
-  have ht : (89/100 : ℝ) ∈ Set.Icc 0 1 := by constructor <;> norm_num
+lemma refined_fit (P : Triad) :
+    FitsLabels ((11127/12500 : ℝ) • testA P) ((11127/12500 : ℝ) • testB P)
+      ((11127/12500 : ℝ) • testC P) 4 := by
+  have ht : (11127/12500 : ℝ) ∈ Set.Icc 0 1 := by constructor <;> norm_num
   refine tetra_model (axis_trace _ _ _ _) (axis_trace _ _ _ _) (axis_trace _ _ _ _)
     ht rational_simplex ?_
   rw [tetraVisibility, Finset.le_inf'_iff]
@@ -118,6 +119,13 @@ lemma rational_fit (P : Triad) :
   rw [rowLimit_iff hp ht, ← sq_le_sq₀ (mul_nonneg ht.1 hr) hp,
     mul_pow, row_square]
   fin_cases i <;> norm_num [rationalInverse]
+
+lemma rational_fit (P : Triad) :
+    FitsLabels ((89/100 : ℝ) • testA P) ((89/100 : ℝ) • testB P) ((89/100 : ℝ) • testC P) 4 := by
+  have h := (label_visibility_iff (by decide : 0 < 4)
+    (by constructor <;> norm_num : (11127/12500 : ℝ) ∈ Set.Icc 0 1)).mp (refined_fit P)
+  exact (label_visibility_iff (by decide : 0 < 4)
+    (by constructor <;> norm_num : (89/100 : ℝ) ∈ Set.Icc 0 1)).mpr (by linarith)
 
 lemma tight_certificate (P : Triad) :
     collapseNoise (testA P) (testB P) (testC P) ∈ Set.Ioc (1/10000 : ℝ) (11/100) := by
