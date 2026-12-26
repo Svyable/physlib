@@ -1,0 +1,59 @@
+name: No-signalling kernel replay
+on:
+  push:
+    branches: ['research/no-signalling-guessing']
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      LAKE_CACHE_DIR: .lake/cache
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Verify head and install Lean
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Restore dependencies
+        run: |
+          lake exe cache get
+          LAKE_CONFIG="$PWD/lake-cache.toml" lake cache get --scope="physlib-master/$(tr '/:' '--' < lean-toolchain | tr -d '[:space:]')/physlib" || echo "Building locally"
+      - name: Compile and check for holes
+        run: |
+          set -euo pipefail
+          if grep -nE '\b(sorry|admit|native_decide|axiom)\b' QuantumInfo/Measurements/NoSignalling.lean; then exit 1; fi
+          lake build QuantumInfo.Measurements.NoSignalling
+          lake env lean -DwarningAsError=true QuantumInfo/Measurements/NoSignalling.lean
+      - name: Check four choices and audit axioms
+        run: |
+          set -euo pipefail
+          cat > /tmp/NoSignalCheck.lean <<'LEAN'
+          import QuantumInfo.Measurements.NoSignalling
+          #print axioms Matrix.traceLeft_kronecker
+          #print axioms MatrixMap.IsTracePreserving.traceLeft_kron
+          #print axioms CPTPMap.traceLeft_prod_apply
+          #print axioms POVM.measure_traceLeft_prod
+          #print axioms POVM.guess_success_le
+          #print axioms POVM.uniform_guess_success
+          example (M : POVM (Fin 4) (Fin 2)) (L : Fin 4 → CPTPMap (Fin 2) (Fin 3))
+              (N : CPTPMap (Fin 2) (Fin 2)) (ρ : MState (Fin 2 × Fin 2)) :
+              (∑ x, (M.measure ((L x ⊗ᶜᵖ N) ρ).traceLeft x : ℝ)) / 4 = 1 / 4 := by
+            simpa using M.uniform_guess_success L N ρ
+          LEAN
+          lake env lean -DwarningAsError=true /tmp/NoSignalCheck.lean | tee audit.log
+          python3 - <<'PY'
+          import re
+          rows = re.findall(r"'([^']+)' (?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)", open("audit.log").read())
+          assert len(rows) == 6, rows
+          for name, axioms in rows:
+              assert set(filter(None, map(str.strip, axioms.split(",")))) <= {"propext", "Classical.choice", "Quot.sound"}, name
+          PY
+      - name: Replay the public module
+        run: lake env leanchecker --verbose QuantumInfo.Measurements.NoSignalling
