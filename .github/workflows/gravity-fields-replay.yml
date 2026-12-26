@@ -1,0 +1,59 @@
+name: Replay gravitational field proofs
+on:
+  pull_request:
+    branches: ['upstream/vacuum-minimax']
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      LAKE_CACHE_DIR: .lake/cache
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+          ref: a43cee96f606f8db04cbf406e77180924740aa22
+      - name: Confirm source and install Lean
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "a43cee96f606f8db04cbf406e77180924740aa22"
+          if grep -nE '\b(sorry|admit|native_decide|axiom)\b' PhyslibAlpha/Relativity/General/Metrics/Linearized/VacuumFrame.lean; then exit 1; fi
+          cat lean-toolchain
+          curl --retry 5 --retry-all-errors -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Build and replay the module
+        run: |
+          set -euo pipefail
+          lake exe cache get
+          scope="physlib-master/$(tr '/:' '--' < lean-toolchain | tr -d '[:space:]')"
+          LAKE_CONFIG="$PWD/lake-cache.toml" lake cache get --scope="$scope/physlib" || echo "No core cache"
+          if test -d .lake/cache/revisions/Physlib; then mv .lake/cache/revisions/Physlib /tmp/core-revisions; fi
+          LAKE_CONFIG="$PWD/lake-cache.toml" lake cache get --scope="$scope/alpha" || echo "No alpha cache"
+          lake build PhyslibAlpha.Relativity.General.Metrics.Linearized.VacuumFrame
+          lake env lean -DwarningAsError=true PhyslibAlpha/Relativity/General/Metrics/Linearized/VacuumFrame.lean
+          lake env leanchecker --verbose PhyslibAlpha.Relativity.General.Metrics.Linearized.VacuumFrame
+      - name: Audit public declarations
+        run: |
+          set -euo pipefail
+          cat > /tmp/TidalAudit.lean <<'LEAN'
+          import PhyslibAlpha.Relativity.General.Metrics.Linearized.VacuumFrame
+          #print axioms GeneralRelativity.Metrics.Linearized.vacuumFrame_linearized
+          #print axioms GeneralRelativity.Metrics.Linearized.frameElectric_symm
+          #print axioms GeneralRelativity.Metrics.Linearized.frameMagnetic_symm
+          #print axioms GeneralRelativity.Metrics.Linearized.frameElectric_trace
+          #print axioms GeneralRelativity.Metrics.Linearized.frameMagnetic_trace
+          #print axioms GeneralRelativity.Metrics.Linearized.frameSpatial_eq
+          #print axioms GeneralRelativity.Metrics.Linearized.vacuumFrame_decode
+          #print axioms GeneralRelativity.Metrics.Linearized.vacuumFrame_identifiable
+          LEAN
+          lake env lean -DwarningAsError=true /tmp/TidalAudit.lean | tee audit.log
+          python3 - <<'PY'
+          import re
+          rows=re.findall(r"'([^']+)' (?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)",open("audit.log").read())
+          assert len(rows)==8,rows
+          for n,a in rows:
+              assert set(filter(None,map(str.strip,a.split(",")))) <= {"propext","Classical.choice","Quot.sound"},(n,a)
+          PY
