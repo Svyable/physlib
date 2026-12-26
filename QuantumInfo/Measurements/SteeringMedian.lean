@@ -6,6 +6,7 @@ Authors: Sven Hardy Benson
 module
 
 public import QuantumInfo.Measurements.SteeringCardinality
+public import QuantumInfo.Measurements.SteeringLengths
 import Mathlib.Tactic.Module
 
 /-!
@@ -103,7 +104,7 @@ lemma radial_le (h : InRadius T r) : radial T ≤ r := by
     HermitianMat.trace_one, Qubit, Fintype.card_fin, Nat.cast_ofNat] at he
   have hr : 0 ≤ r := by linarith
   have hp := HermitianMat.inner_ge_zero h.1 h.2
-  rw [HermitianMat.inner_add_left, HermitianMat.inner_sub_right, HermitianMat.inner_sub_right,
+  rw [HermitianMat.inner_add_left, HermitianMat.inner_sub_left, HermitianMat.inner_sub_left,
     HermitianMat.inner_comm T (r • (1 : HermitianMat Qubit ℂ)), real_inner_self_eq_norm_sq,
     real_inner_self_eq_norm_sq, norm_smul, Real.norm_eq_abs, abs_of_nonneg hr,
     HermitianMat.norm_one] at hp
@@ -121,7 +122,8 @@ lemma traceless_square (M : Matrix (Fin 2) (Fin 2) ℂ) (hm : M.trace = 0) :
 
 lemma radial_length (h : T.trace = 0) : HasLength T (radial T) := by
   have hs : (↑(‖T‖ ^ 2) : ℂ) = (T.mat * T.mat).trace := by
-    rw [← real_inner_self_eq_norm_sq, HermitianMat.inner_eq_trace_rc]
+    rw [← real_inner_self_eq_norm_sq]
+    exact HermitianMat.inner_eq_trace_rc T T
   refine ⟨by unfold radial; positivity, ?_⟩
   rw [traceless_square T.mat (T.trace_eq_zero_iff.mp h), radial, div_pow,
     Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 2), ← hs, ← Complex.ofReal_ofNat,
