@@ -21,15 +21,17 @@ jobs:
         run: |
           set -euo pipefail
           lake exe cache get
-          if grep -nE '\b(sorry|admit|native_decide)\b|^[[:space:]]*axiom ' PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/QubitBox.lean PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/QubitOpen.lean PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/QubitTable.lean; then exit 1; fi
-          lake build PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.QubitBox PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.QubitOpen PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.QubitTable
+          if grep -nE '\b(sorry|admit|native_decide)\b|^[[:space:]]*axiom ' PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/QubitBox.lean PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/QubitOpen.lean PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/QubitTable.lean PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/ActiveBoxes.lean; then exit 1; fi
+          lake build PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.QubitBox PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.QubitOpen PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.QubitTable PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ActiveBoxes
           lake env lean -DwarningAsError=true PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/QubitBox.lean
           lake env lean -DwarningAsError=true PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/QubitOpen.lean
           lake env lean -DwarningAsError=true PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/QubitTable.lean
+          lake env lean -DwarningAsError=true PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/ActiveBoxes.lean
           cat > /tmp/Regression.lean <<'LEAN'
           import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.QubitBox
           import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.QubitOpen
           import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.QubitTable
+          import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ActiveBoxes
           open QuantumRelaxation.Grid
           def q : Fin 2 → ℚ := fun _ => 1/2
           def c : Code (Fin 2) := ([],fun i => if i = 0 then 2 else 1)
@@ -41,13 +43,16 @@ jobs:
           #eval (qubitTable 7).rows.card
           #eval qubitInterval (fun _ _ => 0) (1/100)
           #eval qubitInterval (fun _ _ => 1/2) 1
+          #eval (activeBoxes (fun _ _ : Fin 2 => (0 : ℚ)) 1 1).card
+          #eval (activeBoxes (fun _ _ : Fin 2 => (1 : ℚ)) 1 2).card
           LEAN
           lake env lean /tmp/Regression.lean | tee regression.log
-          test "$(cat regression.log)" = "$(printf 'false\ntrue\nfalse\nfalse\ntrue\n8\n(0, 0)\n(5 / 3, 7 / 3)')"
+          test "$(cat regression.log)" = "$(printf 'false\ntrue\nfalse\nfalse\ntrue\n8\n(0, 0)\n(5 / 3, 7 / 3)\n1\n5')"
           cat > /tmp/Audit.lean <<'LEAN'
           import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.QubitBox
           import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.QubitOpen
           import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.QubitTable
+          import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ActiveBoxes
           #print axioms QuantumRelaxation.Grid.overlap_interval
           #print axioms QuantumRelaxation.Grid.directed_qubit
           #print axioms QuantumRelaxation.Grid.box_necessary
@@ -59,15 +64,19 @@ jobs:
           #print axioms QuantumRelaxation.Grid.row_dominates
           #print axioms QuantumRelaxation.Grid.qubit_valid
           #print axioms QuantumRelaxation.Grid.qubit_stop
+          #print axioms QuantumRelaxation.Grid.top_eq
+          #print axioms QuantumRelaxation.Grid.occupied_upper
+          #print axioms QuantumRelaxation.Grid.lower_of_exclusion
+          #print axioms QuantumRelaxation.Grid.exclusion_of_margin
           LEAN
           lake env lean /tmp/Audit.lean | tee audit.log
           python3 - <<'PY'
           import re
           rows = re.findall(r"depends on axioms:\s*\[([^\]]*)\]", open("audit.log").read())
-          assert len(rows) == 11, rows
+          assert len(rows) == 15, rows
           for row in rows:
               assert set(map(str.strip, row.split(","))) <= {"propext", "Classical.choice", "Quot.sound"}
           PY
-          for mod in PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.QubitBox PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.QubitOpen PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.QubitTable; do
+          for mod in PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.QubitBox PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.QubitOpen PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.QubitTable PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ActiveBoxes; do
             lake env leanchecker --verbose "$mod"
           done

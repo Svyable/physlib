@@ -30,7 +30,8 @@ lemma mesh_check (n : ℕ) (z : Cell (Fin 2)) :
     boxCheck (mesh n) z = true ↔
       n+1 ≤ exchangeCap z ∧ 2*n+1 ≤ diagonalCap z + exchangeCap z := by
   have hp : 0 < (n : ℚ)+1 := by positivity
-  simp only [boxCheck,mesh,decide_eq_true_eq]
+  simp only [boxCheck,decide_eq_true_eq]
+  unfold mesh
   have he : (1 : ℚ) < 1/(n+1) * exchangeCap z + 1/(n+1) ↔
       (n : ℚ) < exchangeCap z := by
     field_simp
@@ -42,7 +43,7 @@ lemma mesh_check (n : ℕ) (z : Cell (Fin 2)) :
     field_simp
     constructor <;> intro h <;> linarith
   rw [hd]
-  norm_cast
+  norm_cast <;> omega
 
 lemma row_feasible {n i : ℕ} (hi : i ≤ n) :
     boxCheck (mesh n) (qubitRow n i) = true := by
