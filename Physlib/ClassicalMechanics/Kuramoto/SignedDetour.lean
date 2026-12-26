@@ -322,6 +322,7 @@ private lemma integrateTreePotential_sub (parent : ι → ι) (rank : ι → ℕ
   rw [h]
   ring
 
+omit [Fintype ι] in
 /-- Antisymmetric prescribed differences are realized by a potential
 on a tree, via the native decreasing-parent support. -/
 lemma tree_potential_of_skew (G : SimpleGraph ι) (hG : G.IsTree) (root : ι)

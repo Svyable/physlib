@@ -216,7 +216,7 @@ lemma regression_positive_nonconstant (x : Fin 5 → ℝ)
 /-- The exact threshold on a positive four-edge path with common
 stiffness w and a single negative closing edge of magnitude κ.
 The equality witness has consecutive unit drops. -/
-lemma four_edge_path_exact_cutoff (w κ : ℝ) (hw : 0 < w) (hκ : 0 ≤ κ) :
+lemma four_edge_path_exact_cutoff (w κ : ℝ) (_hw : 0 < w) (hκ : 0 ≤ κ) :
     (∀ x : Fin 5 → ℝ, 0 ≤
       w * ((x 0 - x 1)^2 + (x 1 - x 2)^2 + (x 2 - x 3)^2 + (x 3 - x 4)^2) -
         κ * (x 0 - x 4)^2) ↔ κ ≤ w/4 := by
