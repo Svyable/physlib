@@ -330,9 +330,11 @@ public import PhyslibAlpha.FluidDynamics.FluidFlow.AdiabaticLaw
 public import PhyslibAlpha.FluidDynamics.FluidFlow.MaterialDerivative
 public import PhyslibAlpha.KineticTheory.Maxwellian.Basic
 public import PhyslibAlpha.KineticTheory.Maxwellian.BiMaxwellian
+public import PhyslibAlpha.KineticTheory.Maxwellian.CoulombExchange
 public import PhyslibAlpha.KineticTheory.Maxwellian.DetailedBalance
 public import PhyslibAlpha.KineticTheory.Maxwellian.Entropy
 public import PhyslibAlpha.KineticTheory.Maxwellian.HeatExchange
+public import PhyslibAlpha.KineticTheory.Maxwellian.ScreenedCoulomb
 public import PhyslibAlpha.KineticTheory.Maxwellian.SpeedMoments
 public import PhyslibAlpha.KineticTheory.Maxwellian.VelocityEnsemble
 public import PhyslibAlpha.KineticTheory.ThermalSpeed
