@@ -1,0 +1,55 @@
+name: MLSI effective stopping replay
+on:
+  push:
+    branches: ['research/mlsi-effective-stopping']
+permissions:
+  contents: read
+jobs:
+  kernel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install Lean
+        run: |
+          test "$(git rev-parse HEAD)" = "${{ github.sha }}"
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Build and replay
+        run: |
+          set -euo pipefail
+          lake exe cache get
+          if grep -nE '\b(sorry|admit|native_decide)\b|^[[:space:]]*axiom ' PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/ProbeHeight.lean; then exit 1; fi
+          lake build PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ProbeHeight
+          lake env lean -DwarningAsError=true PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/ProbeHeight.lean
+          cat > /tmp/Regression.lean <<'LEAN'
+          import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ProbeHeight
+          open QuantumRelaxation.Grid QuantumRelaxation.Blindness
+          #eval probeHeight (probe 1 0 0 3)
+          #eval probeHeight (probe 1 1 1 4)
+          #eval passes mass (matrix 1 0 0) 3 (probe 1 0 0 3)
+          LEAN
+          lake env lean /tmp/Regression.lean | tee regression.log
+          test "$(cat regression.log)" = "$(printf '7\n1\nfalse')"
+          cat > /tmp/Audit.lean <<'LEAN'
+          import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ProbeHeight
+          #print axioms QuantumRelaxation.Grid.digit_mem
+          #print axioms QuantumRelaxation.Grid.gate_mem
+          #print axioms QuantumRelaxation.Grid.word_mem
+          #print axioms QuantumRelaxation.Grid.mem_at_height
+          #print axioms QuantumRelaxation.Grid.best_by_height
+          #print axioms QuantumRelaxation.Grid.qubit_cutoff
+          LEAN
+          lake env lean /tmp/Audit.lean | tee audit.log
+          python3 - <<'PY'
+          import re
+          rows = re.findall(r"depends on axioms:\s*\[([^\]]*)\]", open("audit.log").read())
+          assert len(rows) == 6, rows
+          for row in rows:
+              assert set(map(str.strip, row.split(","))) <= {"propext", "Classical.choice", "Quot.sound"}
+          PY
+          for mod in PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ProbeHeight; do
+            lake env leanchecker --verbose "$mod"
+          done
