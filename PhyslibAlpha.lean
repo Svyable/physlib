@@ -605,6 +605,7 @@ public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ExactEntrop
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.FiniteCutBounds
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.GenericProbes
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.Hamiltonian
+public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.LayerResistance
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.LindbladEntropy
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.LindbladEvolution
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.LindbladGenerator
