@@ -5,6 +5,7 @@ Authors: Zhi Kai Pong, Joseph Tooby-Smith
 -/
 module
 
+public import Mathlib.Analysis.Analytic.Uniqueness
 public import Physlib.ClassicalMechanics.WaveEquation.Basic
 public import Physlib.Electromagnetism.Dynamics.IsExtrema
 /-!
@@ -48,6 +49,8 @@ in general dimensions.
   - C.1. The time derivative of the electric field in terms of magnetic field
   - C.2. The space derivative of the electric field in terms of magnetic field
   - C.3. Electric field equal propogator cross magnetic field up to constant
+- D. Recovering the propagation direction from two events
+- E. Reconstruction without a known direction
 
 ## iv. References
 
@@ -387,6 +390,40 @@ lemma magneticFieldMatrix_eq_propogator_cross_electricField {d : ℕ}
     funext x
     field_simp
 
+/-- For a known propagation direction, an electric field record along a uniformly
+moving trajectory determines the electric field everywhere if the detector moves
+through all phases. One magnetic field measurement fixes the constant matrix left
+undetermined by the electric field. The conclusion concerns fields only. -/
+lemma fields_eq_of_detector_eq {d : ℕ} {𝓕 : FreeSpace}
+    {A D : ElectromagneticPotential d} {s : Direction d}
+    (P : IsPlaneWave 𝓕 A s) (Q : IsPlaneWave 𝓕 D s)
+    (hA : ContDiff ℝ 2 A) (hD : ContDiff ℝ 2 D)
+    (x v : Space d) (hv : ⟪v, s.unit⟫_ℝ ≠ 𝓕.c.1)
+    (he : ∀ t : Time, A.electricField 𝓕.c t (x + t.val • v) =
+      D.electricField 𝓕.c t (x + t.val • v))
+    (t₀ : Time) (y : Space d)
+    (hb : A.magneticFieldMatrix 𝓕.c t₀ y = D.magneticFieldMatrix 𝓕.c t₀ y) :
+    A.electricField 𝓕.c = D.electricField 𝓕.c ∧
+      A.magneticFieldMatrix 𝓕.c = D.magneticFieldMatrix 𝓕.c := by
+  have hE : A.electricField 𝓕.c = D.electricField 𝓕.c := by
+    obtain ⟨f, hf⟩ := P.1
+    obtain ⟨g, hg⟩ := Q.1
+    rw [hf, hg] at he ⊢
+    have hfg : f = g := by
+      funext u
+      rw [← planeWave_detector_recover f 𝓕.c s x v hv u,
+        ← planeWave_detector_recover g 𝓕.c s x v hv u]
+      exact he _
+    rw [hfg]
+  refine ⟨hE, ?_⟩
+  funext t z ij
+  obtain ⟨i, j⟩ := ij
+  obtain ⟨a, ha⟩ := P.magneticFieldMatrix_eq_propogator_cross_electricField hA i j
+  obtain ⟨b, hgm⟩ := Q.magneticFieldMatrix_eq_propogator_cross_electricField hD i j
+  have h₀ := congrFun hb (i, j)
+  rw [ha, hgm, hE] at h₀ ⊢
+  rw [add_left_cancel h₀]
+
 /-!
 
 ## C. The electric field in terms of the magnetic field
@@ -521,6 +558,203 @@ lemma electricField_eq_propogator_cross_magneticFieldMatrix {d : ℕ}
   · intro t x i
     rw [P.space_deriv_electricField_eq_magneticFieldMatrix hA]
     congr
+
+/-!
+
+## D. Recovering the propagation direction from two events
+
+Subtracting the fields at two events removes the unknown constant backgrounds.
+The electric difference is transverse, so contracting the magnetic difference
+with it recovers the propagation direction whenever the electric field changes.
+
+-/
+
+/-- A skew matrix sends a vector to a vector orthogonal to it. -/
+private lemma skew_contraction_zero {d : ℕ} (b : Fin d × Fin d → ℝ) (u : Fin d → ℝ)
+    (hb : ∀ i j, b (i, j) = -b (j, i)) :
+    ∑ i, (∑ j, b (i, j) * u j) * u i = 0 := by
+  simp only [Finset.sum_mul]
+  apply eq_zero_of_neg_eq
+  rw [← Finset.sum_neg_distrib, Finset.sum_comm]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  rw [← Finset.sum_neg_distrib]
+  refine Finset.sum_congr rfl fun j _ => ?_
+  rw [hb j i]
+  ring
+
+/-- Contraction of the two field differences cancels the transverse term. -/
+private lemma direction_contraction {d : ℕ} (e u : Fin d → ℝ) (b : Fin d × Fin d → ℝ)
+    (hb : ∀ i j, b (i, j) = u j * e i - u i * e j)
+    (he : ∀ i, e i = ∑ j, b (i, j) * u j) (j : Fin d) :
+    ∑ i, b (i, j) * e i = u j * ∑ i, e i ^ 2 := by
+  have ht : ∑ i, e i * u i = 0 := by
+    conv_lhs => arg 2; ext i; rw [he i]
+    apply skew_contraction_zero
+    intro i k
+    rw [hb, hb]
+    ring
+  calc
+    _ = u j * (∑ i, e i ^ 2) - e j * ∑ i, e i * u i := by
+      rw [Finset.mul_sum, Finset.mul_sum, ← Finset.sum_sub_distrib]
+      refine Finset.sum_congr rfl fun i _ => ?_
+      rw [hb]
+      ring
+    _ = _ := by rw [ht, mul_zero, sub_zero]
+
+/-- Two field samples with nonzero electric difference determine the direction
+of a smooth vacuum plane wave. The events may be at the same spatial position. -/
+lemma direction_of_field_differences {d : ℕ} {𝓕 : FreeSpace}
+    {A : ElectromagneticPotential d} {s : Direction d}
+    (P : IsPlaneWave 𝓕 A s) (hA : ContDiff ℝ ∞ A) (h : IsExtrema 𝓕 A 0)
+    (t₀ t₁ : Time) (x₀ x₁ : Space d) (j : Fin d) :
+    let e := fun i => A.electricField 𝓕.c t₁ x₁ i - A.electricField 𝓕.c t₀ x₀ i
+    let b := fun ij => 𝓕.c.1 * (A.magneticFieldMatrix 𝓕.c t₁ x₁ ij -
+      A.magneticFieldMatrix 𝓕.c t₀ x₀ ij)
+    (∑ i, e i ^ 2) ≠ 0 → s.unit j = (∑ i, b (i, j) * e i) / ∑ i, e i ^ 2 := by
+  intro e b hn
+  apply (eq_div_iff hn).mpr
+  symm
+  apply direction_contraction e (fun k => s.unit k) b
+  · intro i k
+    have hA2 : ContDiff ℝ 2 A := hA.of_le ENat.LEInfty.out
+    obtain ⟨C, hC⟩ := P.magneticFieldMatrix_eq_propogator_cross_electricField hA2 i k
+    unfold b e
+    rw [hC, hC]
+    have hc : 𝓕.c.1 ≠ 0 := 𝓕.c.val_ne_zero
+    field_simp
+    ring
+  · intro i
+    obtain ⟨C, hC⟩ := P.electricField_eq_propogator_cross_magneticFieldMatrix hA h i
+    unfold e b
+    rw [hC, hC, add_sub_add_right_eq_sub, ← mul_sub, ← Finset.sum_sub_distrib,
+      Finset.mul_sum]
+    refine Finset.sum_congr rfl fun k _ => ?_
+    ring
+
+/-!
+
+## E. Reconstruction without a known direction
+
+All records use a single fixed position. When the directions disagree, equality
+of the records forces both fields to be constant. The fields are still unique.
+For analytic records, any time interval with nonempty interior suffices.
+
+-/
+
+section
+
+variable {d : ℕ} {𝓕 : FreeSpace} {A D : ElectromagneticPotential d}
+  {s r : Direction d}
+
+/-- Agreement of the records for different directions forces a constant
+electric record. This is the degenerate case of the two-event formula. -/
+lemma electric_record_constant_of_ne
+    (P : IsPlaneWave 𝓕 A s) (Q : IsPlaneWave 𝓕 D r)
+    (hA : ContDiff ℝ ∞ A) (hD : ContDiff ℝ ∞ D)
+    (ha : IsExtrema 𝓕 A 0) (hd : IsExtrema 𝓕 D 0) (x : Space d)
+    (he : ∀ t, A.electricField 𝓕.c t x = D.electricField 𝓕.c t x)
+    (hb : ∀ t, A.magneticFieldMatrix 𝓕.c t x = D.magneticFieldMatrix 𝓕.c t x)
+    (hne : s ≠ r) (t : Time) :
+    A.electricField 𝓕.c t x = A.electricField 𝓕.c 0 x := by
+  let e := fun i => A.electricField 𝓕.c t x i - A.electricField 𝓕.c 0 x i
+  by_cases hz : (∑ i, e i ^ 2) = 0
+  · apply PiLp.ext
+    intro i
+    have hi := (Finset.sum_eq_zero_iff_of_nonneg (fun j _ => sq_nonneg (e j))).mp hz i
+      (Finset.mem_univ i)
+    exact sub_eq_zero.mp (sq_eq_zero_iff.mp hi)
+  · exfalso
+    apply hne
+    have hu : s.unit = r.unit := by
+      apply Space.eq_of_apply
+      intro j
+      have h₁ := P.direction_of_field_differences hA ha 0 t x x j hz
+      have h₂ := Q.direction_of_field_differences hD hd 0 t x x j
+      dsimp only at h₂
+      rw [← he t, ← he 0, ← hb t, ← hb 0] at h₂
+      exact h₁.trans (h₂ hz).symm
+    cases s
+    cases r
+    simp only [Direction.mk.injEq]
+    exact hu
+
+/-- A constant electric record makes both plane wave fields constant. -/
+lemma fields_constant_of_electric_record (P : IsPlaneWave 𝓕 A s)
+    (hA : ContDiff ℝ 2 A) (x : Space d)
+    (hc : ∀ t, A.electricField 𝓕.c t x = A.electricField 𝓕.c 0 x)
+    (t : Time) (y : Space d) :
+    A.electricField 𝓕.c t y = A.electricField 𝓕.c 0 x ∧
+      A.magneticFieldMatrix 𝓕.c t y = A.magneticFieldMatrix 𝓕.c 0 x := by
+  let u := ⟪y, s.unit⟫_ℝ - 𝓕.c.1 * t.val
+  have he := hc ⟨(⟪x, s.unit⟫_ℝ - u) / 𝓕.c.1⟩
+  rw [P.electricField_eq_electricFunction] at he
+  have hphase : ⟪x, s.unit⟫_ℝ - 𝓕.c.1 * ((⟪x, s.unit⟫_ℝ - u) / 𝓕.c.1) = u := by
+    rw [mul_div_cancel₀ _ 𝓕.c.val_ne_zero, sub_sub_cancel]
+  change P.electricFunction (⟪x, s.unit⟫_ℝ - 𝓕.c.1 *
+    ((⟪x, s.unit⟫_ℝ - u) / 𝓕.c.1)) = _ at he
+  rw [hphase] at he
+  have hE : A.electricField 𝓕.c t y = A.electricField 𝓕.c 0 x :=
+    (P.electricField_eq_electricFunction t y).trans he
+  refine ⟨hE, ?_⟩
+  funext ij
+  obtain ⟨i, j⟩ := ij
+  obtain ⟨C, hC⟩ := P.magneticFieldMatrix_eq_propogator_cross_electricField hA i j
+  rw [hC, hC, hE]
+
+/-- A single stationary detector determines both fields of a smooth vacuum
+plane wave, even when the direction is unknown and the record is constant. -/
+lemma fields_eq_of_single_detector
+    (P : IsPlaneWave 𝓕 A s) (Q : IsPlaneWave 𝓕 D r)
+    (hA : ContDiff ℝ ∞ A) (hD : ContDiff ℝ ∞ D)
+    (ha : IsExtrema 𝓕 A 0) (hd : IsExtrema 𝓕 D 0) (x : Space d)
+    (he : ∀ t, A.electricField 𝓕.c t x = D.electricField 𝓕.c t x)
+    (hb : ∀ t, A.magneticFieldMatrix 𝓕.c t x = D.magneticFieldMatrix 𝓕.c t x) :
+    A.electricField 𝓕.c = D.electricField 𝓕.c ∧
+      A.magneticFieldMatrix 𝓕.c = D.magneticFieldMatrix 𝓕.c := by
+  have hA2 : ContDiff ℝ 2 A := hA.of_le ENat.LEInfty.out
+  have hD2 : ContDiff ℝ 2 D := hD.of_le ENat.LEInfty.out
+  by_cases hsr : s = r
+  · subst r
+    refine P.fields_eq_of_detector_eq Q hA2 hD2 x 0 ?_ ?_ 0 x (hb 0)
+    · rw [inner_zero_left]
+      exact (ne_of_gt 𝓕.c.pos).symm
+    · intro t
+      simpa using he t
+  have ca := P.electric_record_constant_of_ne Q hA hD ha hd x he hb hsr
+  have cb := Q.electric_record_constant_of_ne P hD hA hd ha x
+    (fun t => (he t).symm) (fun t => (hb t).symm) (Ne.symm hsr)
+  have a := P.fields_constant_of_electric_record hA2 x ca
+  have b := Q.fields_constant_of_electric_record hD2 x cb
+  constructor
+  · funext t y
+    exact (a t y).1.trans ((he 0).trans (b t y).1.symm)
+  · funext t y
+    exact (a t y).2.trans ((hb 0).trans (b t y).2.symm)
+
+/-- For real analytic electric and magnetic records, agreement on an arbitrary
+open interval of positive length suffices for global field equality. -/
+lemma fields_eq_of_analytic_window
+    (P : IsPlaneWave 𝓕 A s) (Q : IsPlaneWave 𝓕 D r)
+    (hA : ContDiff ℝ ∞ A) (hD : ContDiff ℝ ∞ D)
+    (ha : IsExtrema 𝓕 A 0) (hd : IsExtrema 𝓕 D 0) (x : Space d)
+    (a b : ℝ) (hab : a < b)
+    (h₁ : AnalyticOnNhd ℝ (fun t : ℝ => (A.electricField 𝓕.c ⟨t⟩ x,
+      A.magneticFieldMatrix 𝓕.c ⟨t⟩ x)) Set.univ)
+    (h₂ : AnalyticOnNhd ℝ (fun t : ℝ => (D.electricField 𝓕.c ⟨t⟩ x,
+      D.magneticFieldMatrix 𝓕.c ⟨t⟩ x)) Set.univ)
+    (hw : ∀ t ∈ Set.Ioo a b, (A.electricField 𝓕.c ⟨t⟩ x,
+      A.magneticFieldMatrix 𝓕.c ⟨t⟩ x) = (D.electricField 𝓕.c ⟨t⟩ x,
+      D.magneticFieldMatrix 𝓕.c ⟨t⟩ x)) :
+    A.electricField 𝓕.c = D.electricField 𝓕.c ∧
+      A.magneticFieldMatrix 𝓕.c = D.magneticFieldMatrix 𝓕.c := by
+  obtain ⟨z, haz, hzb⟩ := exists_between hab
+  have hrec := h₁.eq_of_eventuallyEq h₂ (z₀ := z)
+    (Filter.eventually_of_mem (Ioo_mem_nhds haz hzb) hw)
+  exact P.fields_eq_of_single_detector Q hA hD ha hd x
+    (fun t => congrArg Prod.fst (congrFun hrec t.val))
+    (fun t => congrArg Prod.snd (congrFun hrec t.val))
+
+end
 
 end IsPlaneWave
 
