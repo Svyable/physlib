@@ -1,0 +1,63 @@
+name: Heat network positive gap connectivity replay
+on:
+  push:
+    branches: ['research/graph-heat-positive-gap']
+  pull_request:
+    paths:
+      - 'Physlib/Thermodynamics/HeatNetwork/Connectivity*.lean'
+      - '.github/workflows/graph-heat-positive-gap.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  source-and-kernel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Exact head and Lean toolchain
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "${{ github.event.pull_request.head.sha || github.sha }}"
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Source and warning-fatal audit
+        run: |
+          set -euxo pipefail
+          lake exe cache get
+          lake build Physlib.Thermodynamics.HeatNetwork.ConnectivityExamples
+          lake env lean -DwarningAsError=true Physlib/Thermodynamics/HeatNetwork/Connectivity.lean
+          lake env lean -DwarningAsError=true Physlib/Thermodynamics/HeatNetwork/ConnectivityExamples.lean
+          ! grep -nE '\b(sorry|admit|native_decide)\b|^[[:space:]]*axiom ' Physlib/Thermodynamics/HeatNetwork/Connectivity.lean Physlib/Thermodynamics/HeatNetwork/ConnectivityExamples.lean
+          cat > AuditHeatNetwork.lean <<'LEAN'
+          import Physlib.Thermodynamics.HeatNetwork.ConnectivityExamples
+          #print axioms Thermodynamics.HeatNetwork.edge_sq_le
+          #print axioms Thermodynamics.HeatNetwork.path_bound
+          #print axioms Thermodynamics.HeatNetwork.exists_uniform_tariff
+          #print axioms Thermodynamics.HeatNetwork.hasGap_of_uniform_tariff
+          #print axioms Thermodynamics.HeatNetwork.exists_pos_hasGap
+          #print axioms Thermodynamics.HeatNetwork.eq_zero_of_deviation_zero
+          #print axioms Thermodynamics.HeatNetwork.connected_of_pos_hasGap
+          #print axioms Thermodynamics.HeatNetwork.exists_pos_hasGap_iff_connected
+          #print axioms Thermodynamics.HeatNetwork.hasGap_of_subsingleton
+          #print axioms Thermodynamics.HeatNetwork.Examples.coupled_connected
+          #print axioms Thermodynamics.HeatNetwork.Examples.isolated_not_connected
+          #print axioms Thermodynamics.HeatNetwork.Examples.single_hasGap
+          LEAN
+          lake env lean -DwarningAsError=true AuditHeatNetwork.lean | tee audit.log
+          python3 - <<'PY'
+          import re
+          rows = re.findall(r"'(Thermodynamics\.HeatNetwork\.[^']+)' (?:depends on axioms: \[([^\]]*)\]|does not depend on any axioms)", open('audit.log').read())
+          assert len(rows) == 12, rows
+          for name, ax in rows:
+              assert set(filter(None,map(str.strip,ax.split(',')))) <= {'propext','Classical.choice','Quot.sound'}, (name,ax)
+          print("12 named standard-only audits")
+          PY
+      - name: Independent Lean kernel replay
+        run: |
+          set -euo pipefail
+          lake env leanchecker --verbose Physlib.Thermodynamics.HeatNetwork.Connectivity
+          lake env leanchecker --verbose Physlib.Thermodynamics.HeatNetwork.ConnectivityExamples
