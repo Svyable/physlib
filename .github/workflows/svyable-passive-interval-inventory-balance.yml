@@ -46,7 +46,7 @@ jobs:
               (fun t _ x _ => hasDerivAt_id t)
               (fun t _ x _ => (hasDerivAt_id x).neg)
               (by intros; norm_num)
-            simpa using h
+            simpa only [neg_zero, intervalIntegral.integral_zero, sub_zero] using h
           -- A separate source term can change inventory even when both boundary fluxes vanish.
           example : ((∫ x : ℝ in 0..1, (1 : ℝ)) - ∫ x : ℝ in 0..1, (0 : ℝ)) =
               ∫ t : ℝ in 0..1, ∫ x : ℝ in 0..1, (1 : ℝ) := by
@@ -59,7 +59,7 @@ jobs:
               (fun t _ x _ => hasDerivAt_id t)
               (fun t _ x _ => hasDerivAt_const x (0 : ℝ))
               (by intros; norm_num)
-            simpa using h
+            simpa only [intervalIntegral.integral_zero, sub_zero, add_zero] using h
           LEAN
           lake env lean -DwarningAsError=true AuditIntervalBalance.lean | tee audit.log
           python3 - <<'PY'
