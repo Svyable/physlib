@@ -189,6 +189,7 @@ public import PhyslibAlpha.ClassicalMechanics.ChargedParticle.Multistage
 public import PhyslibAlpha.ClassicalMechanics.ChargedParticle.OperatingStability
 public import PhyslibAlpha.ClassicalMechanics.ChargedParticle.PlantBalance
 public import PhyslibAlpha.ClassicalMechanics.ChargedParticle.PlasmaResponse
+public import PhyslibAlpha.ClassicalMechanics.ChargedParticle.PublishedLawson
 public import PhyslibAlpha.ClassicalMechanics.ChargedParticle.RecoveryLoss
 public import PhyslibAlpha.ClassicalMechanics.ChargedParticle.RelativeVelocity
 public import PhyslibAlpha.ClassicalMechanics.ChargedParticle.SpaceCharge
