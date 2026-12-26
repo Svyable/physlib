@@ -76,6 +76,7 @@ public import QuantumInfo.Measurements.AdaptiveStopping
 public import QuantumInfo.Measurements.Inference
 public import QuantumInfo.Measurements.POVM
 public import QuantumInfo.Measurements.RadicalPair
+public import QuantumInfo.Measurements.RadicalPairHyperfine
 public import QuantumInfo.Measurements.RadicalPairKinetics
 public import QuantumInfo.Measurements.RadicalPairSensing
 public import QuantumInfo.Measurements.RetainedGuessing
