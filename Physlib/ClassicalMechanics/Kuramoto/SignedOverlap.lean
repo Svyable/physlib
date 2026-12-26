@@ -99,10 +99,15 @@ private lemma dartList_incidence_sq {G : SimpleGraph ι} (l : List G.Dart) (e : 
         simpa only [hd] using hl.1
       have hz : (l.map fun d ↦ dartSign d.fst d.snd e).sum = 0 :=
         sq_eq_zero_iff.mp (by simpa only [ite_eq_right htail] using ih hl.2)
-      simp [dartSign,hd,hz]
+      simp only [List.map_cons,List.sum_cons,List.mem_cons]
+      rw [hz,add_zero]
+      have hs : dartSign d.fst d.snd e = (if d.fst < d.snd then 1 else -1) := by
+        rw [dartSign,ite_eq_left hd]
+      rw [hs,ite_eq_left (Or.inl hd)]
       split_ifs <;> norm_num
-    · simp only [List.map_cons, List.sum_cons, List.mem_cons, dartSign, hd,
-        ite_eq_right, false_or, zero_add]
+    · simp only [List.map_cons,List.sum_cons,List.mem_cons]
+      have hz : dartSign d.fst d.snd e = 0 := by rw [dartSign,ite_eq_right hd]
+      rw [hz,zero_add,or_iff_right hd]
       exact ih hl.2
 
 omit [Fintype ι] in
@@ -143,13 +148,14 @@ lemma incidenceSquare_sum_eq_detourResistance (θ : ι → ℝ) {G : SimpleGraph
       change (if e.val ∈ L then 1 else 0) / _ = _
       split_ifs <;> simp [f,one_div]
     _ = ∑ e ∈ S.positivePairs θ, if e ∈ L then f e else 0 :=
-      Finset.sum_attach _ _
+      Finset.sum_attach (S.positivePairs θ) (fun e ↦ if e ∈ L then f e else 0)
     _ = ∑ e ∈ L.toFinset, f e := by rw [← Finset.sum_filter,hfilter]
     _ = (L.map f).sum := List.sum_toFinset f h
     _ = S.detourResistance θ p := by
       simp only [L,List.map_map,detourResistance]
       congr 1
-      funext d
+      apply List.map_congr_left
+      intro d _
       dsimp [f,edgeRep]
       split_ifs
       · rfl
@@ -191,12 +197,12 @@ lemma jointGram_zero_of_disjoint (θ : ι → ℝ) {G : SimpleGraph ι}
         fun hn ↦ Finset.disjoint_left.mp hdis
           (List.mem_toFinset.mpr he) (List.mem_toFinset.mpr hn)
       have hz : walkIncidence (p d) e.val = 0 :=
-        sq_eq_zero_iff.mp (by simpa only [ite_eq_right hne] using
-          walkIncidence_sq (p d) e.val hd)
+        sq_eq_zero_iff.mp (by
+          simpa only [ite_eq_right hne] using (walkIncidence_sq (p d) e.val hd))
       rw [hz,mul_zero,zero_div]
     · have hz : walkIncidence (p c) e.val = 0 :=
-        sq_eq_zero_iff.mp (by simpa only [ite_eq_right he] using
-          walkIncidence_sq (p c) e.val hc)
+        sq_eq_zero_iff.mp (by
+          simpa only [ite_eq_right he] using (walkIncidence_sq (p c) e.val hc))
       rw [hz,zero_mul,zero_div]
   rw [hsum,mul_zero]
 
@@ -246,8 +252,19 @@ lemma signedEnergy_nonneg_iff_disjointTariffs (θ : ι → ℝ) (G : SimpleGraph
     Matrix.l2_opNorm_diagonal, pi_norm_le_iff_of_nonneg zero_le_one]
   have hnonneg (c : S.negativePairs θ) :
       0 ≤ -S.stiffness θ c.val.1 c.val.2 * S.detourResistance θ (p c) := by
-    rw [← S.jointGram_diag θ p hc c (hs c)]
-    exact (Matrix.posSemidef_self_mul_conjTranspose (S.jointChordMatrix θ p)).diag_nonneg c
+    have hR : 0 ≤ S.detourResistance θ (p c) := by
+      unfold detourResistance
+      apply List.sum_nonneg
+      intro a ha
+      obtain ⟨d,_,rfl⟩ := List.mem_map.mp ha
+      have hp := S.positive_stiffness θ ⟨edgeRep d.fst d.snd, hc _ _ d.adj⟩
+      have he : 0 < S.stiffness θ d.fst d.snd := by
+        unfold edgeRep at hp
+        split_ifs at hp
+        · exact hp
+        · rwa [S.stiffness_symm θ d.snd d.fst] at hp
+      exact inv_nonneg.mpr he.le
+    exact mul_nonneg (neg_nonneg.mpr (S.negative_stiffness θ c).le) hR
   simp only [Real.norm_eq_abs, abs_of_nonneg (hnonneg _)]
 
 end ClassicalMechanics.KuramotoNetwork
