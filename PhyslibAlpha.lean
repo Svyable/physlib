@@ -584,6 +584,7 @@ public import PhyslibAlpha.Plasma.NonuniformCentre
 public import PhyslibAlpha.Plasma.ProjectedCurvature
 public import PhyslibAlpha.Plasma.RadialEscape
 public import PhyslibAlpha.Plasma.RadialProfile
+public import PhyslibAlpha.Plasma.SolenoidalProfile
 public import PhyslibAlpha.Plasma.Stellarator
 public import PhyslibAlpha.Plasma.UniformMoment
 public import PhyslibAlpha.ProbabilisticTheory.Algebra.Alternative
