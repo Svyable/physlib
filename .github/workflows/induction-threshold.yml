@@ -1,0 +1,78 @@
+name: InductionThreshold and kernel replay
+on:
+  push:
+    branches: ['research/induction-threshold']
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      LAKE_CACHE_DIR: .lake/cache
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Check exact head and install Lean
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Restore caches
+        run: |
+          lake exe cache get
+          LAKE_CONFIG="$PWD/lake-cache.toml" lake cache get --scope="physlib-master/$(tr '/:' '--' < lean-toolchain | tr -d '[:space:]')/physlib" || echo "Building locally"
+      - name: Compile and replay
+        run: |
+          set -euo pipefail
+          if grep -nE '\b(sorry|admit|native_decide|axiom)\b' QuantumInfo/Measurements/InductionThreshold.lean; then exit 1; fi
+          lake build QuantumInfo.Measurements.InductionThreshold
+          lake env lean -DwarningAsError=true QuantumInfo/Measurements/InductionThreshold.lean
+          lake env leanchecker --verbose QuantumInfo.Measurements.InductionThreshold
+          lake exe module_doc_lint
+          bash scripts/lint/required/lint-style.sh
+      - name: Audit axioms and regression tests
+        run: |
+          set -euo pipefail
+          cat > /tmp/CheckModel.lean <<'LEAN'
+          import QuantumInfo.Measurements.InductionThreshold
+          noncomputable section
+          #print axioms GuessTrial.Coil.gain
+          #print axioms GuessTrial.Coil.abs_emf
+          #print axioms GuessTrial.Coil.robust_iff
+          #print axioms GuessTrial.Coil.guaranteed_iff
+          #print axioms GuessTrial.Coil.noisePower
+          #print axioms GuessTrial.Coil.trigger_cost
+          #print axioms GuessTrial.Coil.emf_floor
+          #print axioms GuessTrial.Coil.coupling_floor
+          #print axioms GuessTrial.Coil.pulsed
+          #print axioms GuessTrial.Coil.pulsed_power
+          #print axioms GuessTrial.Coil.pulsed_trigger
+          #print axioms GuessTrial.Coil.possible_iff
+          #print axioms GuessTrial.Coil.coupling_iff
+          open GuessTrial.Coil
+
+          example : ∀ e : ℝ, |e| ≤ 2 → 3 ≤ |(-5 : ℝ) + e| :=
+            (robust_iff (by norm_num) (by norm_num)).mpr (by norm_num)
+
+          example : ¬ (∀ e : ℝ, |e| ≤ 2 → 3 ≤ |(4 : ℝ) + e|) := by
+            rw [robust_iff (by norm_num) (by norm_num)]
+            norm_num
+
+          example {ι : Type} [Fintype ι] (c : GuessTrial.Coil ι)
+              (ht : 1 / 4 ≤ (c.trigger 5 : ℝ)) (hm : c.noisePower ≤ 1) : 3 ≤ |c.emf| := by
+            have h := c.emf_floor (by norm_num) ht hm
+            rw [show (1 : ℝ) / (1 / 4) = 2 ^ 2 by norm_num, Real.sqrt_sq (by norm_num)] at h
+            linarith
+          LEAN
+          lake env lean -DwarningAsError=true /tmp/CheckModel.lean | tee audit.log
+          python3 - <<'PY'
+          import re
+          results = re.findall(r"'([^']+)' (?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)", open("audit.log").read())
+          assert len(results) == 13, results
+          for name, axioms in results:
+              assert set(filter(None, map(str.strip, axioms.split(",")))) <= {"propext", "Classical.choice", "Quot.sound"}, name
+          PY
