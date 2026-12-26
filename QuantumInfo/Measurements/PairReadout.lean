@@ -135,7 +135,11 @@ lemma clock_loss :
   have h := absorbed_limit coin coin haltPair (fun _ ↦ idleProbe) chemistry loaded
     (uniformPair 1) uniform_nonneg clock_duration.1
   have he : liveMass loaded.2 (uniformPair 1) = 1 := by
+    change liveMass (modes (fun _ ↦ (1 : Prob))) (uniformPair 1) = 1
     simpa only [Set.Icc.coe_one, mul_one] using uniform_live 1 1
+  change Tendsto (fun n ↦ absorbed coin coin haltPair (fun _ ↦ idleProbe) chemistry n loaded
+    (uniformPair 1)) atTop (𝓝 (liveMass loaded.2 (uniformPair 1) -
+      value clockedPair (fun t ↦ liveMass t.2) loaded (uniformPair 1))) at h
   rw [he, clock_live, show (1 : ℝ) - 1 / 3 = 2 / 3 by norm_num] at h
   exact h
 
