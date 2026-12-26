@@ -682,8 +682,8 @@ lemma four_wave_period (w : Fin 4 → VacuumWave F) (q r : Fin 4 → ℝ) (h : q
       (∑ i ∈ S, deriv (w i.succ).b (r i.succ + z)) := by
   have a := derivative_balance w q he hb z
   have b := derivative_balance w r he' hb' z
-  rw [Fin.sum_univ_succ, Fin.sum_univ_succ, h] at a
-  rw [Fin.sum_univ_succ, Fin.sum_univ_succ] at b
+  rw [Fin.sum_univ_succ (n := 3), Fin.sum_univ_succ (n := 3), h] at a
+  rw [Fin.sum_univ_succ (n := 3), Fin.sum_univ_succ (n := 3)] at b
   have hz : (∑ i : Fin 3, encode F
       (deriv (w i.succ).e (q i.succ + z) - deriv (w i.succ).e (r i.succ + z))
       (deriv (w i.succ).b (q i.succ + z) - deriv (w i.succ).b (r i.succ + z))) = 0 := by

@@ -7,6 +7,9 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.Dual
 public import Mathlib.LinearAlgebra.Vandermonde
+public import Mathlib.Analysis.Normed.Operator.Banach
+public import Mathlib.LinearAlgebra.Basis.SMul
+public import Mathlib.Topology.Baire.CompleteMetrizable
 public import Mathlib.Topology.Instances.AddCircle.DenseSubgroup
 public import Mathlib.Topology.Instances.RealVectorSpace
 public import Physlib.Electromagnetism.ThreeDimension.Observation
@@ -31,6 +34,7 @@ linear constraints. A Vandermonde argument excludes global cancellation.
 - `least_three_detectors` extends the minimum to arbitrary triples.
 - `parallel_line_bound` bounds the count using a parallel line cover.
 - `four_not_invisible` excludes four waves on arrays with no spatial alias.
+- `dense_fifth_detector` and `dense_fifth_invisible` show both outcomes are dense.
 - `least_tetrahedron` proves sharpness at any four affinely independent sites.
 
 ## iii. Table of contents
@@ -43,6 +47,7 @@ linear constraints. A Vandermonde argument excludes global cancellation.
 - F. Reciprocal lattice and polarizations
 - G. Lattice cancellation and midpoint detection
 - H. Excluding four waves by detector placement
+- I. Adding a fifth detector
 
 ## iv. References
 
@@ -747,9 +752,10 @@ private lemma delay_closure (h : NoSpatialAlias D p) (L : Space →ₗ[ℝ] ℝ)
 private lemma linear_record (h : NoSpatialAlias D p) (f : Space → V)
     (hf : Continuous f) (ha : ∀ x y, f (x + y) = f x + f y)
     (hz : ∀ x ∈ D, f (x - p) = 0) (y : Space) : f y = 0 := by
-  let g : Space →+ V := { toFun := f
-    map_zero' := by simpa using (ha 0 0).symm
-    map_add' := ha }
+  let g : Space →+ V :=
+    { toFun := f
+      map_zero' := by simpa using (ha 0 0).symm
+      map_add' := ha }
   apply PiLp.ext
   intro i
   let L : Space →ₗ[ℝ] ℝ := (PiLp.proj 2 (fun _ : Fin 3 => ℝ) (𝕜 := ℝ) i).toLinearMap.comp
@@ -800,14 +806,14 @@ private lemma record_zero (h : NoSpatialAlias D p) (hp : p ∈ D)
     refine continuous_finsetSum _ fun i _ => (hf i).continuous.comp ?_
     exact (continuous_const.add (relativeDelay w i).continuous_of_finiteDimensional).add
       continuous_const
-  refine linear_record h _ hc ?_ (fun x hx => hz x hx u) y
+  refine linear_record h (fun x => ∑ i, a x i) hc ?_ (fun x hx => hz x hx u) y
   intro x z
   have h0 : (∑ i, a 0 i) = 0 := by simpa [a] using hz p hp u
   suffices e : (∑ i, a (x + z) i) - (∑ i, a x i) = (∑ i, a z i) - (∑ i, a 0 i) by
     rw [h0, sub_zero] at e
     rw [sub_eq_iff_eq_add.mp e, add_comm]
-  rw [← Finset.sum_sub_distrib, ← Finset.sum_sub_distrib, Fin.sum_univ_succ,
-    Fin.sum_univ_succ]
+  rw [← Finset.sum_sub_distrib, ← Finset.sum_sub_distrib, Fin.sum_univ_succ (n := 3),
+    Fin.sum_univ_succ (n := 3)]
   have az (t : Space) : a t 0 = f 0 (q 0 + u) := by simp [a, relativeDelay]
   simp only [az, sub_self, zero_add]
   let l (i : Fin 3) := relativeDelay w i.succ
@@ -839,8 +845,7 @@ lemma four_not_invisible (F : FreeSpace) (hp : p ∈ D) (h : NoSpatialAlias D p)
   have eq (x : Space) (u : ℝ) (i : Fin 4) :
       r x i + u = ⟪x, (w i).dir.unit⟫_ℝ -
         F.c.1 * (Time.mk ((⟪x - p, (w 0).dir.unit⟫_ℝ - u) / F.c.1)).val := by
-    simp only [r, q, relativeDelay, LinearMap.coe_mk, AddHom.coe_mk,
-      mul_div_cancel₀ _ F.c.val_ne_zero, inner_sub_left]
+    simp [r, q, relativeDelay, F.c.val_ne_zero, inner_sub_left]
     ring
   have hz (x : Space) (hx : x ∈ D) (u : ℝ) :
       (∑ i, (w i).e (r x i + u)) = 0 ∧ (∑ i, (w i).b (r x i + u)) = 0 := by
@@ -881,5 +886,82 @@ lemma four_not_invisible (F : FreeSpace) (hp : p ∈ D) (h : NoSpatialAlias D p)
   simpa only [e, planeWave] using And.intro he hb
 
 end
+
+/-!
+## I. Adding a fifth detector
+-/
+
+private lemma dense_fifth_site (p : Space) (q : Fin 3 → Space)
+    (h : LinearIndependent ℝ (fun i => q i - p)) :
+    Dense {y | NoSpatialAlias (insert y (insert p (Set.range q))) p} := by
+  classical
+  let b := basisOfLinearIndependentOfCardEqFinrank h
+    (by rw [Fintype.card_fin, Space.finrank_eq_dim])
+  let A := {L : Space →ₗ[ℝ] ℝ // L ≠ 0 ∧ ∀ i, ∃ k : ℤ, L (q i - p) = k}
+  let code (a : A) (i : Fin 3) : ℤ := (a.property.2 i).choose
+  have inj : Function.Injective code := by
+    intro a c hac
+    apply Subtype.ext
+    apply b.ext
+    intro i
+    have eq : b i = q i - p := by simp [b]
+    rw [eq, (a.property.2 i).choose_spec, (c.property.2 i).choose_spec]
+    exact congrArg (fun k : ℤ => (k : ℝ)) (congrFun hac i)
+  letI : Countable A := inj.countable
+  let U (j : A × ℤ) := {y : Space | j.1.val (y - p) ≠ (j.2 : ℝ)}
+  have ho (j) : IsOpen (U j) :=
+    isOpen_ne_fun (j.1.val.continuous_of_finiteDimensional.comp
+      (continuous_id.sub continuous_const)) continuous_const
+  have hd (j) : Dense (U j) := by
+    have hs : Function.Surjective j.1.val :=
+      surjective_of_ne_zero_of_finrank_eq_one (K := ℝ) (by simp) j.1.property.1
+    exact ((dense_compl_singleton (j.2 : ℝ)).preimage
+      (j.1.val.toContinuousLinearMap.isOpenMap hs)).preimage (isOpenMap_sub_right p)
+  refine (dense_iInter_of_isOpen ho hd).mono ?_
+  intro y hy L hL
+  by_contra hn
+  let a : A := ⟨L, hn, fun i => hL (q i) (by simp)⟩
+  obtain ⟨k, hk⟩ := hL y (Set.mem_insert _ _)
+  exact Set.mem_iInter.mp hy (a, k) hk
+
+/-- For every tetrahedron, every open region contains a fifth site that
+rules out all nonzero invisible quartets, regardless of frequency or profile. -/
+lemma dense_fifth_detector (F : FreeSpace) (p : Space) (q : Fin 3 → Space)
+    (h : LinearIndependent ℝ (fun i => q i - p)) :
+    Dense {y | 4 ∉ invisibleCounts F (insert y (insert p (Set.range q)))} :=
+  (dense_fifth_site p q h).mono fun _ hy => four_not_invisible F (by simp) hy
+
+/-- Every tetrahedron also has a dense set of fifth sites where four
+waves still suffice. Rational coordinates admit a refined lattice. -/
+lemma dense_fifth_invisible (F : FreeSpace) (p : Space) (q : Fin 3 → Space)
+    (h : LinearIndependent ℝ (fun i => q i - p)) :
+    Dense {y | IsLeast (invisibleCounts F (insert y (insert p (Set.range q)))) 4} := by
+  let b := basisOfLinearIndependentOfCardEqFinrank h
+    (by rw [Fintype.card_fin, Space.finrank_eq_dim])
+  have hd : Dense (Set.univ.pi fun _ : Fin 3 => Set.range ((↑) : ℚ → ℝ)) :=
+    dense_pi Set.univ fun _ _ => Rat.isDenseEmbedding_coe_real.dense
+  have ho : IsOpenMap b.equivFun := b.equivFun.toContinuousLinearEquiv.isOpenMap
+  refine ((hd.preimage ho).preimage (isOpenMap_sub_right p)).mono ?_
+  intro y hy
+  have hr (i : Fin 3) : ∃ r : ℚ, (r : ℝ) = b.repr (y - p) i :=
+    hy i (Set.mem_univ i)
+  choose r er using hr
+  let d (i : Fin 3) : ℝˣ := Units.mk0 ((r i).den : ℝ) (by exact_mod_cast (r i).den_ne_zero)
+  refine least_lattice F _ ⟨y, Set.mem_insert _ _⟩ p (b.unitsSMul fun i => (d i)⁻¹) ?_
+  intro x hx i
+  simp only [Module.Basis.repr_unitsSMul, inv_inv, Units.smul_def, smul_eq_mul]
+  change ∃ k : ℤ, ((r i).den : ℝ) * b.repr (x - p) i = k
+  rcases Set.mem_insert_iff.mp hx with hxy | hx
+  · subst x
+    refine ⟨(r i).num, ?_⟩
+    rw [← er, Rat.cast_def]
+    exact mul_div_cancel₀ _ (show ((r i).den : ℝ) ≠ 0 by exact_mod_cast (r i).den_ne_zero)
+  rcases Set.mem_insert_iff.mp hx with rfl | ⟨j, rfl⟩
+  · exact ⟨0, by simp⟩
+  have eq : q j - p = b j := by simp [b]
+  rw [eq, b.repr_self_apply]
+  split
+  · exact ⟨(r i).den, by simp⟩
+  · exact ⟨0, by simp⟩
 
 end Electromagnetism.ThreeDimension
