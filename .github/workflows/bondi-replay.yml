@@ -15,11 +15,11 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
-          ref: b8f68a9553a74f545d5983aa349f0139c09fb1e0
+          ref: f531fcec181eea9780bf1247372ed9f7509b38a2
       - name: Confirm source and install Lean
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "b8f68a9553a74f545d5983aa349f0139c09fb1e0"
+          test "$(git rev-parse HEAD)" = "f531fcec181eea9780bf1247372ed9f7509b38a2"
           if grep -nE '\b(sorry|admit|native_decide|axiom)\b' PhyslibAlpha/Relativity/General/Bondi/SpinTwo.lean PhyslibAlpha/Relativity/General/Bondi/SkyPolynomial.lean PhyslibAlpha/Relativity/General/Bondi/SkyResponse.lean PhyslibAlpha/Relativity/General/Bondi/SkyCounterexample.lean PhyslibAlpha/Relativity/General/Bondi/SkyGeodesic.lean; then exit 1; fi
           cat lean-toolchain
           curl --retry 5 --retry-all-errors -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
@@ -43,6 +43,7 @@ jobs:
           import Mathlib.Tactic.Linarith
           import Mathlib.Tactic.Positivity
           import Mathlib.Tactic.FinCases
+          import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
           import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
           LEAN
             sed -n '/^namespace GeneralRelativity.Bondi/,$p' PhyslibAlpha/Relativity/General/Bondi/SpinTwo.lean >> /tmp/Combined.lean
