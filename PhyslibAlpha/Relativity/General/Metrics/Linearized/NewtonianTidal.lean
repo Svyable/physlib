@@ -20,7 +20,9 @@ The background matrix in Physlib has signature `(+,-,…,-)`. With the library c
 `h = -2 Φ I`, the spatial connection component `Γⁱ₀₀` is minus the spatial derivative of `Φ`.
 Consequently the tidal block `Rⁱ₀ⱼ₀` is minus the spatial Hessian for a static field.
 When the potential varies in time, each diagonal entry acquires the same extra term.
-These are coordinate identities to first order in the metric perturbation.
+These are coordinate identities to first order in the metric perturbation. The curvature
+identities use Lean's total derivatives. For a classical tidal field take a twice continuously
+differentiable potential, as in the symmetry result.
 
 ## ii. Key results
 
@@ -91,7 +93,8 @@ lemma linearizedChristoffel_newtonian_mixed (hΦ : Differentiable ℝ Φ)
   rw [spatialConnection]
   by_cases hij : i = j
   · subst j
-    simp only [if_pos rfl, newtonianPerturbation_hComp_self,
+    rw [ite_eq_left (rfl : i = i)]
+    simp only [newtonianPerturbation_hComp_self,
       newtonianPerturbation_hComp_of_ne Φ _
         (show (Sum.inl 0 : Fin 1 ⊕ Fin d) ≠ .inr i by simp),
       newtonianPerturbation_hComp_of_ne Φ _
@@ -100,7 +103,7 @@ lemma linearizedChristoffel_newtonian_mixed (hΦ : Differentiable ℝ Φ)
     ring
   · have hji : (Sum.inr j : Fin 1 ⊕ Fin d) ≠ .inr i :=
       fun e => hij (Sum.inr.inj e).symm
-    simp only [if_neg hij, newtonianPerturbation_hComp_of_ne Φ _ hji,
+    simp only [ite_eq_right hij, newtonianPerturbation_hComp_of_ne Φ _ hji,
       newtonianPerturbation_hComp_of_ne Φ _
         (show (Sum.inl 0 : Fin 1 ⊕ Fin d) ≠ .inr i by simp),
       newtonianPerturbation_hComp_of_ne Φ _
@@ -132,7 +135,18 @@ lemma linearizedRiemann_newtonian_tidal_symm (hΦ : Differentiable ℝ Φ)
   by_cases h : i = j
   · subst j
     rfl
-  · rw [if_neg h, if_neg (Ne.symm h)]
+  · rw [ite_eq_right h, ite_eq_right (Ne.symm h)]
+
+/-- Subtracting two diagonal tidal readings cancels the temporal correction even for a
+time-dependent potential. -/
+lemma linearizedRiemann_newtonian_diagonal_sub (hΦ : Differentiable ℝ Φ)
+    (x : SpaceTime d) (i j : Fin d) :
+    linearizedRiemann (newtonianPerturbation Φ) x (.inr i) (.inl 0) (.inr i) (.inl 0) -
+      linearizedRiemann (newtonianPerturbation Φ) x (.inr j) (.inl 0) (.inr j) (.inl 0) =
+      ∂_ (.inr j) (∂_ (.inr j) Φ) x - ∂_ (.inr i) (∂_ (.inr i) Φ) x := by
+  rw [linearizedRiemann_newtonian_tidal hΦ, linearizedRiemann_newtonian_tidal hΦ,
+    ite_eq_left (rfl : i = i), ite_eq_left (rfl : j = j)]
+  ring
 
 /-- The time component of the Ricci tensor is the negative spatial Laplacian minus one
 second time derivative per spatial dimension. -/
