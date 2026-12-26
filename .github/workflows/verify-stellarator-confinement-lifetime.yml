@@ -1,0 +1,72 @@
+name: ConfinementLifetime kernel replay
+on:
+  push:
+    branches: ['verify/stellarator-confinement-lifetime']
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          ref: d0be8fb3e21900922c01f99b1d5446b9a7f1857c
+      - name: Verify source revision and install elan
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = d0be8fb3e21900922c01f99b1d5446b9a7f1857c
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Compile with warnings as errors
+        run: |
+          set -euo pipefail
+          lake exe cache get Mathlib.MeasureTheory.Measure.WithDensity Mathlib.Analysis.Complex.Isometry Mathlib.MeasureTheory.Measure.Lebesgue.Complex Mathlib.Analysis.Calculus.MeanValue Mathlib.Analysis.Complex.RealDeriv Mathlib.Analysis.SpecialFunctions.ExpDeriv Mathlib.Analysis.Calculus.Deriv.Comp Mathlib.Analysis.Calculus.Deriv.Prod Mathlib.Analysis.Calculus.Deriv.Add Mathlib.Analysis.Calculus.Deriv.Mul Mathlib.Tactic.FunProp Mathlib.Tactic.Ring Mathlib.Analysis.SpecialFunctions.Complex.Arg Mathlib.Algebra.Order.ToIntervalMod Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds Mathlib.Tactic.Linarith Mathlib.Analysis.InnerProductSpace.Calculus Mathlib.Analysis.SpecialFunctions.Complex.Arg Mathlib.Analysis.SpecialFunctions.Trigonometric.Inverse Mathlib.Tactic.FieldSimp Mathlib.MeasureTheory.Group.AddCircle Mathlib.MeasureTheory.Measure.Prod Mathlib.MeasureTheory.Integral.Lebesgue.Map Mathlib.Topology.Instances.Irrational Mathlib.Tactic.FieldSimp Mathlib.Tactic.FunProp Mathlib.Analysis.Normed.Group.AddCircle Mathlib.Topology.Instances.AddCircle.DenseSubgroup Mathlib.Algebra.Ring.Periodic Mathlib.Topology.DenseEmbedding Mathlib.Tactic.Abel Mathlib.Tactic.NormNum
+          src=PhyslibAlpha/Plasma/ConfinementLifetime.lean
+          if grep -nE '\b(sorry|admit|native_decide|axiom)\b' "$src"; then exit 1; fi
+          lake build PhyslibAlpha.Plasma.ConfinementLifetime
+          lake env lean -DwarningAsError=true "$src"
+      - name: Audit public lemmas and test boundary cases
+        run: |
+          set -euo pipefail
+          cat > /tmp/StreamingTest.lean <<'EOF'
+          import PhyslibAlpha.Plasma.ConfinementLifetime
+          import Mathlib.Tactic.NormNum
+          #print axioms Plasma.Stellarator.resonant_lifetime
+          #print axioms Plasma.Stellarator.detuned_lifetime
+          #print axioms Plasma.Stellarator.confined_forever_iff
+          #print axioms Plasma.Stellarator.robust_iff
+          #print axioms Plasma.Stellarator.robust_resonance
+          #print axioms Plasma.Stellarator.projected_centre_bound
+          open Plasma.Stellarator
+          example : Robust 0 2 1 6 (19 / 10) := by
+            rw [robust_resonance (by norm_num) (by norm_num) (by norm_num)]
+            norm_num
+          example : ¬ Robust 0 2 1 6 2 := by
+            rw [robust_resonance (by norm_num) (by norm_num) (by norm_num)]
+            norm_num
+          example : ∀ T, 0 ≤ T → Confined (-2) 3 4 T := by
+            rw [confined_forever_iff (by norm_num) (by norm_num) (by norm_num)]
+            norm_num
+          example : ¬ Confined 2 3 3 (Real.pi / 2) := by
+            rw [detuned_lifetime (by norm_num) (by norm_num) (by norm_num)
+              Real.pi_div_two_pos.le (by norm_num)]
+            unfold contactTime
+            rw [show (3 : ℝ) * |2| / (2 * 3) = 1 by norm_num, Real.arcsin_one, abs_of_pos zero_lt_two]
+            linarith
+          EOF
+          lake env lean -DwarningAsError=true /tmp/StreamingTest.lean | tee /tmp/audit.log
+          python3 - <<'PY'
+          import re
+          rows = re.findall(r"'([^']+)' (?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)", open('/tmp/audit.log').read())
+          assert len(rows) == 6, rows
+          for name, ax in rows:
+              assert set(filter(None, map(str.strip, ax.split(',')))) <= {'propext','Quot.sound','Classical.choice'}, (name, ax)
+          PY
+      - name: Replay module independently
+        run: lake env leanchecker --verbose PhyslibAlpha.Plasma.ConfinementLifetime
+      - name: Alpha style and module documentation
+        run: |
+          ./scripts/lint/required/alpha/alphaPythonLinters.sh
+          lake exe module_doc_lint
