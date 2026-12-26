@@ -1,4 +1,4 @@
-name: Replay Newtonian tidal curvature
+name: Replay tidal curvature and gauge invariance
 on:
   pull_request:
     branches: ['research/newtonian-tidal-curvature']
@@ -15,11 +15,11 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
-          ref: 3e14cf4ea566eb4e314445eef8aa59d551bacb2b
+          ref: 0dbc87f4030140174f108b83eeae3355d0c4e5de
       - name: Confirm source and install Lean
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "3e14cf4ea566eb4e314445eef8aa59d551bacb2b"
+          test "$(git rev-parse HEAD)" = "0dbc87f4030140174f108b83eeae3355d0c4e5de"
           if grep -nE '\b(sorry|admit|native_decide|axiom)\b' PhyslibAlpha/Relativity/General/Metrics/Linearized/NewtonianTidal.lean; then exit 1; fi
           cat lean-toolchain
           curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
@@ -47,19 +47,44 @@ jobs:
               linearizedRiemann (newtonianPerturbation Φ) x (.inr i) (.inl 0) (.inr i) (.inl 0) -
               linearizedRiemann (newtonianPerturbation Φ) x (.inr j) (.inl 0) (.inr j) (.inl 0) =
               ∂_ (.inr j) (∂_ (.inr j) Φ) x - ∂_ (.inr i) (∂_ (.inr i) Φ) x := by
-            simp only [linearizedRiemann_newtonian_tidal h, if_pos rfl]
-            ring
+            exact linearizedRiemann_newtonian_diagonal_sub h x i j
           #print axioms GeneralRelativity.Metrics.Linearized.linearizedChristoffel_newtonian_time
           #print axioms GeneralRelativity.Metrics.Linearized.linearizedChristoffel_newtonian_mixed
           #print axioms GeneralRelativity.Metrics.Linearized.linearizedRiemann_newtonian_tidal
           #print axioms GeneralRelativity.Metrics.Linearized.linearizedRiemann_newtonian_tidal_symm
+          #print axioms GeneralRelativity.Metrics.Linearized.linearizedRiemann_newtonian_diagonal_sub
           #print axioms GeneralRelativity.Metrics.Linearized.linearizedRicci_newtonian_time
           LEAN
           lake env lean -DwarningAsError=true /tmp/TidalAudit.lean | tee audit.log
           python3 - <<'PY'
           import re
           rows=re.findall(r"'([^']+)' (?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)",open("audit.log").read())
-          assert len(rows)==5,rows
+          assert len(rows)==6,rows
+          for n,a in rows:
+              assert set(filter(None,map(str.strip,a.split(",")))) <= {"propext","Classical.choice","Quot.sound"},(n,a)
+          PY
+      - name: Check the independent gauge invariance commit
+        if: success() || failure()
+        run: |
+          set -euo pipefail
+          git switch --detach c40151e5ea52bd0712e416aa45db39185ad6422e
+          test "$(git rev-parse HEAD)" = "c40151e5ea52bd0712e416aa45db39185ad6422e"
+          if grep -nE '\b(sorry|admit|native_decide|axiom)\b' PhyslibAlpha/Relativity/General/Metrics/Linearized/GaugeInvariance.lean; then exit 1; fi
+          lake build PhyslibAlpha.Relativity.General.Metrics.Linearized.GaugeInvariance
+          lake env lean -DwarningAsError=true PhyslibAlpha/Relativity/General/Metrics/Linearized/GaugeInvariance.lean
+          lake env leanchecker --verbose PhyslibAlpha.Relativity.General.Metrics.Linearized.GaugeInvariance
+          cat > /tmp/GaugeAudit.lean <<'LEAN'
+          import PhyslibAlpha.Relativity.General.Metrics.Linearized.GaugeInvariance
+          #print axioms GeneralRelativity.Metrics.Linearized.MetricPerturbation.pureGauge_isC2At
+          #print axioms GeneralRelativity.Metrics.Linearized.linearizedChristoffel_pureGauge
+          #print axioms GeneralRelativity.Metrics.Linearized.linearizedRiemann_pureGauge
+          #print axioms GeneralRelativity.Metrics.Linearized.linearizedRiemann_gaugeTransform
+          LEAN
+          lake env lean -DwarningAsError=true /tmp/GaugeAudit.lean | tee gauge.log
+          python3 - <<'PY'
+          import re
+          rows=re.findall(r"'([^']+)' (?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)",open("gauge.log").read())
+          assert len(rows)==4,rows
           for n,a in rows:
               assert set(filter(None,map(str.strip,a.split(",")))) <= {"propext","Classical.choice","Quot.sound"},(n,a)
           PY
