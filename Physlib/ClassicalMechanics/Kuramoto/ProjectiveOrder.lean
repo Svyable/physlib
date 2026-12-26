@@ -88,6 +88,7 @@ noncomputable def phaseRay [Nonempty ι] (θ : ι → ℝ) :
     ℙ ℂ (EuclideanSpace ℂ ι) :=
   Projectivization.mk ℂ (phaseVector θ) (phaseVector_ne_zero θ)
 
+omit [Fintype ι] in
 lemma phaseVector_shift (θ : ι → ℝ) (c : ℝ) :
     phaseVector (fun i ↦ θ i + c) = phasor c • phaseVector θ := by
   apply (WithLp.equiv 2 _).injective
