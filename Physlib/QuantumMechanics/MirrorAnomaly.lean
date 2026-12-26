@@ -68,7 +68,9 @@ lemma integrated {p q r : ℝ → ℝ} (hp : ∀ x, HasDerivAt p (q x) x)
   have cq := continuous_iff_continuousAt.mpr fun x ↦ (hq x).continuousAt
   have nz : ∀ x, p x ≠ 0 := fun x ↦ (hn x).ne'
   let d := fun x => (r x * p x - q x * q x) / p x ^ 2
-  have cd : Continuous d := by unfold d; exact ((hr.mul cp).sub (cq.mul cq)).div (cp.pow 2) (fun x => pow_ne_zero _ (nz x))
+  have cd : Continuous d := by
+    unfold d
+    exact ((hr.mul cp).sub (cq.mul cq)).div (cp.pow 2) (fun x => pow_ne_zero _ (nz x))
   have cb : Continuous (fun x => bulk (p x) (q x)) := by unfold bulk; fun_prop
   have h := integral_eq_sub_of_hasDerivAt (fun x _ ↦ (hq x).fun_div (hp x) (nz x))
     (cd.intervalIntegrable a b)
@@ -120,7 +122,9 @@ lemma slope_deriv (x : ℝ) : HasDerivAt slope (curvature x) x := by
     ring
 
 lemma curvature_deriv (x : ℝ) : HasDerivAt curvature (third x) x := by
-  have h := (((((hasDerivAt_id' x).sub_const 1).const_mul (2 * π)).sin.neg).mul_const π).div_const 16
+  have h :=
+    (((((hasDerivAt_id' x).sub_const 1).const_mul (2 * π)).sin.neg).mul_const
+      π).div_const 16
   convert h using 1
   · rfl
   · unfold third
