@@ -42,11 +42,12 @@ def rate (i : Bool) : ℝ := if i then -2 else 2
 /-- A trajectory realizing these derivatives at time zero. -/
 def trajectory (t : ℝ) (i : Bool) : ℝ := initial i + rate i * t
 
+/-- The affine trajectory realizes the two-body heat balance at time zero. -/
 lemma heatBalance : coupled.IsHeatBalanceAt trajectory rate 0 := by
   constructor
   · intro i
     change HasDerivAt (fun s ↦ initial i + rate i * s) (rate i) 0
-    simpa only [mul_one] using ((hasDerivAt_id (0 : ℝ)).const_mul (rate i)).const_add (initial i)
+    simpa only [mul_one, id_eq] using ((hasDerivAt_id (0 : ℝ)).const_mul (rate i)).const_add (initial i)
   · intro i
     cases i <;> norm_num [coupled, inflow, trajectory, initial, rate, Fintype.sum_bool]
 
