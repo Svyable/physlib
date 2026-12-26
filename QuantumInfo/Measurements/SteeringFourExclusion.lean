@@ -184,6 +184,7 @@ lemma force357 (h : HitsLists v F) (hv : 930/1000 ≤ v) : 3 ∈ F ∨ 5 ∈ F �
 
 /-! ## B. Boolean check -/
 
+set_option synthInstance.maxSize 4096 in
 lemma five_patterns : ∀ a b c d e f g h : Fin 2,
     ((decide (a = 1) || decide (b = 1)) &&
       (decide (b = 1) || decide (d = 1)) &&
@@ -235,7 +236,8 @@ lemma four_excluded (h : HitsLists v F) (hv : 930/1000 ≤ v) : 5 ≤ F.card := 
   have h347 := force347 h hv
   have h356 := force356 h hv
   have h357 := force357 h hv
-  simp only [Bool.and_eq_true, Bool.or_eq_true, decide_eq_true_eq, he, or_assoc]
+  simp only [Bool.and_eq_true, Bool.or_eq_true, decide_eq_true_eq, he]
+  try simp only [or_assoc]
   repeat' apply And.intro
   all_goals assumption
 

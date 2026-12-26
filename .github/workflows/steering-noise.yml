@@ -13,11 +13,11 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
-          ref: eb62217838995ca72c71d8b4387a2ef6c491afa8
+          ref: 05d49f2c6951baac61fe7b877a71f61559e46efa
       - name: Check research head and install the pinned toolchain
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "eb62217838995ca72c71d8b4387a2ef6c491afa8"
+          test "$(git rev-parse HEAD)" = "05d49f2c6951baac61fe7b877a71f61559e46efa"
           curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
           ./scripts/lint/required/lint-style.sh
@@ -230,6 +230,7 @@ jobs:
           #print axioms Steering.endpoint_gain
           #print axioms Steering.atTips
           #print axioms Steering.nodeSafe
+          #print axioms Steering.allowedSigns
           #print axioms Steering.Separates
           #print axioms Steering.ball_score
           #print axioms Steering.node_score
@@ -434,7 +435,7 @@ jobs:
           import re
           s=open("audit.log").read()
           rows=re.findall(r"'([^']+)' (?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)",s)
-          assert len(rows)==233,rows
+          assert len(rows)==234,rows
           for n,a in rows:
               assert set(filter(None,map(str.strip,a.split(",")))) <= {"propext","Classical.choice","Quot.sound"},(n,a)
           PYEND
