@@ -165,6 +165,7 @@ public import PhyslibAlpha.ClassicalMechanics.ChargedParticle.CoupledStability
 public import PhyslibAlpha.ClassicalMechanics.ChargedParticle.DirectConverter
 public import PhyslibAlpha.ClassicalMechanics.ChargedParticle.Energy
 public import PhyslibAlpha.ClassicalMechanics.ChargedParticle.EquationOfMotion
+public import PhyslibAlpha.ClassicalMechanics.ChargedParticle.ExportCeiling
 public import PhyslibAlpha.ClassicalMechanics.ChargedParticle.IgnitionThreshold
 public import PhyslibAlpha.ClassicalMechanics.ChargedParticle.KineticEnergy
 public import PhyslibAlpha.ClassicalMechanics.ChargedParticle.LorentzForce

@@ -1,7 +1,7 @@
 name: Multistage direct conversion
 on:
   pull_request:
-    branches: ['research/mirror-collector', 'research/multistage-voltage', 'research/multistage-loss', 'research/multistage-output', 'research/multistage-plant', 'research/space-charge-feedback', 'research/plasma-ignition', 'research/plasma-stability', 'research/sustained-conversion', 'research/plasma-response', 'research/coupled-stability']
+    branches: ['research/mirror-collector', 'research/multistage-voltage', 'research/multistage-loss', 'research/multistage-output', 'research/multistage-plant', 'research/space-charge-feedback', 'research/plasma-ignition', 'research/plasma-stability', 'research/sustained-conversion', 'research/plasma-response', 'research/coupled-stability', 'research/plasma-burn-window']
 permissions:
   contents: read
 jobs:
@@ -35,7 +35,7 @@ jobs:
           python3 scripts/lint/required/alpha/noAlphaImports.py
           scripts/lint/required/alpha/alphaPythonLinters.sh
           git diff --exit-code
-          for mod in Multistage RecoveryLoss CollectorOutput PlantBalance SpaceCharge IgnitionThreshold OperatingStability SustainedConversion PlasmaResponse CoupledStability BurnWindow; do
+          for mod in Multistage RecoveryLoss CollectorOutput PlantBalance SpaceCharge IgnitionThreshold OperatingStability SustainedConversion PlasmaResponse CoupledStability BurnWindow ExportCeiling; do
             src="$dir/$mod.lean"
             if grep -nE '\b(sorry|admit|axiom|native_decide)\b' "$src"; then exit 1; fi
             lake build "$ns.$mod"
@@ -48,7 +48,7 @@ jobs:
           python3 - <<'PY'
           import re
           rows = re.findall(r"'([^']+)' depends on axioms:\s*\[([^\]]*)\]", open("/tmp/axioms.log").read())
-          assert len({name for name, _ in rows}) == 85, rows
+          assert len({name for name, _ in rows}) == 92, rows
           for name, axioms in rows:
               assert set(map(str.strip, axioms.split(','))) <= {'propext', 'Classical.choice', 'Quot.sound'}, name
           print('Audited',len(rows),'declarations.')
@@ -349,5 +349,35 @@ jobs:
             exact hstable
           example : returnSlope (1 / 2) (3 / 2) 2 1 = 2 := by norm_num [returnSlope]
           example : returnSlope (1 / 2) (3 / 2) 2 2 = 1 / 2 := by norm_num [returnSlope]
+          LEAN
+          lake env lean -DwarningAsError=true /tmp/Check.lean
+          cat >/tmp/Check.lean <<'LEAN'
+          import PhyslibAlpha.ClassicalMechanics.ChargedParticle.ExportCeiling
+          import Mathlib.Tactic.NormNum
+          import Mathlib.Tactic.Linarith
+          open ClassicalMechanics.DirectConverter
+          noncomputable def sample : Burn := ⟨1, 1, 1, 1, fun t => 15 * min t 1 + t, 1⟩
+          noncomputable def plant : Plant := ⟨0, 1 / 2, 1 / 2, 1 / 8, 3 / 8⟩
+          noncomputable def u (_ : Unit) : ℝ := 4
+          noncomputable def i (_ : Unit) : ℝ := 1
+          lemma demoCap : capacity u i 1 = 4 := by
+            have h := (zero_loss_iff u i 1 (by intro j; norm_num [u])
+              (by intro j; norm_num [i])).mpr (by norm_num [activeLevels, i, u])
+            simpa [u, i] using (sub_eq_zero.mp h).symm
+          example : generationLimit u i plant 1 2 4 = 5 := by
+            rw [generationLimit, demoCap]
+            norm_num [recoveryWeight, margin, saturationDrive, bypass, demand, plant, sourceGain, u, i]
+          example : ¬ ∃ s : Finset ℝ, s.card ≤ 1 ∧ generation u i plant 1 2 4 s =
+              generationLimit u i plant 1 2 4 := by
+            rw [generation_ceiling_iff _ _ _ _ _ _ (by intro j; norm_num [i]), generationLimit, demoCap]
+            norm_num [recoveryWeight, margin, saturationDrive, plant, i]
+          example : generationLimit u i {plant with recirculation := 1} 1 2 4 = 1 := by
+            norm_num [generationLimit, recoveryWeight, margin, saturationDrive, bypass, demand, plant,
+              sourceGain, u, i]
+          example : ¬ Funded u i plant 1 2 4 {sample with confinement := 4} (1 / 8) ∅ 10 0 := by
+            intro h
+            have hg := h.1
+            rw [generation_bypass] at hg
+            norm_num [bypass, demand, plant, sourceGain, u, i] at hg
           LEAN
           lake env lean -DwarningAsError=true /tmp/Check.lean
