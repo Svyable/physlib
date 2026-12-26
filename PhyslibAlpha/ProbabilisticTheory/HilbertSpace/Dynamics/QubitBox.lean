@@ -48,8 +48,8 @@ lemma overlap_interval {w : ℝ} (hl : 0 ≤ w) (hu : w ≤ 1) :
     (Module.finrank_eq_card_basis e.toBasis).symm
   refine ⟨OrthonormalBasis.mk ho hsp.ge,?_⟩
   rw [OrthonormalBasis.coe_mk]
-  simp [v,inner_smul_right,inner_add_right,orthonormal_iff_ite.mp e.orthonormal,a,
-    Real.sq_sqrt hl]
+  simp [v,inner_smul_right,inner_add_right,orthonormal_iff_ite.mp e.orthonormal]
+  simp [a,Real.sq_sqrt hl]
 
 set_option maxHeartbeats 800000 in
 lemma directed_qubit (x : Trial e half) (u : ℝ)

@@ -21,33 +21,42 @@ jobs:
         run: |
           set -euo pipefail
           lake exe cache get
-          if grep -nE '\b(sorry|admit|native_decide)\b|^[[:space:]]*axiom ' PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/QubitBox.lean; then exit 1; fi
-          lake build PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.QubitBox
+          if grep -nE '\b(sorry|admit|native_decide)\b|^[[:space:]]*axiom ' PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/QubitBox.lean PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/QubitOpen.lean; then exit 1; fi
+          lake build PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.QubitBox PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.QubitOpen
           lake env lean -DwarningAsError=true PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/QubitBox.lean
+          lake env lean -DwarningAsError=true PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/QubitOpen.lean
           cat > /tmp/Regression.lean <<'LEAN'
           import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.QubitBox
+          import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.QubitOpen
           open QuantumRelaxation.Grid
           def q : Fin 2 → ℚ := fun _ => 1/2
           def c : Code (Fin 2) := ([],fun i => if i = 0 then 2 else 1)
           #eval belowCell q 2 (fun _ => 0) c
           #eval belowCell q 3 (fun _ => 0) c
+          #eval boxCheck 1 (fun _ => 0)
+          #eval boxCheck (1/2) (fun k => if k.1 = k.2 then 0 else 2)
+          #eval boxCheck (1/2) (fun k => if k.1 = k.2 then 0 else 3)
           LEAN
           lake env lean /tmp/Regression.lean | tee regression.log
-          test "$(cat regression.log)" = "$(printf 'false\ntrue')"
+          test "$(cat regression.log)" = "$(printf 'false\ntrue\nfalse\nfalse\ntrue')"
           cat > /tmp/Audit.lean <<'LEAN'
           import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.QubitBox
+          import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.QubitOpen
           #print axioms QuantumRelaxation.Grid.overlap_interval
           #print axioms QuantumRelaxation.Grid.directed_qubit
           #print axioms QuantumRelaxation.Grid.box_necessary
+          #print axioms QuantumRelaxation.Grid.box_sufficient
+          #print axioms QuantumRelaxation.Grid.qubit_symmetry
+          #print axioms QuantumRelaxation.Grid.boxCheck_iff
           LEAN
           lake env lean /tmp/Audit.lean | tee audit.log
           python3 - <<'PY'
           import re
           rows = re.findall(r"depends on axioms:\s*\[([^\]]*)\]", open("audit.log").read())
-          assert len(rows) == 3, rows
+          assert len(rows) == 6, rows
           for row in rows:
               assert set(map(str.strip, row.split(","))) <= {"propext", "Classical.choice", "Quot.sound"}
           PY
-          for mod in PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.QubitBox; do
+          for mod in PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.QubitBox PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.QubitOpen; do
             lake env leanchecker --verbose "$mod"
           done
