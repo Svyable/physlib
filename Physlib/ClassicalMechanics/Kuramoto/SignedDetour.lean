@@ -159,7 +159,9 @@ lemma signedEnergy_eq_negative_linearized_form (θ x : ι → ℝ) :
       _ = ∑ j, ∑ i, if j < i then f i j else 0 := Finset.sum_comm
       _ = _ := Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ by rw [hf j i]
   have hor : S.signedEnergy θ x = ∑ i, ∑ j, if i < j then f i j else 0 := by
-    simp only [signedEnergy, orientedPairs, Finset.sum_filter, Finset.sum_product, f]
+    simp only [signedEnergy, orientedPairs, Finset.sum_filter, f]
+    exact Finset.sum_product _ _ (fun e ↦ if e.1 < e.2 then
+      S.stiffness θ e.1 e.2 * (x e.1 - x e.2)^2 else 0)
   have hhalf : (∑ i, ∑ j, f i j) = 2 * S.signedEnergy θ x := by
     calc
       _ = ∑ i, ∑ j, ((if i < j then f i j else 0) + (if j < i then f i j else 0)) :=
@@ -289,6 +291,8 @@ lemma backboneEnergy_pos_of_edge_diff (θ x : ι → ℝ) (bad e : ι × ι)
     0 < S.backboneEnergy θ x bad := by
   unfold backboneEnergy
   exact (mul_pos hw (sq_pos_of_ne_zero (sub_ne_zero.mpr hx))).trans_le
-    (Finset.single_le_sum (fun q hq ↦ mul_nonneg (hgood q hq) (sq_nonneg _)) he)
+    (Finset.single_le_sum (f := fun q ↦
+      S.stiffness θ q.1 q.2 * (x q.1 - x q.2)^2)
+      (fun q hq ↦ mul_nonneg (hgood q hq) (sq_nonneg _)) he)
 
 end ClassicalMechanics.KuramotoNetwork
