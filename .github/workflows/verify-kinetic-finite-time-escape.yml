@@ -1,0 +1,62 @@
+name: FiniteTimeEscape kernel replay
+on:
+  push:
+    branches: ['verify/kinetic-finite-time-escape']
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          ref: 1d68e04a1b33c6aa2d8e9ca9c6e7918ddd16cce1
+      - name: Verify source revision and install elan
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = 1d68e04a1b33c6aa2d8e9ca9c6e7918ddd16cce1
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Compile with warnings as errors
+        run: |
+          set -euo pipefail
+          lake exe cache get Mathlib.MeasureTheory.Measure.WithDensity Mathlib.Analysis.Complex.Isometry Mathlib.MeasureTheory.Measure.Lebesgue.Complex Mathlib.Analysis.Calculus.MeanValue Mathlib.Analysis.Complex.RealDeriv Mathlib.Analysis.SpecialFunctions.ExpDeriv Mathlib.Analysis.Calculus.Deriv.Comp Mathlib.Analysis.Calculus.Deriv.Prod Mathlib.Analysis.Calculus.Deriv.Add Mathlib.Analysis.Calculus.Deriv.Mul Mathlib.Tactic.FunProp Mathlib.Tactic.Ring Mathlib.Analysis.SpecialFunctions.Complex.Arg Mathlib.Algebra.Order.ToIntervalMod Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds Mathlib.Tactic.Linarith Mathlib.MeasureTheory.Group.AddCircle Mathlib.MeasureTheory.Measure.Prod Mathlib.MeasureTheory.Integral.Lebesgue.Map Mathlib.Topology.Instances.Irrational Mathlib.Tactic.FieldSimp Mathlib.Tactic.FunProp Mathlib.Analysis.Normed.Group.AddCircle Mathlib.Topology.Instances.AddCircle.DenseSubgroup Mathlib.Algebra.Ring.Periodic Mathlib.Topology.DenseEmbedding Mathlib.Tactic.Abel Mathlib.Tactic.NormNum
+          src=PhyslibAlpha/Plasma/FiniteTimeEscape.lean
+          if grep -nE '\b(sorry|admit|native_decide|axiom)\b' "$src"; then exit 1; fi
+          lake build PhyslibAlpha.Plasma.FiniteTimeEscape
+          lake env lean -DwarningAsError=true "$src"
+      - name: Audit public lemmas and test boundary cases
+        run: |
+          set -euo pipefail
+          cat > /tmp/StreamingTest.lean <<'EOF'
+          import PhyslibAlpha.Plasma.FiniteTimeEscape
+          import Mathlib.Tactic.NormNum
+          #print axioms Plasma.Cyclotron.displacement_eq
+          #print axioms Plasma.Cyclotron.displacement_le_reach
+          #print axioms Plasma.Cyclotron.max_displacement
+          #print axioms Plasma.Cyclotron.finite_loss_le
+          #print axioms Plasma.Cyclotron.axis_escape_iff
+          open Plasma Plasma.Cyclotron Set
+          open scoped Real
+          example (ω : ℝ) (v : ℂ) : reach ω 0 v = 0 := by
+            simp [reach, Real.pi_pos.le]
+          example {ω : ℝ} (h : ω ≠ 0) (v : ℂ) :
+              reach ω (π / |ω|) v = 2 * (‖v‖ / |ω|) := by
+            rw [reach, mul_div_cancel₀ _ (abs_pos.mpr h).ne', min_self, Real.sin_pi_div_two, mul_one]
+          EOF
+          lake env lean -DwarningAsError=true /tmp/StreamingTest.lean | tee /tmp/audit.log
+          python3 - <<'PY'
+          import re
+          rows = re.findall(r"'([^']+)' (?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)", open('/tmp/audit.log').read())
+          assert len(rows) == 5, rows
+          for name, ax in rows:
+              assert set(filter(None, map(str.strip, ax.split(',')))) <= {'propext','Quot.sound','Classical.choice'}, (name, ax)
+          PY
+      - name: Replay module independently
+        run: lake env leanchecker --verbose PhyslibAlpha.Plasma.FiniteTimeEscape
+      - name: Alpha style and module documentation
+        run: |
+          ./scripts/lint/required/alpha/alphaPythonLinters.sh
+          lake exe module_doc_lint
