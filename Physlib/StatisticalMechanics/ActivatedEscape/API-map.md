@@ -21,6 +21,13 @@ for every schedule. [6] The inverse temperature follows the native Physlib
 temperature convention; [7] averaging temperature itself instead is invalid, as an
 exact positive-barrier counterexample shows. [8]
 
+The total rate has an explicit second derivative, decreasing in inverse temperature for
+nonnegative barriers and attempts. [9] For a schedule in a compact inverse-temperature
+interval, the hazard gap is bounded above and below by one half of the endpoint curvature
+multiplied by the exact duration-weighted variance. [10] The symmetric two-interval
+small-fluctuation limit attains one half of the local curvature. [11] The survival ratio
+is the exponential of minus duration times that gap, with corresponding two-sided bounds. [12]
+
 ## Lean References
 
 1. Physlib/StatisticalMechanics/ActivatedEscape/Basic.lean — `escapeRate`, `survival`,
@@ -33,6 +40,13 @@ exact positive-barrier counterexample shows. [8]
 6. Physlib/StatisticalMechanics/ActivatedEscape/Basic.lean — `scheduleSurvival_zero_barriers_eq_constant`
 7. Physlib/StatisticalMechanics/ActivatedEscape/Basic.lean — `escapeRateAtTemperature_eq`
 8. Physlib/StatisticalMechanics/ActivatedEscape/Basic.lean — `temperature_average_counterexample`
+
+9. Physlib/StatisticalMechanics/ActivatedEscape/Variance.lean — `hasDerivAt_escapeRateSlope`,
+   `escapeRateCurvature_antitone`
+10. Physlib/StatisticalMechanics/ActivatedEscape/Variance.lean — `hazardGap_lower`, `hazardGap_upper`
+11. Physlib/StatisticalMechanics/ActivatedEscape/Variance.lean — `tendsto_symmetricHazardGap`
+12. Physlib/StatisticalMechanics/ActivatedEscape/Variance.lean — `scheduleSurvival_div_constant`,
+   `survival_ratio_bounds`
 
 ## References
 
