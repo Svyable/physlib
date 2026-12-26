@@ -37,9 +37,9 @@ In the namespace `KineticTheory.VelocityDistribution`,
 
 ## iii. Table of contents
 
-* A. Binary encounters
-* B. Relative motion and pressure
-* C. Reaction rate bounds
+- A. Binary encounters
+- B. Relative motion and pressure
+- C. Reaction rate bounds
 
 ## iv. References
 
