@@ -31,7 +31,7 @@ jobs:
           if grep -nE '\b(sorry|admit|native_decide|axiom)\b' QuantumInfo/Measurements/NoSignalling.lean; then exit 1; fi
           lake build QuantumInfo.Measurements.NoSignalling
           lake env lean -DwarningAsError=true QuantumInfo/Measurements/NoSignalling.lean
-      - name: Check four choices and audit axioms
+      - name: Check four choices, the Bell pair and axioms
         run: |
           set -euo pipefail
           cat > /tmp/NoSignalCheck.lean <<'LEAN'
@@ -46,6 +46,10 @@ jobs:
               (N : CPTPMap (Fin 2) (Fin 2)) (ρ : MState (Fin 2 × Fin 2)) :
               (∑ x, (M.measure ((L x ⊗ᶜᵖ N) ρ).traceLeft x : ℝ)) / 4 = 1 / 4 := by
             simpa using M.uniform_guess_success L N ρ
+          example (M : POVM (Fin 2) (Fin 2)) (L : Fin 2 → CPTPMap (Fin 2) (Fin 2)) :
+              (∑ x, (M.measure ((L x ⊗ᶜᵖ CPTPMap.id)
+                (MState.pure (Ket.MES (Fin 2)))).traceLeft x : ℝ)) / 2 = 1 / 2 := by
+            simpa using M.uniform_guess_success L CPTPMap.id (MState.pure (Ket.MES (Fin 2)))
           LEAN
           lake env lean -DwarningAsError=true /tmp/NoSignalCheck.lean | tee audit.log
           python3 - <<'PY'
