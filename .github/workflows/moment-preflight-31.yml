@@ -22,11 +22,12 @@ jobs:
       - name: Compile with warnings as errors
         run: |
           set -euo pipefail
-          lake exe cache get Mathlib.Analysis.Calculus.Deriv.Comp Mathlib.Analysis.Calculus.Deriv.Mul Mathlib.Analysis.Calculus.Deriv.Prod Mathlib.Tactic.Ring Mathlib.Analysis.Calculus.MeanValue Mathlib.Tactic.Linarith Mathlib.Tactic.Ring Mathlib.LinearAlgebra.CrossProduct Mathlib.Analysis.Calculus.Deriv.Comp Mathlib.Analysis.Calculus.Deriv.Mul Mathlib.Analysis.Calculus.Deriv.Prod Mathlib.Analysis.Calculus.FDeriv.Mul Mathlib.Tactic.Abel Mathlib.Tactic.FinCases Mathlib.Tactic.Ring Mathlib.Analysis.ODE.Gronwall Mathlib.Tactic.Linarith Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv Mathlib.Tactic.FieldSimp Mathlib.MeasureTheory.Measure.WithDensity Mathlib.Analysis.Complex.Isometry Mathlib.MeasureTheory.Measure.Lebesgue.Complex Mathlib.Analysis.Calculus.MeanValue Mathlib.Analysis.Complex.RealDeriv Mathlib.Analysis.SpecialFunctions.ExpDeriv Mathlib.Analysis.Calculus.Deriv.Comp Mathlib.Analysis.Calculus.Deriv.Prod Mathlib.Analysis.Calculus.Deriv.Add Mathlib.Analysis.Calculus.Deriv.Mul Mathlib.Tactic.FunProp Mathlib.Tactic.Ring Mathlib.Analysis.SpecialFunctions.Complex.Arg Mathlib.Algebra.Order.ToIntervalMod Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds Mathlib.Tactic.Linarith Mathlib.Analysis.InnerProductSpace.Calculus Mathlib.Analysis.SpecialFunctions.Complex.Arg Mathlib.Analysis.SpecialFunctions.Trigonometric.Inverse Mathlib.Tactic.FieldSimp Mathlib.Analysis.Calculus.Deriv.Mul Mathlib.Analysis.Calculus.Deriv.Inverse Mathlib.Analysis.Calculus.Deriv.MeanValue Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus Mathlib.MeasureTheory.Group.AddCircle Mathlib.MeasureTheory.Measure.Prod Mathlib.MeasureTheory.Integral.Lebesgue.Map Mathlib.Topology.Instances.Irrational Mathlib.Tactic.FieldSimp Mathlib.Tactic.FunProp Mathlib.Analysis.Normed.Group.AddCircle Mathlib.Topology.Instances.AddCircle.DenseSubgroup Mathlib.Algebra.Ring.Periodic Mathlib.Topology.DenseEmbedding Mathlib.Tactic.Abel Mathlib.Tactic.NormNum
-          lake build PhyslibAlpha.Plasma.AdiabaticInvariant PhyslibAlpha.Plasma.MirrorExclusion
+          lake exe cache get Mathlib.Analysis.Calculus.Deriv.Comp Mathlib.Analysis.Calculus.Deriv.Mul Mathlib.Analysis.Calculus.Deriv.Prod Mathlib.Tactic.Ring Mathlib.Analysis.Calculus.MeanValue Mathlib.Tactic.Linarith Mathlib.Tactic.Ring Mathlib.Analysis.Calculus.ContDiff.Operations Mathlib.Analysis.Normed.Group.Bounded Mathlib.Analysis.Normed.Module.FiniteDimension Mathlib.Tactic.FinCases Mathlib.Tactic.Linarith Mathlib.Tactic.NormNum Mathlib.LinearAlgebra.CrossProduct Mathlib.Analysis.Calculus.Deriv.Comp Mathlib.Analysis.Calculus.Deriv.Mul Mathlib.Analysis.Calculus.Deriv.Prod Mathlib.Analysis.Calculus.FDeriv.Mul Mathlib.Tactic.Abel Mathlib.Tactic.FinCases Mathlib.Tactic.Ring Mathlib.Analysis.ODE.Gronwall Mathlib.Tactic.Linarith Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv Mathlib.Tactic.FieldSimp Mathlib.MeasureTheory.Measure.WithDensity Mathlib.Analysis.Complex.Isometry Mathlib.MeasureTheory.Measure.Lebesgue.Complex Mathlib.Analysis.Calculus.MeanValue Mathlib.Analysis.Complex.RealDeriv Mathlib.Analysis.SpecialFunctions.ExpDeriv Mathlib.Analysis.Calculus.Deriv.Comp Mathlib.Analysis.Calculus.Deriv.Prod Mathlib.Analysis.Calculus.Deriv.Add Mathlib.Analysis.Calculus.Deriv.Mul Mathlib.Tactic.FunProp Mathlib.Tactic.Ring Mathlib.Analysis.SpecialFunctions.Complex.Arg Mathlib.Algebra.Order.ToIntervalMod Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds Mathlib.Tactic.Linarith Mathlib.Analysis.InnerProductSpace.Calculus Mathlib.Analysis.SpecialFunctions.Complex.Arg Mathlib.Analysis.SpecialFunctions.Trigonometric.Inverse Mathlib.Tactic.FieldSimp Mathlib.Analysis.Calculus.Deriv.Mul Mathlib.Analysis.Calculus.Deriv.Inverse Mathlib.Analysis.Calculus.Deriv.MeanValue Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus Mathlib.MeasureTheory.Group.AddCircle Mathlib.MeasureTheory.Measure.Prod Mathlib.MeasureTheory.Integral.Lebesgue.Map Mathlib.Topology.Instances.Irrational Mathlib.Tactic.FieldSimp Mathlib.Tactic.FunProp Mathlib.Analysis.Normed.Group.AddCircle Mathlib.Topology.Instances.AddCircle.DenseSubgroup Mathlib.Algebra.Ring.Periodic Mathlib.Topology.DenseEmbedding Mathlib.Tactic.Abel Mathlib.Tactic.NormNum
+          lake build PhyslibAlpha.Plasma.AdiabaticInvariant PhyslibAlpha.Plasma.MirrorExclusion PhyslibAlpha.Plasma.UniformMoment
           cat >/tmp/check.lean <<'EOF'
           import PhyslibAlpha.Plasma.AdiabaticInvariant
           import PhyslibAlpha.Plasma.MirrorExclusion
+          import PhyslibAlpha.Plasma.UniformMoment
           import Mathlib.Tactic.NormNum
           open Plasma.Gyro
           example (b : Vec → Vec) (k : Vec → ℝ) (z w : Vec) :
@@ -44,5 +45,13 @@ jobs:
               |moment b k (dilation (1 / 100) (x T)) (v T) -
                 moment b k (dilation (1 / 100) (x 0)) (v 0)| ≤ 7 / 100 := by
             exact (h.moment_error (Set.right_mem_Icc.mpr ht)).trans_eq (by norm_num)
+          open Plasma.Gyro Matrix
+          example {b : Vec → Vec} {k : Vec → ℝ} {x v : ℝ → Vec} (h : Motion b k x v)
+              (h0 : v 0 = 0) (s : ℝ) : v s = 0 := by
+            have he := h.speed_cap (V := 0) le_rfl (by simp [h0]) s
+            simpa using he
+          example {b : Vec → Vec} {k : Vec → ℝ} {x v : ℝ → Vec} (h : Motion b k x v)
+              (h0 : v 0 = ![3,4,0]) (s : ℝ) : ‖v s‖ ≤ 5 :=
+            h.speed_cap (by norm_num) (by norm_num [h0, vec3_dotProduct]) s
           EOF
           lake env lean -DwarningAsError=true /tmp/check.lean

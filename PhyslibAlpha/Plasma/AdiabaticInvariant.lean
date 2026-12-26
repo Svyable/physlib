@@ -119,8 +119,9 @@ private lemma split_deriv {f : Vec → Vec → ℝ} {z : ℝ → Vec} {t r : ℝ
     HasDerivAt (fun s => f (z s) (v s))
       (ε * fderiv ℝ (Function.uncurry f) (z t, v t) (v t, 0) + r) t := by
   let D := fderiv ℝ (Function.uncurry f) (z t, v t)
-  have he : D (0, p) = r :=
-    (hf.hasFDerivAt.comp_hasDerivAt t ((hasDerivAt_const t (z t)).prodMk hv)).unique hr
+  have h0 : HasDerivAt (fun s => f (z t) (v s)) (D (0, p)) t :=
+    hf.hasFDerivAt.comp_hasDerivAt t ((hasDerivAt_const t (z t)).prodMk hv)
+  have he : D (0, p) = r := h0.unique hr
   refine (hf.hasFDerivAt.comp_hasDerivAt t (hz.prodMk hv)).congr_deriv ?_
   change D (ε • v t, p) = ε * D (v t, 0) + r
   have hp : (ε • v t, p) = ε • (v t, (0 : Vec)) + (0, p) := by
