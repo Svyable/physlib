@@ -103,6 +103,18 @@ noncomputable def sphereDiv (p q : SkyFrame → ℝ) : SkyFrame → ℝ :=
 noncomputable def sphereSource (p : SkyFrame → ℝ) (v : SkyFrame) : ℝ :=
   (sphereLap (sphereLap p) v + sphereLap p v + sphereLap p v) / 2
 
+/-- Restriction commutes with the angular Laplacian. -/
+lemma restrict_lap (F : Entries → ℝ) :
+    sphereLap (restrictFrame F) = restrictFrame (lapFn F) := rfl
+
+/-- Both applications of the Laplacian can be computed on frames alone. -/
+lemma restrict_source (F : Entries → ℝ) :
+    sphereSource (restrictFrame F) = restrictFrame (electricSource F) := by
+  funext v
+  unfold sphereSource
+  rw [restrict_lap, restrict_lap]
+  rfl
+
 /-- Equality on frames suffices, even for fourth derivatives. This is a congruence
 of the derivative operators and makes no assertion about differentiability. -/
 lemma extension_independent {F G : Entries → ℝ}
@@ -111,6 +123,7 @@ lemma extension_independent {F G : Entries → ℝ}
     restrictFrame (crossFn F) = restrictFrame (crossFn G) ∧
     restrictFrame (electricSource F) = restrictFrame (electricSource G) := by
   have he : restrictFrame F = restrictFrame G := funext fun v => h v.val v.property
+  rw [← restrict_source, ← restrict_source]
   exact ⟨congrArg spherePlus he, congrArg sphereCross he, congrArg sphereSource he⟩
 
 /-!
@@ -122,7 +135,7 @@ lemma sphere_electric {f : Direction → ℝ} (hf : SmoothPotential f) :
     sphereDiv (spherePlus (onFrames f)) (sphereCross (onFrames f)) =
       sphereLap (sphereLap (onFrames f)) + sphereLap (onFrames f) + sphereLap (onFrames f) := by
   obtain ⟨F, hF, hs, he⟩ := hf
-  rw [he]
+  rw [he, restrict_lap, restrict_lap]
   exact congrArg restrictFrame (smooth_electric hF hs)
 
 /-- The rotated shear makes no contribution to the scalar double divergence. -/

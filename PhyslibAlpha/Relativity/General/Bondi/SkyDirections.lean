@@ -66,7 +66,7 @@ private lemma rows (v : Entries) :
       (columns v * (columns v)ᵀ) i j = MvPolynomial.eval v (gram i j) := by
     rw [Matrix.mul_apply, Fin.sum_univ_three]
     norm_num [columns, gram, coord, east, north, MvPolynomial.mkDerivation_X]
-  rw [Matrix.ext_iff]
+  rw [← Matrix.ext_iff]
   simp only [h, Matrix.one_apply, IsFrame]
 
 /-- The radial vector of each frame lies on the unit sphere. -/
