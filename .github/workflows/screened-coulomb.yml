@@ -40,6 +40,9 @@ jobs:
           if test -f PhyslibAlpha/KineticTheory/Maxwellian/CoulombExchange.lean; then
             mods+=(PhyslibAlpha.KineticTheory.Maxwellian.CoulombExchange)
           fi
+          if test -f PhyslibAlpha/KineticTheory/Maxwellian/ScreenedActivity.lean; then
+            mods+=(PhyslibAlpha.KineticTheory.Maxwellian.ScreenedActivity)
+          fi
           if test -f PhyslibAlpha/ClassicalMechanics/ChargedParticle/BoronScreening.lean; then
             mods+=(PhyslibAlpha.ClassicalMechanics.ChargedParticle.BoronScreening)
           fi
