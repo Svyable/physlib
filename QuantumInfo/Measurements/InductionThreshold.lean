@@ -11,7 +11,7 @@ public import QuantumInfo.Measurements.SensorEvidence
 /-!
 # Sharp field thresholds for induction coils
 
-Uniform normal field changes admit exact deterministic and probabilistic inverse bounds.
+Uniform normal field changes have exact deterministic and probabilistic inverse bounds.
 
 ## i. Overview
 
