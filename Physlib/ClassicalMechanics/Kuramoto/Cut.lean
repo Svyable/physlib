@@ -141,4 +141,25 @@ lemma no_lock_of_overloaded_cut [Nonempty ι] (A : Finset ι)
   rw [he] at hover
   exact (not_lt_of_ge (S.locked_cut_le θ Ω h A)) hover
 
+/-- A unit coupling between frequencies ±2 attains the factor two with
+positive overload. The phase difference is a quarter turn. -/
+lemma twice_cut_overload_sharp :
+    ∃ (T : KuramotoNetwork Bool) (φ : Bool → ℝ) (A : Finset Bool),
+      (∑ i, T.frequency i) = 0 ∧
+      |∑ i ∈ A, ((0 : ℝ) - T.frequency i)| - (∑ i ∈ A, ∑ j ∈ Aᶜ, T.coupling i j) = 1 ∧
+      (∑ i, |(0 : ℝ) - T.phaseVelocity φ i|) = 2 := by
+  let T : KuramotoNetwork Bool :=
+    { frequency := fun i => if i then 2 else -2
+      coupling := fun _ _ => 1
+      coupling_nonneg := fun _ _ => zero_le_one
+      coupling_symm := fun _ _ => rfl }
+  let φ : Bool → ℝ := fun i => if i then Real.pi / 2 else 0
+  have hu : (Finset.univ : Finset Bool) = {true, false} := by decide
+  have hc : ({true} : Finset Bool)ᶜ = {false} := by decide
+  refine ⟨T, φ, {true}, ?_, ?_, ?_⟩
+  · norm_num [hu, T]
+  · rw [hc]
+    norm_num [T]
+  · norm_num [hu, phaseVelocity, T, φ, Real.sin_neg, Real.sin_pi_div_two]
+
 end ClassicalMechanics.KuramotoNetwork

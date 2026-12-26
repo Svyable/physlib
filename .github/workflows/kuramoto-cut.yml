@@ -40,13 +40,17 @@ jobs:
           #print axioms KuramotoNetwork.cut_balance
           #print axioms KuramotoNetwork.locked_cut_le
           #print axioms KuramotoNetwork.no_lock_of_overloaded_cut
+          #print axioms KuramotoNetwork.velocity_correction_le
+          #print axioms KuramotoNetwork.cut_error_le
+          #print axioms KuramotoNetwork.twice_cut_overload_le
+          #print axioms KuramotoNetwork.twice_cut_overload_sharp
           LEAN
           lake env lean -DwarningAsError=true /tmp/KuramotoAudit.lean | tee audit.log
           python3 - <<'PY'
           import re
           s=open("audit.log").read()
           rows=re.findall(r"'([^']+)' (?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)",s)
-          assert len(rows)==4,rows
+          assert len(rows)==8,rows
           for n,a in rows:
               assert set(filter(None,map(str.strip,a.split(",")))) <= {"propext","Classical.choice","Quot.sound"},(n,a)
           PY
