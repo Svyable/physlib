@@ -36,14 +36,14 @@ jobs:
         run: |
           set -euo pipefail
           echo 'import Physlib.Electromagnetism.ThreeDimension.ObservationArray' > /tmp/Detector.lean
-          for n in polarized_vacuum delayed_vacuum_wave magnetic_change_sum invisible_iff_directional_sum invisible_iff_mode_sums invisible_small invisible_four least_invisible_count four_le_invisible parallel_line_bound least_collinear least_two_detectors finite_array_bound least_two_lines least_three_detectors least_lattice least_tetrahedron four_wave_period four_not_invisible dense_fifth_detector dense_fifth_invisible contrast_balance contrast_group_zero contrast_proportional five_wave_constraint; do
+          for n in polarized_vacuum delayed_vacuum_wave magnetic_change_sum invisible_iff_directional_sum invisible_iff_mode_sums invisible_small invisible_four least_invisible_count four_le_invisible parallel_line_bound least_collinear least_two_detectors finite_array_bound least_two_lines least_three_detectors least_lattice least_tetrahedron four_wave_period four_not_invisible dense_fifth_detector dense_fifth_invisible contrast_balance contrast_group_zero contrast_proportional five_wave_constraint five_wave_injective; do
             echo "#print axioms Electromagnetism.ThreeDimension.$n" >> /tmp/Detector.lean
           done
           lake env lean /tmp/Detector.lean | tee audit.log
           python3 - <<'PY'
           import re
           rows = re.findall(r"depends on axioms:\s*\[([^\]]*)\]", open("audit.log").read())
-          assert len(rows) == 25, rows
+          assert len(rows) == 26, rows
           for row in rows:
               assert set(map(str.strip, row.split(","))) <= {"propext", "Classical.choice", "Quot.sound"}, row
           PY

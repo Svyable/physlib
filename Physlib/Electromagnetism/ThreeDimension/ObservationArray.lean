@@ -1027,7 +1027,7 @@ lemma five_wave_constraint {F : FreeSpace} {p : Space} {D : Set Space}
       (fun i hi j hij => (hs j).mpr (Eq.trans (by
         apply LinearMap.ext
         intro v
-        simp [relativeDelay, ← hij]) ((hs i).mp hi))) z
+        simp [relativeDelay, ← hij]) ((hs i).mp hi)))
     have e (i : Fin 4) (hi : i ∈ S) : r x i.succ + z = q i.succ + (z + L (x - p)) := by
       simp only [r, (hs i).mp hi, add_assoc, add_comm z]
     have ep (i) : r p i = q i := by simp [r]
@@ -1047,5 +1047,44 @@ lemma five_wave_constraint {F : FreeSpace} {p : Space} {D : Set Space}
   change (∑ i, (w i).e (r y i + v)) = 0 at he
   change (∑ i, (w i).b (r y i + v)) = 0 at hb
   simpa only [e, planeWave] using And.intro he hb
+
+/-- Every pair of directions in an invisible quintet must be distinct on
+an alias-free array. Padding a smaller family cannot realize the threshold. -/
+lemma five_wave_injective {F : FreeSpace} {p : Space} {D : Set Space}
+    (hp : p ∈ D) (h : NoSpatialAlias D p) (w : Fin 5 → VacuumWave F)
+    (hw : ∀ x ∈ D, ∀ t, (∑ i, planeWave (w i).e F.c (w i).dir t x) = 0 ∧
+      (∑ i, planeWave (w i).b F.c (w i).dir t x) = 0)
+    (t : Time) (y : Space)
+    (hy : ¬ ((∑ i, planeWave (w i).e F.c (w i).dir t y) = 0 ∧
+      (∑ i, planeWave (w i).b F.c (w i).dir t y) = 0)) :
+    Function.Injective (fun i => (w i).dir.unit) := by
+  intro i j hij
+  by_contra hn
+  let a := Equiv.swap (0 : Fin 5) i
+  let e := (Equiv.swap (1 : Fin 5) (a.symm j)).trans a
+  have h0 : (0 : Fin 5) ≠ a.symm j := by
+    intro eq
+    apply hn
+    simpa [a] using congrArg a eq
+  have e0 : e 0 = i := by
+    rw [show e 0 = a (Equiv.swap (1 : Fin 5) (a.symm j) 0) from rfl,
+      Equiv.swap_apply_of_ne_of_ne (by decide) h0]
+    simp [a]
+  have e1 : e 1 = j := by simp [e]
+  have re (f : VacuumWave F → V) : (∑ k, f ((w ∘ e) k)) = ∑ k, f (w k) :=
+    Equiv.sum_comp e (fun k => f (w k))
+  have eq (x : Space) (u : Time) :
+      ((∑ k, planeWave ((w ∘ e) k).e F.c ((w ∘ e) k).dir u x) = 0 ∧
+       (∑ k, planeWave ((w ∘ e) k).b F.c ((w ∘ e) k).dir u x) = 0) ↔
+      ((∑ k, planeWave (w k).e F.c (w k).dir u x) = 0 ∧
+       (∑ k, planeWave (w k).b F.c (w k).dir u x) = 0) := by
+    rw [re (fun v => planeWave v.e F.c v.dir u x), re (fun v => planeWave v.b F.c v.dir u x)]
+  obtain ⟨x, _, z, hz, _⟩ := five_wave_constraint hp h (w ∘ e)
+    (fun x hx u => (eq x u).mpr (hw x hx u)) t y (mt (eq y t).mp hy)
+  apply hz
+  change (w i).dir.unit = (w j).dir.unit at hij
+  have hi : (0 : Fin 4).succ = (1 : Fin 5) := rfl
+  apply waveContrast_eq_zero
+  simp [quintetPhase, relativeDelay, hi, e0, e1, hij]
 
 end Electromagnetism.ThreeDimension

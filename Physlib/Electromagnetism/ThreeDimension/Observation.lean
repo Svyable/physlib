@@ -714,6 +714,13 @@ def waveContrast (w : Fin 5 → VacuumWave F) (q r : Fin 5 → ℝ)
   encode F (deriv (w i.succ).e (r i.succ + z) - deriv (w i.succ).e (q i.succ + z))
     (deriv (w i.succ).b (r i.succ + z) - deriv (w i.succ).b (q i.succ + z))
 
+lemma waveContrast_eq_zero (w : Fin 5 → VacuumWave F) (q r : Fin 5 → ℝ)
+    (z : ℝ) (i : Fin 4) (h : r i.succ = q i.succ) :
+    waveContrast w q r z i = 0 := by
+  unfold waveContrast
+  rw [h, sub_self, sub_self, encode_zero]
+  exact ⟨rfl, rfl⟩
+
 private lemma polar_groups_zero (w : Fin 5 → VacuumWave F) (v : Fin 4 → Z)
     (hv : ∀ i, Polar (w i.succ).dir (v i)) (hs : ∑ i, v i = 0) (h0 : v 0 = 0)
     (S : Finset (Fin 4)) (hc : ∀ i ∈ S, ∀ j : Fin 4,
