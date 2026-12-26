@@ -53,4 +53,4 @@ theorem eq_abs_eigenvalues : TrDistance ρ σ = (1/2:ℝ) *
   rw [TrDistance, Matrix.traceNorm_Hermitian_eq_sum_abs_eigenvalues]
 
 -- Fuchs–van de Graaf inequalities
--- Relation to classical TV distance
+-- For the relation to classical TV distance, see QuantumInfo.Measurements.TraceDistance.

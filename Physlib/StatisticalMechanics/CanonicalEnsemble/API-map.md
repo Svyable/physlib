@@ -55,7 +55,10 @@ and at positive temperature so does its heat capacity. [18]
 For any normalized finite trial distribution at positive temperature, its free-energy excess
 is exactly the thermal energy times its relative entropy against equilibrium. [19]
 The equilibrium distribution uniquely minimizes the trial free energy, with zero trial
-probabilities explicitly permitted. [20]
+probabilities explicitly permitted. [20] For a reversible finite transition model,
+the instantaneous relative entropy derivative is minus the nonnegative pairwise
+entropy production. [21] It vanishes exactly when the probability ratios agree
+along every positive-conductance edge; on connected support this characterizes equilibrium. [22]
 
 ## Lean References
 
@@ -91,6 +94,11 @@ probabilities explicitly permitted. [20]
 19. Physlib/StatisticalMechanics/CanonicalEnsemble/Variational.lean — `trialHelmholtzFreeEnergy_sub_eq`
 20. Physlib/StatisticalMechanics/CanonicalEnsemble/Variational.lean — `trialHelmholtzFreeEnergy_eq_iff`,
    `trialHelmholtzFreeEnergy_pure_sub`
+
+21. Physlib/StatisticalMechanics/CanonicalEnsemble/EntropyProduction.lean —
+   `hasDerivAt_relativeEntropy_reversible`, `entropyProduction_nonneg`
+22. Physlib/StatisticalMechanics/CanonicalEnsemble/EntropyProduction.lean —
+   `entropyProduction_eq_zero_iff`, `entropyProduction_eq_zero_iff_eq`
 
 ## References
 

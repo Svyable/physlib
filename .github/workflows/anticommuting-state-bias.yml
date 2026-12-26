@@ -1,0 +1,58 @@
+name: Anticommuting state bias focused replay
+on:
+  push:
+    branches: ['research/anticommuting-state-bias']
+  pull_request:
+    paths:
+      - 'Physlib/ProbabilisticTheory/CStarAlgebra/AnticommutingBias.lean'
+      - 'Physlib/QuantumMechanics/HilbertSpaces/Qubit/Gates/PauliBias.lean'
+      - '.github/workflows/anticommuting-state-bias.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  source-and-kernel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Exact head and Lean toolchain
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "${{ github.event.pull_request.head.sha || github.sha }}"
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Source and warning-fatal audit
+        run: |
+          set -euxo pipefail
+          lake exe cache get
+          lake build Physlib.QuantumMechanics.HilbertSpaces.Qubit.Gates.PauliBias
+          lake env lean -DwarningAsError=true Physlib/ProbabilisticTheory/CStarAlgebra/AnticommutingBias.lean
+          lake env lean -DwarningAsError=true Physlib/QuantumMechanics/HilbertSpaces/Qubit/Gates/PauliBias.lean
+          ! grep -nE '\b(sorry|admit|native_decide)\b|^[[:space:]]*axiom ' Physlib/ProbabilisticTheory/CStarAlgebra/AnticommutingBias.lean Physlib/QuantumMechanics/HilbertSpaces/Qubit/Gates/PauliBias.lean
+          cat > AuditAnticommutingBias.lean <<'LEAN'
+          import Physlib.QuantumMechanics.HilbertSpaces.Qubit.Gates.PauliBias
+          #print axioms ProbabilisticTheory.State.covariance_eq_re_sub_mul
+          #print axioms ProbabilisticTheory.State.re_extend_mul_eq_zero_of_anticommuting
+          #print axioms ProbabilisticTheory.State.covarianceMatrix_anticommuting
+          #print axioms ProbabilisticTheory.State.sum_sq_le_one_of_anticommuting
+          #print axioms ProbabilisticTheory.State.repeated_identity_bias
+          #print axioms QuantumMechanics.pauli_bias_ball
+          LEAN
+          lake env lean -DwarningAsError=true AuditAnticommutingBias.lean | tee audit.log
+          python3 - <<'PY'
+          import re
+          rows = re.findall(r"'((?:ProbabilisticTheory\.State|QuantumMechanics)\.[^']+)' (?:depends on axioms: \[([^\]]*)\]|does not depend on any axioms)", open('audit.log').read())
+          assert len(rows) == 6, rows
+          for name, ax in rows:
+              assert set(filter(None,map(str.strip,ax.split(',')))) <= {'propext','Classical.choice','Quot.sound'}, (name,ax)
+          print("6 named standard-only audits")
+          PY
+      - name: Independent Lean kernel replay
+        run: |
+          set -euo pipefail
+          lake env leanchecker --verbose Physlib.ProbabilisticTheory.CStarAlgebra.AnticommutingBias
+          lake env leanchecker --verbose Physlib.QuantumMechanics.HilbertSpaces.Qubit.Gates.PauliBias

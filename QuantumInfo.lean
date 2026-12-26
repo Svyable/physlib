@@ -72,7 +72,9 @@ public import QuantumInfo.ForMathlib.Tactic.Commutes
 public import QuantumInfo.ForMathlib.Tactic.Commutes.Attribute
 public import QuantumInfo.ForMathlib.ULift
 public import QuantumInfo.ForMathlib.Unitary
+public import QuantumInfo.Measurements.NoSignalling
 public import QuantumInfo.Measurements.POVM
+public import QuantumInfo.Measurements.TraceDistance
 public import QuantumInfo.Operators.Unitary
 public import QuantumInfo.ResourceTheory.FreeState
 public import QuantumInfo.ResourceTheory.HypothesisTesting

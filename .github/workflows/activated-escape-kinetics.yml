@@ -1,0 +1,61 @@
+name: Activated escape kinetics replay
+on:
+  push:
+    branches: ['research/activated-escape-kinetics']
+  pull_request:
+    paths:
+      - 'Physlib/StatisticalMechanics/ActivatedEscape/Basic.lean'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  kernel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Exact head and toolchain
+        run: |
+          set -euxo pipefail
+          test "$(git rev-parse HEAD)" = "${{ github.event.pull_request.head.sha || github.sha }}"
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Build actual Physlib module
+        run: |
+          set -euxo pipefail
+          lake exe cache get
+          lake build Physlib.StatisticalMechanics.ActivatedEscape.Basic
+          lake env lean -DwarningAsError=true Physlib/StatisticalMechanics/ActivatedEscape/Basic.lean
+          if grep -nE '\b(sorry|admit|native_decide)\b|^[[:space:]]*axiom ' Physlib/StatisticalMechanics/ActivatedEscape/Basic.lean; then exit 1; fi
+      - name: Audit and replay actual public module
+        run: |
+          set -euxo pipefail
+          cat > /tmp/EscapeAudit.lean <<'LEAN'
+          import Physlib.StatisticalMechanics.ActivatedEscape.Basic
+          #print axioms ActivatedEscape.escapeRate_nonneg
+          #print axioms ActivatedEscape.survival_le_one
+          #print axioms ActivatedEscape.scheduleSurvival_eq_exp
+          #print axioms ActivatedEscape.escapeRate_convex
+          #print axioms ActivatedEscape.escapeRate_mean_le
+          #print axioms ActivatedEscape.escapeRate_strictConvex
+          #print axioms ActivatedEscape.escapeRate_mean_lt
+          #print axioms ActivatedEscape.scheduleSurvival_le_constant
+          #print axioms ActivatedEscape.scheduleSurvival_lt_constant
+          #print axioms ActivatedEscape.escapeRate_zero_barriers
+          #print axioms ActivatedEscape.scheduleSurvival_zero_barriers_eq_constant
+          #print axioms ActivatedEscape.escapeRateAtTemperature_eq
+          #print axioms ActivatedEscape.temperature_average_counterexample
+          LEAN
+          lake env lean -DwarningAsError=true /tmp/EscapeAudit.lean | tee audit.log
+          python3 - <<'PY'
+          import re
+          s=open("audit.log").read()
+          rows=re.findall(r"'([^']+)' (?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)",s)
+          assert len(rows)==13,rows
+          for n,a in rows:
+              assert set(filter(None,map(str.strip,a.split(",")))) <= {"propext","Classical.choice","Quot.sound"},(n,a)
+          PY
+          lake env leanchecker --verbose Physlib.StatisticalMechanics.ActivatedEscape.Basic
