@@ -5,6 +5,7 @@ Authors: Sven Hardy Benson
 -/
 module
 
+public import Mathlib.Analysis.Normed.Group.AddCircle
 public import Mathlib.Topology.Instances.AddCircle.DenseSubgroup
 import Mathlib.Algebra.Ring.Periodic
 import Mathlib.Topology.DenseEmbedding
@@ -33,11 +34,13 @@ prescribes the section maps and makes no assumption about transport between radi
 - `circuit_eq` computes the rotational transform in turns modulo one.
 - `return_iff` accounts for the common factor of the tilt denominator and four.
 - `invariant_eq_const` proves angular uniformity of continuous field-line invariants.
+- `exists_return_iff` characterizes the uniform map error needed to allow a return.
 
 ## iii. Table of contents
 
 - A. Geometry of a circuit
 - B. Rational returns and irrational invariants
+- C. Allowable error in a measured return
 
 ## iv. References
 
@@ -109,5 +112,63 @@ lemma invariant_eq_const {α : ℝ} (hα : Irrational α)
     intro θ
     rw [← circuit_eq, hinv]
   exact (dense_advance hα).equalizer hf continuous_const (funext hp.zsmul_eq)
+
+/-!
+
+## C. Allowable error in a measured return
+
+-/
+
+/-- A uniform angular error per circuit accumulates at most linearly, since the
+ideal field-line map is an isometry of the circle. -/
+lemma circuit_error {α : UnitAddCircle} {g : UnitAddCircle → UnitAddCircle} {ε : ℝ}
+    (hg : ∀ x, dist (g x) (circuit α x) ≤ ε) (θ : UnitAddCircle) (n : ℕ) :
+    dist (g^[n] θ) ((circuit α)^[n] θ) ≤ n * ε := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [Function.iterate_succ_apply', Function.iterate_succ_apply']
+    refine (dist_triangle _ (circuit α (g^[n] θ)) _).trans ?_
+    rw [Nat.cast_succ, add_mul, one_mul, add_comm ((n : ℝ) * ε)]
+    refine add_le_add (hg _) ?_
+    rwa [circuit_eq, circuit_eq, dist_add_right]
+
+/-- Spread a prescribed angular correction evenly over a positive number of circuits. -/
+private lemma exists_correction (δ : UnitAddCircle) {n : ℕ} (hn : 0 < n) :
+    ∃ e : UnitAddCircle, n • e = δ ∧ ‖e‖ ≤ ‖δ‖ / n := by
+  obtain ⟨x, hx⟩ := QuotientAddGroup.mk_surjective δ
+  change (x : UnitAddCircle) = δ at hx
+  subst δ
+  have hn' : (0 : ℝ) < n := Nat.cast_pos.mpr hn
+  let y : ℝ := (x - round x) / n
+  refine ⟨(y : UnitAddCircle), ?_, ?_⟩
+  · have hz : ((↑(round x) : ℝ) : UnitAddCircle) = 0 :=
+      (AddCircle.coe_eq_zero_iff _).mpr ⟨round x, by rw [zsmul_eq_mul, mul_one]⟩
+    rw [← AddCircle.coe_nsmul, nsmul_eq_mul, show (n : ℝ) * y = x - round x from
+      mul_div_cancel₀ _ hn'.ne', AddCircle.coe_sub, hz, sub_zero]
+  · change ‖(y : UnitAddCircle)‖ ≤ ‖(x : UnitAddCircle)‖ / n
+    refine (show ‖(y : UnitAddCircle)‖ ≤ ‖y‖ from QuotientAddGroup.norm_mk_le_norm).trans ?_
+    unfold y
+    rw [Real.norm_eq_abs, UnitAddCircle.norm_eq, abs_div, abs_of_pos hn']
+
+/-- A field-line return in exactly `n` steps, possibly with a smaller first period,
+is compatible with a uniform angular tolerance precisely when the ideal mismatch
+fits in the accumulated tolerance. A constant shift attains the bound. -/
+lemma exists_return_iff (α θ : UnitAddCircle) {n : ℕ} (hn : 0 < n) (ε : ℝ) :
+    (∃ g : UnitAddCircle → UnitAddCircle,
+      (∀ x, dist (g x) (circuit α x) ≤ ε) ∧ g^[n] θ = θ) ↔
+      ‖n • ((4 : ℕ) • α)‖ ≤ n * ε := by
+  constructor
+  · rintro ⟨g, hg, hθ⟩
+    have h := circuit_error hg θ n
+    rw [hθ, circuit_iterate, dist_comm, dist_eq_norm, add_sub_cancel_left] at h
+    exact h
+  · intro h
+    obtain ⟨e, he, hnorm⟩ := exists_correction (n • ((4 : ℕ) • α)) hn
+    refine ⟨(· + ((4 : ℕ) • α - e)), fun x => ?_, ?_⟩
+    · rw [circuit_eq, dist_add_left, dist_eq_norm, sub_right_comm, sub_self, zero_sub, norm_neg]
+      exact hnorm.trans ((div_le_iff₀' (Nat.cast_pos.mpr hn : (0 : ℝ) < n)).mpr h)
+    · rw [add_right_iterate]
+      exact show θ + n • ((4 : ℕ) • α - e) = θ by rw [smul_sub, he, sub_self, add_zero]
 
 end Plasma.Stellarator
