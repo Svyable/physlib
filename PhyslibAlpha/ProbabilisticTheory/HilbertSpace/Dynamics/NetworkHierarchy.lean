@@ -56,7 +56,7 @@ lemma mismatch_ne_one (hn : ∑ i, q i = 1) (w : Matched ι) : mismatch q w ≠ 
   apply (he i).mpr rfl
   apply sub_eq_zero.mp
   have hz : ∑ j, (probability w.1 j - q (w.2 j)) = 0 := by
-    rw [sum_sub_distrib,hs,w.2.sum_comp q,hn,sub_self]
+    rw [sum_sub_distrib,hs,Equiv.sum_comp w.2 q,hn,sub_self]
   rw [sum_eq_single_of_mem i (mem_univ _) (fun j _ hj =>
     sub_eq_zero.mpr (not_ne_iff.mp (mt (he j).mp hj)))] at hz
   exact hz
@@ -80,7 +80,7 @@ lemma optimum_le_critical (k : ℕ) :
   have hu (i j) : 0 ≤ (r i j : ℝ) := by exact_mod_cast hr i j
   apply le_sInf
   rintro x ⟨w,_,_,_,hd,rfl⟩
-  exact EReal.coe_le_coe.mpr ((le_div_iff₀ hd).mpr
+  exact EReal.coe_le_coe_iff.mpr ((le_div_iff₀ hd).mpr
     ((sharp_constant e hp hs hu).1 _ (state_pos e w.1)))
 
 include hq hn hr hb
@@ -91,7 +91,7 @@ lemma critical_lt (hk : k ≤ Fintype.card ι) (t : ℚ) :
   · rintro ⟨x,⟨w,j,hw,hm,hd,rfl⟩,hx⟩
     refine ⟨j,(best_le_iff hk).mpr ⟨w,failure_iff.mpr ⟨⟨j,le_rfl,hw⟩,?_⟩,hm⟩⟩
     rw [← Bool.not_eq_true,passes_iff e _ _ _ _ hq hb,not_le]
-    exact (div_lt_iff₀ hd).mp (EReal.coe_lt_coe.mp hx)
+    exact (div_lt_iff₀ hd).mp (EReal.coe_lt_coe_iff.mp hx)
   rintro ⟨n,h⟩
   obtain ⟨w,hw,hm⟩ := (best_le_iff hk).mp h
   obtain ⟨⟨j,_,hj⟩,hf⟩ := failure_iff.mp hw
@@ -105,17 +105,17 @@ lemma critical_lt (hk : k ≤ Fintype.card ι) (t : ℚ) :
   · have he := (sharp_constant e hp hs hu).1 _ (state_pos e w.1)
     rw [← hz,mul_zero] at hf he
     exact (hf.not_ge he).elim
-  exact ⟨_,⟨w,j,hj,hm,hd,rfl⟩,EReal.coe_lt_coe.mpr ((div_lt_iff₀ hd).mpr hf)⟩
+  exact ⟨_,⟨w,j,hj,hm,hd,rfl⟩,EReal.coe_lt_coe_iff.mpr ((div_lt_iff₀ hd).mpr hf)⟩
 
 lemma critical_full :
     critical e q r (Fintype.card ι) =
       (optimum e (fun i => q i) (fun i j => r i j) : EReal) := by
   refine le_antisymm (le_of_not_gt fun h => ?_) (optimum_le_critical e hq hn hr _)
-  obtain ⟨x,hx,hy⟩ := EReal.exists_real_btwn h
-  obtain ⟨t,ht,hu⟩ := exists_rat_btwn (EReal.coe_lt_coe.mp hx)
+  obtain ⟨x,hx,hy⟩ := EReal.exists_between_coe_real h
+  obtain ⟨t,ht,hu⟩ := exists_rat_btwn (EReal.coe_lt_coe_iff.mp hx)
   obtain ⟨n,hw⟩ := (search_complete e hq hn hr hb t).mpr ht
   exact hy.not_ge (((critical_lt e hq hn hr hb le_rfl t).mpr
-    ⟨n,winners_iff.mp hw⟩).trans (EReal.coe_lt_coe.mpr hu)).le
+    ⟨n,winners_iff.mp hw⟩).trans (EReal.coe_lt_coe_iff.mpr hu)).le
 
 lemma exact_width (hk : k + 1 ≤ Fintype.card ι) (t : ℚ) :
     (∀ᶠ n in atTop, best q r t n = k + 1) ↔
@@ -143,10 +143,10 @@ lemma width_occurs (hk : k + 1 ≤ Fintype.card ι) :
     obtain ⟨hl,hu⟩ := (exact_width e hq hn hr hb hk t).mp ht
     exact hl.trans_le hu
   intro h
-  obtain ⟨x,hx,hy⟩ := EReal.exists_real_btwn h
-  obtain ⟨y,hy',hz⟩ := EReal.exists_real_btwn hy
-  obtain ⟨t,ht,hu⟩ := exists_rat_btwn (EReal.coe_lt_coe.mp hy')
+  obtain ⟨x,hx,hy⟩ := EReal.exists_between_coe_real h
+  obtain ⟨y,hy',hz⟩ := EReal.exists_between_coe_real hy
+  obtain ⟨t,ht,hu⟩ := exists_rat_btwn (EReal.coe_lt_coe_iff.mp hy')
   exact ⟨t,(exact_width e hq hn hr hb hk t).mpr
-    ⟨hx.trans (EReal.coe_lt_coe.mpr ht),((EReal.coe_lt_coe.mpr hu).trans hz).le⟩⟩
+    ⟨hx.trans (EReal.coe_lt_coe_iff.mpr ht),((EReal.coe_lt_coe_iff.mpr hu).trans hz).le⟩⟩
 
 end QuantumRelaxation.Grid

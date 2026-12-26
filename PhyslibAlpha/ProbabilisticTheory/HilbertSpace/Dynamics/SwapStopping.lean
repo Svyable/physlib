@@ -38,7 +38,7 @@ include hq hn
 
 lemma transposed_probability (i j k : ι) :
     probability (transposed q i j).1 k = q (Equiv.swap i j k) := by
-  have hs : ∑ a, q (Equiv.swap i j a) = 1 := ((Equiv.swap i j).sum_comp q).trans hn
+  have hs : ∑ a, q (Equiv.swap i j a) = 1 := (Equiv.sum_comp (Equiv.swap i j) q).trans hn
   simp [probability,transposed,positive,hq,hs]
 
 lemma transposed_width (i j : ι) : mismatch q (transposed q i j) = 0 := by
@@ -81,8 +81,9 @@ lemma swap_iff (hij : q i < q j) (t : ℚ) :
     simp [ha,hi,hj]
   have hd (k : ι) : A (k,k) = coefficient q r 0 c (k,k) - t * q (Equiv.swap i j k) := by
     have ho : overlap c k k = 1 := by simp [overlap,c,transposed,column,squared]
-    simp only [A,coefficient,zero_mul,sub_zero,densityRatio,transposed_probability hq hn,
+    simp only [A,coefficient,zero_mul,sub_zero,densityRatio,
       ho,mul_one,mul_div_cancel₀ _ (hq k).ne']
+    rw [transposed_probability hq hn]
   rw [passes,decide_eq_true_eq,certificate_iff _ _ hp]
   change 0 ≤ ∑ x, (A x : ℝ) * log (densityRatio q c x : ℝ) ↔ _
   rw [sum_congr rfl (fun x _ => hs x),sum_sub_distrib]
@@ -90,7 +91,7 @@ lemma swap_iff (hij : q i < q j) (t : ℚ) :
     sub_nonneg,Rat.cast_le,hd,Equiv.swap_apply_left,Equiv.swap_apply_right]
   change _ ↔ t ≤ (coefficient q r 0 c (i,i) - coefficient q r 0 c (j,j)) / (q j - q i)
   rw [le_div_iff₀ (sub_pos.mpr hij)]
-  linarith
+  constructor <;> intro h <;> linarith only [h]
 
 lemma swap_stopping (hij : q i < q j) {t : ℚ} (ht : swapCeiling q r i j < t)
     {n : ℕ} (hn' : massHeight q ≤ n) : best q r t n = 0 := by

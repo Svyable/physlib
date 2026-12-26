@@ -21,15 +21,17 @@ jobs:
         run: |
           set -euo pipefail
           lake exe cache get
-          if grep -nE '\b(sorry|admit|native_decide)\b|^[[:space:]]*axiom ' PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/ProbeHeight.lean PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/NetworkHierarchy.lean PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/SwapStopping.lean; then exit 1; fi
-          lake build PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ProbeHeight PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.NetworkHierarchy PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.SwapStopping
+          if grep -nE '\b(sorry|admit|native_decide)\b|^[[:space:]]*axiom ' PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/ProbeHeight.lean PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/NetworkHierarchy.lean PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/SwapStopping.lean PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/CutStopping.lean; then exit 1; fi
+          lake build PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ProbeHeight PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.NetworkHierarchy PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.SwapStopping PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.CutStopping
           lake env lean -DwarningAsError=true PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/ProbeHeight.lean
           lake env lean -DwarningAsError=true PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/NetworkHierarchy.lean
           lake env lean -DwarningAsError=true PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/SwapStopping.lean
+          lake env lean -DwarningAsError=true PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/CutStopping.lean
           cat > /tmp/Regression.lean <<'LEAN'
           import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ProbeHeight
           import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.NetworkHierarchy
           import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.SwapStopping
+          import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.CutStopping
           open QuantumRelaxation.Grid QuantumRelaxation.Blindness
           #eval probeHeight (probe 1 0 0 3)
           #eval probeHeight (probe 1 1 1 4)
@@ -47,6 +49,7 @@ jobs:
           import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ProbeHeight
           import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.NetworkHierarchy
           import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.SwapStopping
+          import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.CutStopping
           #print axioms QuantumRelaxation.Grid.digit_mem
           #print axioms QuantumRelaxation.Grid.gate_mem
           #print axioms QuantumRelaxation.Grid.word_mem
@@ -65,15 +68,17 @@ jobs:
           #print axioms QuantumRelaxation.Grid.transposed_width
           #print axioms QuantumRelaxation.Grid.swap_iff
           #print axioms QuantumRelaxation.Grid.swap_stopping
+          #print axioms QuantumRelaxation.Grid.diagonal_pass
+          #print axioms QuantumRelaxation.Grid.cut_cutoff
           LEAN
           lake env lean /tmp/Audit.lean | tee audit.log
           python3 - <<'PY'
           import re
           rows = re.findall(r"depends on axioms:\s*\[([^\]]*)\]", open("audit.log").read())
-          assert len(rows) == 18, rows
+          assert len(rows) == 20, rows
           for row in rows:
               assert set(map(str.strip, row.split(","))) <= {"propext", "Classical.choice", "Quot.sound"}
           PY
-          for mod in PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ProbeHeight PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.NetworkHierarchy PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.SwapStopping; do
+          for mod in PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ProbeHeight PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.NetworkHierarchy PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.SwapStopping PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.CutStopping; do
             lake env leanchecker --verbose "$mod"
           done
