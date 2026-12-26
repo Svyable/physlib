@@ -25,6 +25,7 @@ The functional operators below are used on polynomial restrictions.
 
 - `geodesic_plus` computes the plus component by second derivatives.
 - `div_realize` relates the two versions of the fourth-order operator.
+- `source_attained` certifies unit source norm on the equator.
 - `quarter_fails_geodesic` exhibits a potential depending only on direction.
 
 ## iii. Table of contents
@@ -97,6 +98,28 @@ private lemma tangent (a b t : ℝ) :
 /-!
 ## B. Great-circle derivatives
 -/
+
+private lemma rotated_gram (x y x' y' t : ℝ) :
+    (Real.cos t * x + Real.sin t * y) * (Real.cos t * x' + Real.sin t * y') +
+    (Real.cos t * y - Real.sin t * x) * (Real.cos t * y' - Real.sin t * x') =
+    x * x' + y * y' := by
+  calc
+    _ = (Real.sin t ^ 2 + Real.cos t ^ 2) * (x * x' + y * y') := by ring
+    _ = _ := by rw [Real.sin_sq_add_cos_sq, one_mul]
+
+/-- The first great-circle path stays on the orthonormal frame bundle. -/
+lemma alongEast_frame {v : Entries} (h : IsFrame v) (t : ℝ) : IsFrame (alongEast v t) := by
+  intro i j
+  rw [← h i j]
+  simp only [gram, coord, east, north, mkDerivation_X, map_add, map_mul, eval_X, alongEast]
+  rw [rotated_gram]
+
+/-- The perpendicular great-circle path also stays on the frame bundle. -/
+lemma alongNorth_frame {v : Entries} (h : IsFrame v) (t : ℝ) : IsFrame (alongNorth v t) := by
+  intro i j
+  rw [← h i j]
+  simp only [gram, coord, east, north, mkDerivation_X, map_add, map_mul, eval_X, alongNorth]
+  rw [add_right_comm, rotated_gram, add_right_comm]
 
 /-- First rotation is differentiation along an actual parallel frame. -/
 lemma alongEast_derivative (v : Entries) (t : ℝ) (p : Field) :
@@ -189,6 +212,16 @@ lemma div_realize (p : Field) :
     funext v
     simp [realize]
   simp only [divFn, plus_realize, crossFn, dx_realize, dy_realize, ha, hs, cross, doubleDiv]
+
+/-- The upper bound on the source is attained on the equator. -/
+lemma source_attained :
+    ∃ v, IsFrame v ∧ divFn (plusFn (realize skyPotential))
+      (crossFn (realize skyPotential)) v / 2 = 1 := by
+  let v := alongEast pole (Real.pi / 2)
+  have h : IsFrame v := alongEast_frame pole_frame _
+  refine ⟨v, h, ?_⟩
+  rw [div_realize, realize, source_equation h]
+  norm_num [skySource, pattern, skyX, skyY, v, alongEast, pole]
 
 /-- The counterexample also holds with ordinary real derivatives. The potential
 is a function of the radial vector alone, even though we differentiate on frames. -/
