@@ -1,0 +1,161 @@
+name: Verify mirror, collector and Gardner proofs
+on:
+  push:
+    branches: ['verify/mirror-collector-gardner']
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 32
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Install pinned Lean and mathlib
+        run: |
+          set -euo pipefail
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          export PATH="$HOME/.elan/bin:$PATH"
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          lean --version
+          lake exe cache get Mathlib.Basic.Real.Basic Mathlib.Algebra.Order.Rearrangement Mathlib.Data.Fintype.Perm Mathlib.Algebra.BigOperators.Ring.Finset Mathlib.Algebra.Order.BigOperators.Group.Finset Mathlib.Tactic.NormNum Mathlib.Tactic.Linarith Mathlib.Tactic.Ring Mathlib.Topology.Algebra.Ring.Real Mathlib.Topology.Order.IntermediateValue
+      - name: Check source revisions, kernel replay and regression examples
+        run: |
+          set -euo pipefail
+          check_revision() {
+            git checkout --detach "$1"
+            test "$(git rev-parse HEAD)" = "$1"
+            module="$2"
+            src="$(echo "$module" | tr '.' '/').lean"
+            if grep -nE '\b(sorry|admit|axiom|native_decide)\b' "$src"; then exit 1; fi
+            lake build "$module"
+            lake env lean -DwarningAsError=true "$src"
+            lake env leanchecker --verbose "$module"
+          }
+          check_revision 2c8e0c3418a6d64115e345336ca0588d5578f3bf PhyslibAlpha.ClassicalMechanics.ChargedParticle.MirrorConverter
+          cat >/tmp/ProofAudit.lean <<'LEAN'
+          import PhyslibAlpha.ClassicalMechanics.ChargedParticle.MirrorConverter
+          import Mathlib.Tactic.NormNum
+          open ClassicalMechanics ClassicalMechanics.ChargedParticle DirectConverter
+          #print axioms ClassicalMechanics.ChargedParticle.mirrorCurrent_eq
+          #print axioms ClassicalMechanics.ChargedParticle.lt_exitVoltage_iff
+          #print axioms ClassicalMechanics.ChargedParticle.exists_positive_mirror_net_iff
+          #print axioms ClassicalMechanics.ChargedParticle.mirror_power_balance
+          #print axioms ClassicalMechanics.ChargedParticle.mirror_power_le_incident
+          noncomputable def ion : ChargedParticle := ⟨1, 1, by norm_num⟩
+          noncomputable def T (b : Bool) : ℝ := if b then 6 else 4
+          noncomputable def μ (_ : Bool) : ℝ := 1
+          noncomputable def I (_ : Bool) : ℝ := 2
+          example : power (ion.exitVoltage T μ 1) (peakCurrent T μ I 4) 2 = 4 ∧
+              power (ion.exitVoltage T μ 1) (peakCurrent T μ I 1) 2 = 8 := by
+            norm_num [power, exitVoltage, peakCurrent, T, μ, I, ion]
+          example : power (ion.exitVoltage T μ 1) (peakCurrent T μ I 4) 5 = 0 := by
+            norm_num [power, exitVoltage, peakCurrent, T, μ, I, ion]
+          LEAN
+          lake env lean -DwarningAsError=true /tmp/ProofAudit.lean | tee -a /tmp/axioms.log
+          check_revision ce99481de085e19885bdf3b538d23ca1f3eec5ee PhyslibAlpha.ClassicalMechanics.ChargedParticle.DirectConverter
+          cat >/tmp/ProofAudit.lean <<'LEAN'
+          import PhyslibAlpha.ClassicalMechanics.ChargedParticle.DirectConverter
+          import Mathlib.Tactic.NormNum
+          open ClassicalMechanics.DirectConverter
+          #print axioms ClassicalMechanics.DirectConverter.power_balance
+          #print axioms ClassicalMechanics.DirectConverter.power_le_incident
+          #print axioms ClassicalMechanics.DirectConverter.tailCurrent_nonneg
+          #print axioms ClassicalMechanics.DirectConverter.exists_threshold_of_pos
+          #print axioms ClassicalMechanics.DirectConverter.exists_positive_net_iff
+          #print axioms ClassicalMechanics.DirectConverter.power_lt_incident_of_pos
+          noncomputable def stop (b : Bool) : ℝ := if b then 5 else 2
+          noncomputable def amps (b : Bool) : ℝ := if b then 1 else 3
+          example : power stop amps 2 = 2 ∧ power stop amps (19 / 10) = 38 / 5 ∧
+              residual stop amps 2 = 3 ∧ rejected stop amps 2 = 6 := by
+            norm_num [power, residual, rejected, stop, amps]
+          example : ¬ ∃ V : ℝ, 0 ≤ V ∧ 0 < power stop amps V - 8 := by
+            rw [exists_positive_net_iff stop amps (by intro b; cases b <;> norm_num [amps])
+              (by norm_num)]
+            simp only [not_exists]
+            intro b
+            cases b <;> norm_num [tailCurrent, stop, amps]
+          example : ∃ V : ℝ, 0 ≤ V ∧ 0 < power stop amps V - 7 := by
+            exact ⟨19 / 10, by norm_num, by norm_num [power, stop, amps]⟩
+          example : power (fun _ : Bool => 2) amps 2 = 0 ∧
+              tailCurrent (fun _ : Bool => 2) amps 2 = 4 := by
+            norm_num [power, tailCurrent, amps]
+          LEAN
+          lake env lean -DwarningAsError=true /tmp/ProofAudit.lean | tee -a /tmp/axioms.log
+          check_revision 73471e492ce999563e6401453d9bd33918770783 PhyslibAlpha.KineticTheory.Gardner
+          cat >/tmp/ProofAudit.lean <<'LEAN'
+          import PhyslibAlpha.KineticTheory.Gardner
+          import Mathlib.Tactic.Linarith
+          import Mathlib.Tactic.NormNum
+          open KineticTheory.Gardner
+          #print axioms KineticTheory.Gardner.groundEnergy_le
+          #print axioms KineticTheory.Gardner.exists_groundEnergy
+          #print axioms KineticTheory.Gardner.availableEnergy_nonneg
+          #print axioms KineticTheory.Gardner.energy_sub_swap
+          #print axioms KineticTheory.Gardner.availableEnergy_eq_zero_iff
+          #print axioms KineticTheory.Gardner.energy_mix
+          #print axioms KineticTheory.Gardner.groundEnergy_add_le_mix
+          #print axioms KineticTheory.Gardner.groundEnergy_add_le_diffuse
+          #print axioms KineticTheory.Gardner.release_add_loss_le_availableEnergy
+          noncomputable def E (b : Bool) : ℝ := if b then 3 else 0
+          noncomputable def f (b : Bool) : ℝ := if b then 4 else 0
+          lemma spacing : ∀ a b, a ≠ b → 3 ≤ |E a - E b| := by
+            intro a b
+            cases a <;> cases b <;> norm_num [E]
+          lemma ground : groundEnergy E f = 0 := by
+            apply le_antisymm
+            · refine (groundEnergy_le E f (Equiv.swap true false)).trans ?_
+              norm_num [energy, E, f]
+            · obtain ⟨σ, h⟩ := exists_groundEnergy E f
+              rw [h]
+              cases hσ : σ true <;> norm_num [energy, f, hσ, E]
+          example : availableEnergy E f = 12 ∧
+              energy E f - energy E (diffuse f [(true,false)]) = 6 ∧
+              transferred f [(true,false)] * 3 = 6 := by
+            unfold availableEnergy
+            rw [ground]
+            norm_num [energy, diffuse, transferred, mix, f, E]
+          example : availableEnergy (fun _ : Bool => 2) f = 0 := by
+            rw [availableEnergy_eq_zero_iff]
+            simp
+          #print axioms KineticTheory.Gardner.release_le_transferred_mul
+          #print axioms KineticTheory.Gardner.release_mul_le_availableEnergy_mul
+          #print axioms KineticTheory.Gardner.release_mix_eq_half_of_ground_swap
+          #print axioms KineticTheory.Gardner.release_mix_eq_half_of_two_cells
+          example (steps : List (Bool × Bool)) :
+              energy E f - energy E (diffuse f steps) ≤ 6 := by
+            have hd : ∀ a b, |E a - E b| ≤ 3 := by
+              intro a b
+              cases a <;> cases b <;> norm_num [E]
+            have h := release_mul_le_availableEnergy_mul E f steps (by norm_num : (0 : ℝ) ≤ 3) spacing hd
+            have hA : availableEnergy E f = 12 := by
+              unfold availableEnergy
+              rw [ground]
+              norm_num [energy, E, f]
+            rw [hA] at h
+            linarith
+          example : ¬ (energy E f - energy E (diffuse f [(true,false)]) ≤ availableEnergy E f / 3) := by
+            unfold availableEnergy
+            rw [ground]
+            norm_num [energy, diffuse, mix, E, f]
+          example : ¬ (energy E f - energy (E ∘ Equiv.swap true false) (diffuse f []) ≤
+              availableEnergy E f / 2) := by
+            unfold availableEnergy
+            rw [ground]
+            norm_num [energy, diffuse, E, f]
+          example : ¬ (energy (fun _ => 1) f - energy (fun _ => 1) (diffuse f [(true,false)]) +
+              transferred f [(true,false)] * 1 ≤ availableEnergy (fun _ => 1) f) := by
+            rw [(availableEnergy_eq_zero_iff _ _).mpr (by simp)]
+            norm_num [energy, diffuse, mix, transferred, f]
+          LEAN
+          lake env lean -DwarningAsError=true /tmp/ProofAudit.lean | tee -a /tmp/axioms.log
+          python3 - <<'PY'
+          import re
+          rows = re.findall(r"'([^']+)' depends on axioms:\s*\[([^\]]*)\]", open("/tmp/axioms.log").read())
+          assert len({name for name, _ in rows}) == 24, rows
+          for name, axioms in rows:
+              assert set(map(str.strip, axioms.split(','))) <= {'propext', 'Classical.choice', 'Quot.sound'}, name
+          print("All 24 declarations use only standard axioms.")
+          PY
