@@ -24,18 +24,18 @@ A cyclic drive restores the energy function. The system state need not return.
 
 ## ii. Key results
 
-* `netWork_eq` accounts for auxiliary depletion and losses on any prefix.
-* `cyclic_bound` bounds net extracted work by the initial excitation energy.
-* `vacuum_bound` and `vacuum_eq_iff` give the sharp ground-state result.
+- `netWork_eq` accounts for auxiliary depletion and losses on any prefix.
+- `cyclic_bound` bounds net extracted work by the initial excitation energy.
+- `vacuum_bound` and `vacuum_eq_iff` give the sharp ground-state result.
 
 ## iii. Table of contents
 
-* A. Local energy balance
-* B. Cyclic protocols
+- A. Local energy balance
+- B. Cyclic protocols
 
 ## iv. References
 
-* None.
+- None.
 -/
 
 @[expose] public section
