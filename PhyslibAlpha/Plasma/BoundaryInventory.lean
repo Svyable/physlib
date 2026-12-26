@@ -105,7 +105,7 @@ lemma inventory_balance (t : ℝ) (μ : Measure ℝ) [SFinite μ]
   refine transport_balance (measurePreserving_flow t μ)
     (measurePreserving_flow (-t) μ).measurable ?_ hf hA
   rintro ⟨v, θ⟩
-  simp [flow, neg_mul, AddCircle.coe_neg]
+  simp [flow, neg_mul]
 
 end FreeStreaming
 
