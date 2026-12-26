@@ -1,0 +1,57 @@
+name: Replay Newtonian tidal curvature
+on:
+  push:
+    branches: ['verify/newtonian-tidal-curvature']
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          ref: 3e14cf4ea566eb4e314445eef8aa59d551bacb2b
+      - name: Confirm source and install Lean
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "3e14cf4ea566eb4e314445eef8aa59d551bacb2b"
+          cat lean-toolchain
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Build and replay the module
+        run: |
+          set -euo pipefail
+          lake exe cache get
+          lake build PhyslibAlpha.Relativity.General.Metrics.Linearized.NewtonianTidal
+          lake env lean -DwarningAsError=true PhyslibAlpha/Relativity/General/Metrics/Linearized/NewtonianTidal.lean
+          lake env leanchecker --verbose PhyslibAlpha.Relativity.General.Metrics.Linearized.NewtonianTidal
+      - name: Check diagonal cancellation and audit the public lemmas
+        run: |
+          set -euo pipefail
+          cat > /tmp/TidalAudit.lean <<'LEAN'
+          import PhyslibAlpha.Relativity.General.Metrics.Linearized.NewtonianTidal
+          open GeneralRelativity.Metrics.Linearized
+          open scoped SpaceTime
+          example {d : ℕ} {Φ : SpaceTime d → ℝ} (h : Differentiable ℝ Φ)
+              (x : SpaceTime d) (i j : Fin d) :
+              linearizedRiemann (newtonianPerturbation Φ) x (.inr i) (.inl 0) (.inr i) (.inl 0) -
+              linearizedRiemann (newtonianPerturbation Φ) x (.inr j) (.inl 0) (.inr j) (.inl 0) =
+              ∂_ (.inr j) (∂_ (.inr j) Φ) x - ∂_ (.inr i) (∂_ (.inr i) Φ) x := by
+            simp only [linearizedRiemann_newtonian_tidal h, if_pos rfl]
+            ring
+          #print axioms GeneralRelativity.Metrics.Linearized.linearizedChristoffel_newtonian_time
+          #print axioms GeneralRelativity.Metrics.Linearized.linearizedChristoffel_newtonian_mixed
+          #print axioms GeneralRelativity.Metrics.Linearized.linearizedRiemann_newtonian_tidal
+          #print axioms GeneralRelativity.Metrics.Linearized.linearizedRiemann_newtonian_tidal_symm
+          #print axioms GeneralRelativity.Metrics.Linearized.linearizedRicci_newtonian_time
+          LEAN
+          lake env lean -DwarningAsError=true /tmp/TidalAudit.lean | tee audit.log
+          python3 - <<'PY'
+          import re
+          rows=re.findall(r"'([^']+)' (?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)",open("audit.log").read())
+          assert len(rows)==5,rows
+          for n,a in rows:
+              assert set(filter(None,map(str.strip,a.split(",")))) <= {"propext","Classical.choice","Quot.sound"},(n,a)
+          PY
