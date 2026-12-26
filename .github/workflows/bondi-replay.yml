@@ -15,12 +15,12 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
-          ref: 669a2422a7d6e05fe1c4de6aeafa25637e6f3005
+          ref: 617f7bc39d3f4acd1da26588b2eea417f535ab39
       - name: Confirm source and install Lean
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "669a2422a7d6e05fe1c4de6aeafa25637e6f3005"
-          if grep -nE '\b(sorry|admit|native_decide|axiom)\b' PhyslibAlpha/Relativity/General/Bondi/SpinTwo.lean; then exit 1; fi
+          test "$(git rev-parse HEAD)" = "617f7bc39d3f4acd1da26588b2eea417f535ab39"
+          if grep -nE '\b(sorry|admit|native_decide|axiom)\b' PhyslibAlpha/Relativity/General/Bondi/SpinTwo.lean PhyslibAlpha/Relativity/General/Bondi/SkyPolynomial.lean; then exit 1; fi
           cat lean-toolchain
           curl --retry 5 --retry-all-errors -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
@@ -32,24 +32,45 @@ jobs:
           LAKE_CONFIG="$PWD/lake-cache.toml" lake cache get --scope="$scope/physlib" || echo "No core cache"
           if test -d .lake/cache/revisions/Physlib; then mv .lake/cache/revisions/Physlib /tmp/core-revisions; fi
           LAKE_CONFIG="$PWD/lake-cache.toml" lake cache get --scope="$scope/alpha" || echo "No alpha cache"
-          lake build PhyslibAlpha.Relativity.General.Bondi.SpinTwo
+          if ! lake build PhyslibAlpha.Relativity.General.Bondi.SpinTwo PhyslibAlpha.Relativity.General.Bondi.SkyPolynomial; then
+            cat > /tmp/Combined.lean <<'LEAN'
+          import Mathlib.Algebra.MvPolynomial.Derivation
+          import Mathlib.RingTheory.Derivation.Lie
+          import Mathlib.Basic.Real.Basic
+          import Mathlib.Tactic.Ring
+          import Mathlib.Tactic.Abel
+          import Mathlib.Tactic.NormNum
+          LEAN
+            sed -n '/^namespace GeneralRelativity.Bondi/,$p' PhyslibAlpha/Relativity/General/Bondi/SpinTwo.lean >> /tmp/Combined.lean
+            sed -n '/^namespace GeneralRelativity.Bondi/,$p' PhyslibAlpha/Relativity/General/Bondi/SkyPolynomial.lean >> /tmp/Combined.lean
+            lake env lean /tmp/Combined.lean
+            exit 1
+          fi
           lake env lean -DwarningAsError=true PhyslibAlpha/Relativity/General/Bondi/SpinTwo.lean
           lake env leanchecker --verbose PhyslibAlpha.Relativity.General.Bondi.SpinTwo
+          lake env lean -DwarningAsError=true PhyslibAlpha/Relativity/General/Bondi/SkyPolynomial.lean
+          lake env leanchecker --verbose PhyslibAlpha.Relativity.General.Bondi.SkyPolynomial
       - name: Audit public declarations
         run: |
           set -euo pipefail
           cat > /tmp/TidalAudit.lean <<'LEAN'
           import PhyslibAlpha.Relativity.General.Bondi.SpinTwo
+          import PhyslibAlpha.Relativity.General.Bondi.SkyPolynomial
           #print axioms GeneralRelativity.Bondi.Sky.horizontal
           #print axioms GeneralRelativity.Bondi.Sky.spin_law
           #print axioms GeneralRelativity.Bondi.Sky.electric_divergence
           #print axioms GeneralRelativity.Bondi.Sky.magnetic_divergence
+          #print axioms GeneralRelativity.Bondi.Sky.lap_gram
+          #print axioms GeneralRelativity.Bondi.Sky.lap_coeff
+          #print axioms GeneralRelativity.Bondi.Sky.lap_add
+          #print axioms GeneralRelativity.Bondi.Sky.lap_sub
+          #print axioms GeneralRelativity.Bondi.Sky.lap_mono
           LEAN
           lake env lean -DwarningAsError=true /tmp/TidalAudit.lean | tee audit.log
           python3 - <<'PY'
           import re
           rows=re.findall(r"'([^']+)' (?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)",open("audit.log").read())
-          assert len(rows)==4,rows
+          assert len(rows)==9,rows
           for n,a in rows:
               assert set(filter(None,map(str.strip,a.split(",")))) <= {"propext","Classical.choice","Quot.sound"},(n,a)
           PY
