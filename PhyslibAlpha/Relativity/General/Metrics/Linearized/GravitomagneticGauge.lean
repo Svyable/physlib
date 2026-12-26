@@ -24,7 +24,7 @@ It does not preserve the assumption that the spatial block is stationary.
 ## ii. Key results
 
 - `exists_gaugeTransform_prescribed_gradient` realizes any chosen value of one gradient
-  component at a point while preserving the full curvature there.
+  component at a point while preserving curvature wherever the perturbation is smooth.
 - `pureGauge_gradient` computes the change starting from flat spacetime.
 
 ## iii. Table of contents
@@ -101,8 +101,10 @@ lemma pureGauge_gradient (hjk : j ≠ k) (a : ℝ) (x : SpaceTime d) :
       (.inl 0) j k) x = 2 * a := by
   rw [MetricPerturbation.deriv_columnCurl
     (MetricPerturbation.pureGauge_isC2At (cubicDisplacement_contDiff j k a) x)]
-  simp only [cubic_parallel hjk, cubic_transverse, SpaceTime.deriv_const_at,
-    quadratic_second, sub_zero]
+  have hz : ∂_ (.inr k) (fun _ : SpaceTime d => (0 : ℝ)) = fun _ => (0 : ℝ) :=
+    funext fun y => SpaceTime.deriv_const_at _ _ y
+  simp only [cubic_parallel hjk, cubic_transverse, quadratic_second, hz]
+  rw [SpaceTime.deriv_const_at, sub_zero]
 
 /-!
 ## B. Prescribing the gradient at fixed curvature
@@ -125,16 +127,16 @@ private lemma gradient_add_cubic {P : MetricPerturbation d} {x : SpaceTime d}
   ring
 
 /-- For any prescribed reading, a smooth gauge realizes that reading at the observation point
-without changing any component of the linearized Riemann tensor there. -/
+without changing any component of linearized curvature anywhere the perturbation is C². -/
 lemma exists_gaugeTransform_prescribed_gradient {P : MetricPerturbation d} {x : SpaceTime d}
     (hP : P.IsC2At x) (hjk : j ≠ k) (r : ℝ) :
     ∃ ξ : SpaceTime d → SpaceTime d, (∀ μ, ContDiff ℝ 3 (fun y => ξ y μ)) ∧
       ∂_ (.inr j) ((P.gaugeTransform ξ).columnCurl (.inl 0) j k) x = r ∧
-      ∀ ρ σ μ ν, linearizedRiemann (P.gaugeTransform ξ) x ρ σ μ ν =
-        linearizedRiemann P x ρ σ μ ν := by
+      ∀ y, P.IsC2At y → ∀ ρ σ μ ν, linearizedRiemann (P.gaugeTransform ξ) y ρ σ μ ν =
+        linearizedRiemann P y ρ σ μ ν := by
   let a := (r - ∂_ (.inr j) (P.columnCurl (.inl 0) j k) x) / 2
   refine ⟨cubicDisplacement j k a, cubicDisplacement_contDiff j k a, ?_,
-    linearizedRiemann_gaugeTransform hP (cubicDisplacement_contDiff j k a)⟩
+    fun _ hy => linearizedRiemann_gaugeTransform hy (cubicDisplacement_contDiff j k a)⟩
   rw [gradient_add_cubic hP hjk]
   unfold a
   ring
