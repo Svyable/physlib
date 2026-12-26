@@ -811,6 +811,7 @@ public import Physlib.Thermodynamics.HeatNetwork.ConnectivityExamples
 public import Physlib.Thermodynamics.HeatNetwork.Convergence
 public import Physlib.Thermodynamics.HeatNetwork.ConvergenceExamples
 public import Physlib.Thermodynamics.HeatNetwork.EulerConsensus
+public import Physlib.Thermodynamics.HeatNetwork.EulerConvergence
 public import Physlib.Thermodynamics.HeatNetwork.Examples
 public import Physlib.Thermodynamics.IdealGas.Basic
 public import Physlib.Thermodynamics.Temperature.Basic
