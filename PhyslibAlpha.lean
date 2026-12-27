@@ -577,6 +577,7 @@ public import PhyslibAlpha.Plasma.CubicTransport
 public import PhyslibAlpha.Plasma.CurrentExtrema
 public import PhyslibAlpha.Plasma.CurrentObstruction
 public import PhyslibAlpha.Plasma.FieldZero
+public import PhyslibAlpha.Plasma.FreeOffset
 public import PhyslibAlpha.Plasma.JoinIdentification
 public import PhyslibAlpha.Plasma.KineticDrift
 public import PhyslibAlpha.Plasma.KineticTracking
