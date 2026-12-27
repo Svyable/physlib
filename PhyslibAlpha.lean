@@ -573,6 +573,7 @@ public import PhyslibAlpha.Plasma.BallisticZero
 public import PhyslibAlpha.Plasma.BoundaryReflection
 public import PhyslibAlpha.Plasma.CathodeStability
 public import PhyslibAlpha.Plasma.ChargeTransport
+public import PhyslibAlpha.Plasma.CubicEscape
 public import PhyslibAlpha.Plasma.CubicTransport
 public import PhyslibAlpha.Plasma.CurrentExtrema
 public import PhyslibAlpha.Plasma.CurrentObstruction
@@ -585,6 +586,7 @@ public import PhyslibAlpha.Plasma.InitialLoss
 public import PhyslibAlpha.Plasma.JoinIdentification
 public import PhyslibAlpha.Plasma.KineticDrift
 public import PhyslibAlpha.Plasma.KineticTracking
+public import PhyslibAlpha.Plasma.MirrorSheet
 public import PhyslibAlpha.Plasma.OrderedCharge
 public import PhyslibAlpha.Plasma.OrderedMotion
 public import PhyslibAlpha.Plasma.OrderedExpansion
