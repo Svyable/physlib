@@ -92,7 +92,7 @@ private lemma scalarGrowth {f g : ℝ → ℝ}
   linarith
 
 /-- Derivative domination preserves the initial slack on both sides. -/
-private lemma integrate {f g a b : ℝ → ℝ} (ht : 0 ≤ t)
+lemma integrate {f g a b : ℝ → ℝ} (ht : 0 ≤ t)
     (df : ∀ u ∈ Icc 0 t, HasDerivAt f (a u) u)
     (dg : ∀ u ∈ Icc 0 t, HasDerivAt g (b u) u)
     (hb : ∀ u ∈ Icc 0 t, |a u| ≤ b u) :
