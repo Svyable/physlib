@@ -601,7 +601,10 @@ public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.CutAlgorith
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.CutCheck
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.CutGradient
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.CutMixing
+public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.CutPairs
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.CutPoincare
+public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.CutReset
+public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.CutRows
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.CutSharpness
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.CutStopping
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.CutVariation

@@ -6,7 +6,7 @@ Authors: Sven Hardy Benson
 module
 
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.CutAlgorithm
-public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.CutMixing
+public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.CutRows
 
 /-!
 # Sharp unequal-mass cuts for quantum entropy contraction
@@ -18,7 +18,7 @@ conditional resampling and total jump rates at least as fast as the binary
 optimum suffice on a lumpable cut. These conditions allow self jumps.
 
 ## ii. Key results
-* `exact_iff_lumpable` characterizes equality under the two rate floors.
+* `pair_exact_iff` characterizes equality under the two rate floors.
 * `certified_interval` transfers both rational endpoints to the quantum rate.
 
 ## iii. Table of contents
@@ -27,7 +27,7 @@ optimum suffice on a lumpable cut. These conditions allow self jumps.
 * C. Rational certificates
 
 ## iv. References
-Uses the results in CutAlgorithm and CutMixing.
+Uses the results in CutAlgorithm and CutRows.
 -/
 
 @[expose] public section
@@ -52,9 +52,9 @@ lemma block_positive (h : Network q r m g) (hs : ∑ i ∈ side s true, q i = u)
   · linarith only [h.norm,hs,hv,sides_add s q]
   exact hs.symm ▸ hu
 
-lemma lift_cut (h : Network q r m g) (hs : ∑ i ∈ side s true, q i = u)
-    (hu : 0 < u) (hv : u < 1) (hl : Lumpable r s) (hr : InternalFloor q r s a)
-    (ha : 0 ≤ a) (hc : a ∈ cutRates q r s u) : PopulationBound q r a := by
+lemma lift_pair (h : Network q r m g) (hs : ∑ i ∈ side s true, q i = u)
+    (hu : 0 < u) (hv : u < 1) (hl : Lumpable r s) (hr : PairFloor q r s a)
+    (hc : a ∈ cutRates q r s u) : PopulationBound q r a := by
   intro p hp hn
   have hb := block_positive h hs hu hv
   have hp' (b) : 0 < ∑ i ∈ side s b, p i := by
@@ -80,12 +80,36 @@ lemma lift_cut (h : Network q r m g) (hs : ∑ i ∈ side s true, q i = u)
       unfold w
       linarith only [sides_add s p,hn]
     simp [hs,f,mul_div_cancel₀ _ hu.ne',w]
-  have he := mixing_bound h hl hr ha hb hx hf hm
+  have he := pair_mixing h hl hr hb hx hf hm
   rw [block_gap h hm,directed_eq h,directed_eq h] at he
   simp only [hx'] at he
   have ht : a*classicalD q (fun i => q i*f (s i)) ≤
       classicalI q r (fun i => q i*f (s i)) := hc w hw hw'
   linarith only [he,ht]
+
+lemma lift_cut (h : Network q r m g) (hs : ∑ i ∈ side s true, q i = u)
+    (hu : 0 < u) (hv : u < 1) (hl : Lumpable r s) (hr : InternalFloor q r s a)
+    (_ha : 0 ≤ a) (hc : a ∈ cutRates q r s u) : PopulationBound q r a :=
+  lift_pair h hs hu hv hl (pair_of_internal h (block_positive h hs hu hv) hr) hc
+
+lemma cut_downward (h : Network q r m g) (hs : ∑ i ∈ side s true, q i = u)
+    (hu : 0 < u) (hv : u < 1) (ht : t ∈ cutRates q r s u) (ha : a ≤ t) :
+    a ∈ cutRates q r s u := by
+  intro w hw hw'
+  refine le_trans (mul_le_mul_of_nonneg_right ha ?_) (ht w hw hw')
+  let v := splitRatio s u w
+  have hn : ∑ i, q i*v i = 1 := by simpa using split_sum h.norm hs hu hv w (fun _ => 1)
+  have hp (i) : 0 < v i := by
+    have := sub_pos.mpr hv
+    have := sub_pos.mpr hw'
+    unfold v splitRatio
+    split <;> positivity
+  have hh : 0 ≤ ∑ i, q i*edgeKL (v i) 1 :=
+    sum_nonneg fun i _ => mul_nonneg (h.positive i).le (edge_nonnegative (hp _) one_pos)
+  simp only [edgeKL,log_one,sub_zero,mul_add,mul_sub,mul_one,sum_add_distrib,
+    sum_sub_distrib,hn,h.norm,sub_add_cancel] at hh
+  rw [density_entropy h]
+  exact hh
 
 variable [Nontrivial ι] (e : OrthonormalBasis ι ℂ H)
 
@@ -96,6 +120,14 @@ lemma quantum_lower (h : Network q r m g) (hs : ∑ i ∈ side s true, q i = u)
     a ≤ optimum e q r :=
   (sharp_constant e h.positive h.norm h.rates).2
     (lift_population e h (lift_cut h hs hu hv hl hr ha hc) hi)
+
+/-- Any lower endpoint below the binary optimum can be checked directly. -/
+lemma pair_lower (h : Network q r m g) (hs : ∑ i ∈ side s true, q i = u)
+    (hu : 0 < u) (hv : u < 1) (hl : Lumpable r s) (hr : PairFloor q r s a)
+    (hi : ∀ i, a ≤ outRate r i) (ht : t ∈ cutRates q r s u) (ha : a ≤ t) :
+    a ≤ optimum e q r :=
+  (sharp_constant e h.positive h.norm h.rates).2
+    (lift_population e h (lift_pair h hs hu hv hl hr (cut_downward h hs hu hv ht ha)) hi)
 
 /-! ## B. Equality and obstruction -/
 
@@ -121,6 +153,15 @@ lemma strict_of_not_lumpable (h : Network q r m g) (hs : ∑ i ∈ side s true, 
     optimum e q r < speed q r s u * t :=
   lt_of_le_of_ne (quantum_cut_bound e h hs hu hv hc ht)
     (fun he => hl (exact_implies_lumpable e h hs hu hv hc he))
+
+/-- The rates of resampling inside and across a block can be added. -/
+lemma pair_exact_iff (h : Network q r m g) (hs : ∑ i ∈ side s true, q i = u)
+    (hu : 0 < u) (hv : u < 1/2) (hc : Contact u t y) (ht : t < 2)
+    (hr : PairFloor q r s (speed q r s u * t)) (hi : ∀ i, speed q r s u * t ≤ outRate r i) :
+    optimum e q r = speed q r s u * t ↔ Lumpable r s := by
+  refine ⟨exact_implies_lumpable e h hs hu hv hc,fun hl =>
+    le_antisymm (quantum_cut_bound e h hs hu hv hc ht)
+      (pair_lower e h hs hu (by linarith) hl hr hi (cut_greatest h hs hu hv hc ht).1 le_rfl)⟩
 
 lemma exact_iff_lumpable (h : Network q r m g) (hs : ∑ i ∈ side s true, q i = u)
     (hu : 0 < u) (hv : u < 1/2) (hc : Contact u t y) (ht : t < 2)
