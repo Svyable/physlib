@@ -56,7 +56,9 @@ variable {X : ℝ → ℝ} (f : Free X) {i z : ℝ}
 
 include f
 
-private lemma threshold (z : ℝ) :
+omit f in
+/-- The generalized inverse also applies without the reflection condition. -/
+lemma threshold (c : Continuous X) (o : StrictMonoOn X (Icc 0 2)) (z : ℝ) :
     cut X z ∈ Icc (0:ℝ) 2 ∧ (cut X z = 0 ∨ X (cut X z) ≤ z) ∧
     (z ≤ X 2 → z ≤ X (cut X z)) ∧
     ∀ i ∈ Ioc (0:ℝ) 2, X i ≤ z ↔ i ≤ cut X z := by
@@ -65,13 +67,13 @@ private lemma threshold (z : ℝ) :
       ∀ j ∈ Icc (0:ℝ) 2, X j ≤ z → j ≤ a := by
     rcases le_total z (X 0) with l | l
     · exact ⟨0,left_mem_Icc.mpr h,Or.inl rfl,fun _ => l,
-        fun _ hj hj' => (f.order.le_iff_le hj (left_mem_Icc.mpr h)).mp (hj'.trans l)⟩
+        fun _ hj hj' => (o.le_iff_le hj (left_mem_Icc.mpr h)).mp (hj'.trans l)⟩
     rcases le_total (X 2) z with u | u
     · exact ⟨2,right_mem_Icc.mpr h,Or.inr u,id,fun _ hj _ => hj.2⟩
-    obtain ⟨a,ha,eq⟩ := intermediate_value_Icc h f.cont.continuousOn
+    obtain ⟨a,ha,eq⟩ := intermediate_value_Icc h c.continuousOn
       (show z ∈ Icc (X 0) (X 2) from ⟨l,u⟩)
     exact ⟨a,ha,Or.inr eq.le,fun _ => eq.ge,
-      fun _ hj hj' => (f.order.le_iff_le hj ha).mp (hj'.trans_eq eq.symm)⟩
+      fun _ hj hj' => (o.le_iff_le hj ha).mp (hj'.trans_eq eq.symm)⟩
   obtain ⟨a,ha,v,w,m⟩ := e
   have g : IsGreatest (insert 0 {i ∈ Icc (0:ℝ) 2 | X i ≤ z}) a := by
     refine ⟨v.imp_right (fun h => ⟨ha,h⟩),?_⟩
@@ -81,7 +83,7 @@ private lemma threshold (z : ℝ) :
   unfold cut
   rw [g.csSup_eq]
   refine ⟨ha,v,w,fun j hj => ⟨m _ ⟨hj.1.le,hj.2⟩,fun ja => ?_⟩⟩
-  exact (f.order.monotoneOn ⟨hj.1.le,hj.2⟩ ha ja).trans
+  exact (o.monotoneOn ⟨hj.1.le,hj.2⟩ ha ja).trans
     (v.resolve_left (hj.1.trans_le ja).ne')
 
 lemma center : X 1 = 1 := by
@@ -90,13 +92,13 @@ lemma center : X 1 = 1 := by
   linarith
 
 lemma bounds : 0 ≤ cut X 0 ∧ cut X 0 < 1 := by
-  have e := threshold f 0
+  have e := threshold f.cont f.order 0
   exact ⟨e.1.1,lt_of_not_ge fun h => by
     have a := (e.2.2.2 1 (by constructor <;> norm_num)).mpr h
     linarith [center f]⟩
 
 lemma at_cut (hi : i ∈ Ioc (0:ℝ) 2) : X i ≤ 0 ↔ i ≤ cut X 0 :=
-  (threshold f 0).2.2.2 i hi
+  (threshold f.cont f.order 0).2.2.2 i hi
 
 /-! ## B. Clipping -/
 
@@ -112,34 +114,36 @@ def field (X : ℝ → ℝ) (z : ℝ) := if z = 2 then 1-cut X 0 else rank X z-1
 
 lemma live (hi : i ∈ Icc (cut X 0) (2-cut X 0)) : clip X i = X i := by
   obtain ⟨l,h⟩ := bounds f
-  have a : 0 ≤ X (cut X 0) := (threshold f 0).2.2.1 (by
+  have a : 0 ≤ X (cut X 0) := (threshold f.cont f.order 0).2.2.1 (by
     linarith [center f,f.order (show (1:ℝ) ∈ Icc 0 2 by constructor <;> norm_num)
       (right_mem_Icc.mpr (by norm_num)) (by norm_num)])
   have b := f.order.monotoneOn
   have j : i ∈ Icc (0:ℝ) 2 := ⟨l.trans hi.1,by linarith [hi.2]⟩
-  have x := a.trans (b (threshold f 0).1 j hi.1)
+  have x := a.trans (b (threshold f.cont f.order 0).1 j hi.1)
   have y := b j (show 2-cut X 0 ∈ Icc (0:ℝ) 2 from ⟨by linarith,by linarith⟩) hi.2
   rw [f.mirror] at y
   rw [clip,min_eq_right (by linarith : X i ≤ 2),max_eq_right x]
 
-private lemma ranked : Ranked 2 (rank X) (clip X) := by
+omit f in
+/-- Clipping preserves the interior rank of any continuous ordered sheet. -/
+lemma ranked (c : Continuous X) (o : StrictMonoOn X (Icc 0 2)) : Ranked 2 (rank X) (clip X) := by
   constructor
   · intro z
     unfold rank
-    split_ifs <;> first | exact (threshold f z).1 | norm_num
+    split_ifs <;> first | exact (threshold c o z).1 | norm_num
   intro i p q z
   unfold rank clip
   split_ifs with a b
   · exact iff_of_false (not_le_of_gt (a.trans_le (le_max_left _ _))) p.not_ge
   · rw [max_le_iff, and_iff_right (le_of_not_gt a),min_le_iff,
       or_iff_right b.not_ge]
-    exact (threshold f z).2.2.2 i ⟨p,q⟩
+    exact (threshold c o z).2.2.2 i ⟨p,q⟩
   · exact iff_of_true (max_le (le_of_not_gt a) ((min_le_left _ _).trans (le_of_not_gt b))) q
 
 /-! ## C. Voltage -/
 
 lemma sheet : Escape 2 2 0 (cut X 0) (2-cut X 0) (rank X) (clip X) (field X) := by
-  have r := ranked f
+  have r := ranked f.cont f.order
   have c : Continuous (clip X) := continuous_const.max (continuous_const.min f.cont)
   have h : (0:ℝ) ≤ 2 := by norm_num
   have inside : MapsTo (clip X) (Icc 0 2) (Icc 0 2) := fun _ _ =>
@@ -151,8 +155,8 @@ lemma sheet : Escape 2 2 0 (cut X 0) (2-cut X 0) (rank X) (clip X) (field X) := 
     have w : X (2-i) ≤ 0 := by
       rcases hi.2.eq_or_lt with eq | lt
       · rw [eq,sub_self]
-        have p := (threshold f 0).2.1.resolve_left (by linarith [hi.1])
-        exact (f.order.monotoneOn (left_mem_Icc.mpr h) (threshold f 0).1 l).trans p
+        have p := (threshold f.cont f.order 0).2.1.resolve_left (by linarith [hi.1])
+        exact (f.order.monotoneOn (left_mem_Icc.mpr h) (threshold f.cont f.order 0).1 l).trans p
       exact (at_cut f ⟨by linarith,by linarith [hi.1]⟩).mpr (by linarith [hi.1])
     rw [f.mirror] at w
     rw [clip,min_eq_left (by linarith : 2 ≤ X i),max_eq_right h]
