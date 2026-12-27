@@ -590,6 +590,7 @@ public import PhyslibAlpha.Plasma.SingularTracking
 public import PhyslibAlpha.Plasma.TurningPoint
 public import PhyslibAlpha.Plasma.TwoStream
 public import PhyslibAlpha.Plasma.VirtualCathode
+public import PhyslibAlpha.Plasma.VoltageExponent
 public import PhyslibAlpha.Plasma.VoltageOffset
 public import PhyslibAlpha.Plasma.VoltageTracking
 public import PhyslibAlpha.Plasma.ZeroPersistence
