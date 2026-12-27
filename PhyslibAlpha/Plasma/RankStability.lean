@@ -135,4 +135,42 @@ lemma cubicCurrent (ht : t ∈ Icc 0 T) (hr : r t ∈ S) (rank : r t = -t)
     show Y (-t) 0 - Y (-t) 0 + t/2*((-t)^2*(j-k)+k*((-t)^2-(-t)^2)) =
       t^3/2*(j-k) by ring,abs_mul,abs_of_nonneg (div_nonneg (pow_nonneg ht.1 _) two_pos.le)]
 
+/-- With a common initial charge map, an initial current bound implies
+linear stability even at a degenerate spatial Jacobian. -/
+lemma currentBound (ht : t ∈ Icc 0 T) (hr : r t ∈ S) (rank : r t = -t)
+    (same : X (r t) 0 = Y (r t) 0) {j k ε : ℝ}
+    (hj : j*(r t)^2 = 2*V (r t) 0) (hk : k*(r t)^2 = 2*W (r t) 0)
+    (bound : |j-k| ≤ ε) :
+    |X (r t) t - Y (r t) t| ≤ t^3/2 * ε := by
+  rw [cubicCurrent f g ht hr rank same hj hk]
+  exact mul_le_mul_of_nonneg_left bound (div_nonneg (pow_nonneg ht.1 _) two_pos.le)
+
+omit g in
+/-- Translation and a uniform boost preserve the charge law. The field is
+translated too, so this symmetry does not impose fixed electrode data. -/
+lemma boost (p v : ℝ) : Flow S T r
+    (fun a t => X a t + (p+t*v)) (fun a t => V a t + v)
+    (fun t x => E t (x-(p+t*v))) := by
+  constructor
+  · intro u hu a ha b hb l
+    exact add_lt_add_left (f.order u hu ha hb l) _
+  · intro u hu a ha
+    rw [add_sub_cancel_right,f.gauss u hu a ha]
+  · intro u hu a ha
+    simpa only [one_mul] using! (f.motion u hu a ha).fun_add
+      (((hasDerivAt_id' u).mul_const v).const_add p)
+  · intro u hu a ha
+    rw [add_sub_cancel_right]
+    exact (f.force u hu a ha).add_const v
+
+omit g in
+lemma attained (ht : t ∈ Icc 0 T) (hr : r t ∈ S) (hp : 0 ≤ p) (hv : 0 ≤ v) :
+    ∃ Y W H, Flow S T r Y W H ∧
+      (∀ i ∈ S, |Y i 0-X i 0| = p ∧ |W i 0-V i 0| = v) ∧
+      H t (Y (r t) t) = 0 ∧ |Y (r t) t-X (r t) t| = p+t*v := by
+  refine ⟨_,_,_,boost f p v,?_,(zero (boost f p v) ht hr).mpr rfl,?_⟩
+  · intro i _
+    simp [abs_of_nonneg hp,abs_of_nonneg hv]
+  · rw [add_sub_cancel_left,abs_of_nonneg (add_nonneg hp (mul_nonneg ht.1 hv))]
+
 end TwoStream.Rank
