@@ -600,9 +600,11 @@ public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.CostGeometr
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.CutAlgorithm
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.CutCheck
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.CutGradient
+public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.CutMinimum
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.CutMixing
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.CutPairs
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.CutPoincare
+public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.CutRare
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.CutReset
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.CutRows
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.CutSharpness
