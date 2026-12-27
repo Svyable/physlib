@@ -587,6 +587,7 @@ public import PhyslibAlpha.Plasma.JoinIdentification
 public import PhyslibAlpha.Plasma.KineticDrift
 public import PhyslibAlpha.Plasma.KineticTracking
 public import PhyslibAlpha.Plasma.LossConstant
+public import PhyslibAlpha.Plasma.LossExtremizer
 public import PhyslibAlpha.Plasma.LossSharpness
 public import PhyslibAlpha.Plasma.MirrorSheet
 public import PhyslibAlpha.Plasma.OrderedCharge
