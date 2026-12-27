@@ -592,6 +592,7 @@ public import PhyslibAlpha.Plasma.PairedEscape
 public import PhyslibAlpha.Plasma.PairedMotion
 public import PhyslibAlpha.Plasma.PairedTurning
 public import PhyslibAlpha.Plasma.RecordedCharge
+public import PhyslibAlpha.Plasma.ReferenceLoss
 public import PhyslibAlpha.Plasma.ReflectionAmbiguity
 public import PhyslibAlpha.Plasma.SheetGauss
 public import PhyslibAlpha.Plasma.SheetTurning
