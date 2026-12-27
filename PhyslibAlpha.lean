@@ -590,6 +590,7 @@ public import PhyslibAlpha.Plasma.LossConstant
 public import PhyslibAlpha.Plasma.LossExtremizer
 public import PhyslibAlpha.Plasma.LossSharpness
 public import PhyslibAlpha.Plasma.MirrorSheet
+public import PhyslibAlpha.Plasma.MovingLoss
 public import PhyslibAlpha.Plasma.OrderedCharge
 public import PhyslibAlpha.Plasma.OrderedMotion
 public import PhyslibAlpha.Plasma.OrderedExpansion
