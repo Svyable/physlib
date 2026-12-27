@@ -585,6 +585,7 @@ public import PhyslibAlpha.Plasma.OrderedCharge
 public import PhyslibAlpha.Plasma.OrderedMotion
 public import PhyslibAlpha.Plasma.OrderedExpansion
 public import PhyslibAlpha.Plasma.PairedEscape
+public import PhyslibAlpha.Plasma.PairedMotion
 public import PhyslibAlpha.Plasma.ReflectionAmbiguity
 public import PhyslibAlpha.Plasma.SheetGauss
 public import PhyslibAlpha.Plasma.SheetTurning
