@@ -5,7 +5,7 @@ Authors: Sven Hardy Benson
 -/
 module
 
-public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ResetFloor
+public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.QutritRate
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.QutritHierarchy
 
 /-!
@@ -165,5 +165,29 @@ lemma all_powers_miss :
   rw [rejectsSix_iff]
   norm_num [ceilingSix,caps]
   nlinarith [sq_sqrt (by norm_num : (0:ℝ) ≤ 8),sqrt_nonneg (8:ℝ)]
+
+/-- Compare the six-case upper bound to three times the certified reset floor. -/
+def rejectsSharp (b : Fin 6 → ℚ) : Bool :=
+  decide (ceilingSix b ≤ 3 * 1.9616491473608920)
+
+/-- Every physical trial defeats the total-cost cap of a rejected box. -/
+lemma rejectsSharp_sound {b : Fin 6 → ℚ} (h : rejectsSharp b = true)
+    (x : Trial e Q) : ¬ six x ≤ fun i => (b i : ℝ) := by
+  intro hx
+  rw [rejectsSharp,decide_eq_true_eq] at h
+  have hc := (Rat.cast_le.mpr h :
+    (ceilingSix b : ℝ) ≤ ((3 * 1.9616491473608920 : ℚ) : ℝ))
+  norm_num at hc
+  have hm := (product_ceiling hx (six_models x)).trans hc
+  have hu : (0:ℝ) < 1/3 := by norm_num
+  have hn : ∑ _i : Fin 3, (1:ℝ)/3 = 1 := by norm_num
+  have hr := reset_network hu (fun _ : Fin 3 => le_rfl) hn
+  have ht := (qutrit_rate e).1.trans_le (score_bound hr.positive hr.rates x)
+  rw [score_sum] at ht
+  change 1.9616491473608920 < ∑ k : Fin 3 × Fin 3, 1/3 * cost x k at ht
+  rw [← mul_sum,Fintype.sum_prod_type] at ht
+  norm_num [Fin.sum_univ_succ] at ht
+  norm_num [totalSix,six,edgeSix] at hm
+  linarith only [hm,ht,cost_symmetric x 1 0,cost_symmetric x 2 0,cost_symmetric x 2 1]
 
 end QuantumRelaxation.Grid
