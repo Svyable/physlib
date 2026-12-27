@@ -5,7 +5,7 @@ Authors: Sven Hardy Benson
 -/
 module
 
-public import PhyslibAlpha.Plasma.PairedEscape
+public import PhyslibAlpha.Plasma.RecordedCharge
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
@@ -23,7 +23,7 @@ are extended to its closure. Exit times need not vary continuously with label.
 
 ## ii. Key results
 
-* `Absorbing.stability` prices only the two exit discrepancies.
+* `Absorbing.shared_bound` requires only initial position and velocity errors.
 * `Absorbing.offset` controls the residual force at shared labels.
 
 ## iii. Table of contents
@@ -34,7 +34,7 @@ are extended to its closure. Exit times need not vary continuously with label.
 
 ## iv. References
 
-PairedEscape supplies the cancellation and OrderedMotion the hyperbolic envelopes.
+RecordedCharge controls the absorbed tails and OrderedMotion the hyperbolic envelopes.
 -/
 
 @[expose] public section
@@ -74,6 +74,7 @@ variable {M d T t i r p v δ : ℝ} {u l h m n : ℝ → ℝ}
     {A P V J G Q W K : ℝ → ℝ → ℝ}
     (f : Absorbing M d T u l h A P V J) (g : Absorbing M d T u m n G Q W K)
     (hd : 0 < d) (ht : 0 ≤ T) (hr : 0 < r) (freq : r^2 = M/d)
+    (budget : 0 ≤ δ)
     (loss : ∀ s ∈ Icc 0 T, |l s - m s| + |h s - n s| ≤ r^2 * δ)
     (pos : ∀ j ∈ Icc 0 M, |P 0 j - Q 0 j| ≤ p)
     (vel : ∀ j ∈ Icc 0 M, |V 0 j - W 0 j| ≤ v)
@@ -109,7 +110,7 @@ private lemma parts (hi : i ∈ shared l h m n t) :
   ⟨⟨(le_max_left _ _).trans hi.1,hi.2.trans (min_le_left _ _)⟩,
     ⟨(le_max_right _ _).trans hi.1,hi.2.trans (min_le_right _ _)⟩⟩
 
-include f g hd ht freq loss
+include f g hd ht freq budget
 
 private lemma residual {b : ℝ} (st : t ∈ Icc 0 T)
     (ol : max (l t) (m t) ≤ min (h t) (n t))
@@ -121,9 +122,12 @@ private lemma residual {b : ℝ} (st : t ∈ Icc 0 T)
     a.cont.comp (continuous_const.prodMk continuous_id).continuousOn (fun _ hj => ⟨st,hj⟩)
   have cy : ContinuousOn (Q t) (Icc 0 M) :=
     c.cont.comp (continuous_const.prodMk continuous_id).continuousOn (fun _ hj => ⟨st,hj⟩)
-  refine ((a.data t st).paired_offset (c.data t st) hd cx cy ol move).trans ?_
+  have o := a.data t st
+  have q := c.data t st
+  refine (o.recorded_offset q cx cy hd
+    (fun _ hj => o.recorded q cx cy (a.order t st) (c.order t st) ol move hj)).trans ?_
   rw [← freq]
-  linarith [loss t st]
+  exact mul_le_mul_of_nonneg_left (sub_le_self _ budget) (sq_nonneg r)
 
 include hr vel
 
@@ -143,7 +147,7 @@ private lemma speedBound {b : ℝ}
     rw [(a.data s hs).field (a.order s hs) x,(c.data s hs).field (c.order s hs) y,
       add_sub_add_right_eq_sub]
     have su : s ∈ Icc 0 T := ⟨hs.1,hs.2.trans st.2⟩
-    exact residual f g hd ht freq loss su
+    exact residual f g hd ht freq budget su
       ((max_le x.1 y.1).trans (le_min x.2 y.2)) (trial s su)
   have e := prefixIntegral (f := fun s => V s i - W s i) (g := rate r b v) st.1
     (fun s hs => (a.newton i ia s hs).fun_sub (c.newton i ic s hs))
@@ -169,14 +173,12 @@ private lemma improvePair {b : ℝ}
   have e := prefixIntegral (f := fun s => P s i - Q s i) (g := radius r b v) st.1
     (fun s hs => (a.motion i ia s hs).fun_sub (c.motion i ic s hs))
     (fun s _ => (envelopes hr b v s).1)
-    (fun s hs => speedBound f g hd ht hr freq loss vel trial
+    (fun s hs => speedBound f g hd ht hr freq budget vel trial
       ⟨hs.1,hs.2.trans st.2⟩ (live s hs))
   rw [show radius r b v 0 = b by simp [radius]] at e
   linarith [pos i (a.labels st.1 ia)]
 
-/-- A uniform bound on the sum of absolute left and right loss differences
-suffices over the entire horizon. No derivative of an exit curve is needed. -/
-lemma Absorbing.stability (st : t ∈ Icc 0 T) (hi : i ∈ shared l h m n t) :
+private lemma Absorbing.buffered (st : t ∈ Icc 0 T) (hi : i ∈ shared l h m n t) :
     |P t i - Q t i| ≤ radius r (p+δ) v t - δ := by
   let D := {z : ℝ × ℝ | z.1 ∈ Icc 0 T ∧ z.2 ∈ shared l h m n z.1}
   have sub : closure D ⊆ Icc (0:ℝ) T ×ˢ Icc (0:ℝ) M := by
@@ -216,17 +218,37 @@ lemma Absorbing.stability (st : t ∈ Icc 0 T) (hi : i ∈ shared l h m n t) :
   have e : |P z.1 z.2 - Q z.1 z.2| ≤ radius r b v z.1 - b + p :=
     (closure_minimal (t := {w ∈ closure D | |P w.1 w.2 - Q w.1 w.2| ≤
       radius r b v w.1 - b + p}) (fun w hw => ⟨subset_closure hw,
-      improvePair f g hd ht hr freq loss pos vel trial hw.1 hw.2⟩) closed hz).2
+      improvePair f g hd ht hr freq budget pos vel trial hw.1 hw.2⟩) closed hz).2
   have le : b ≤ p+δ := by linarith
   exact (trial t st i hi).trans (by
     unfold radius
     linarith [mul_le_mul_of_nonneg_right le (cosh_pos (r*t)).le])
 
+omit budget in
+/-- Shared trajectories obey the full-mass comparison even with independent exits. -/
+lemma Absorbing.shared_bound (st : t ∈ Icc 0 T) (hi : i ∈ shared l h m n t) :
+    |P t i - Q t i| ≤ radius r p v t := by
+  simpa only [add_zero,sub_zero] using
+    f.buffered g hd ht hr freq (le_refl (0:ℝ)) pos vel st hi
+
+omit budget in
+include loss in
+lemma Absorbing.stability (st : t ∈ Icc 0 T) (hi : i ∈ shared l h m n t) :
+    |P t i - Q t i| ≤ radius r (p+δ) v t - δ :=
+  f.buffered g hd ht hr freq (nonneg_of_mul_nonneg_right
+    ((add_nonneg (abs_nonneg _) (abs_nonneg _)).trans (loss t st)) (sq_pos_of_pos hr))
+    pos vel st hi
+
 /-! ## C. Offset -/
 
+omit budget in
+include loss in
 lemma Absorbing.offset (ol : max (l T) (m T) ≤ min (h T) (n T)) :
-    |(J T 0 - l T) - (K T 0 - m T)| ≤ r^2 * radius r (p+δ) v T :=
-  residual f g hd ht freq loss (right_mem_Icc.mpr ht) ol
-    (fun _ hj => f.stability g hd ht hr freq loss pos vel (right_mem_Icc.mpr ht) hj)
+    |(J T 0 - l T) - (K T 0 - m T)| ≤ r^2 * radius r (p+δ) v T := by
+  have et := right_mem_Icc.mpr ht
+  have nz := nonneg_of_mul_nonneg_right
+    ((add_nonneg (abs_nonneg _) (abs_nonneg _)).trans (loss T et)) (sq_pos_of_pos hr)
+  exact residual f g hd ht freq nz et ol
+    (fun _ hj => f.stability g hd ht hr freq loss pos vel et hj)
 
 end TwoStream.Charge

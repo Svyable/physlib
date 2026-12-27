@@ -567,6 +567,7 @@ public import PhyslibAlpha.Particles.StandardModel.LocalFieldAlgebra.YukawaSecto
 public import PhyslibAlpha.Particles.StandardModel.LocalFieldAlgebra.YukawaSector.GaugeWeight
 public import PhyslibAlpha.Particles.StandardModel.LocalFieldAlgebra.YukawaSector.MassDimEight
 public import PhyslibAlpha.Particles.StandardModel.LocalFieldAlgebra.YukawaSector.MassDimLTEight
+public import PhyslibAlpha.Plasma.AbsorbedMotion
 public import PhyslibAlpha.Plasma.BallisticZero
 public import PhyslibAlpha.Plasma.BoundaryReflection
 public import PhyslibAlpha.Plasma.CathodeStability
@@ -587,6 +588,7 @@ public import PhyslibAlpha.Plasma.OrderedExpansion
 public import PhyslibAlpha.Plasma.PairedEscape
 public import PhyslibAlpha.Plasma.PairedMotion
 public import PhyslibAlpha.Plasma.PairedTurning
+public import PhyslibAlpha.Plasma.RecordedCharge
 public import PhyslibAlpha.Plasma.ReflectionAmbiguity
 public import PhyslibAlpha.Plasma.SheetGauss
 public import PhyslibAlpha.Plasma.SheetTurning
