@@ -70,7 +70,6 @@ lemma stationary_floor {a b u t c : ℝ} (hu : 0 < u) (hb : 0 < b) (hab : b < a)
     have hsa := (eq_div_iff hb.ne').mp hs
     rw [← hsa]
     field_simp
-    ring
   have hz := log_secant h1
   have hl' : 0 < 2*log s := mul_pos (by norm_num) (log_pos h1)
   have h : c*(2*log s) < (t-1)*(2*log s) := by
@@ -104,5 +103,18 @@ lemma reset_floor (e : OrthonormalBasis ι ℂ H) {u c : ℝ}
   rw [sum_sub_distrib,h1,sum_const,card_univ,nsmul_eq_mul] at ht
   rw [sum_const,card_univ,nsmul_eq_mul] at hn
   linarith only [congrArg (fun z => u*z) ht,congrArg (fun z => z*b) hn]
+
+lemma reset_floor_sqrt (e : OrthonormalBasis ι ℂ H) {u : ℝ}
+    (hu : 0 < u) (hn : ∑ _i : ι, u = 1) (hd : 2 < Fintype.card ι) :
+    1 + 2 * sqrt (u*(1-u)) < optimum e (fun _ => u) (refresh fun _ => u) := by
+  have h : u < 1 := by
+    have hc : (2:ℝ) < Fintype.card ι := by exact_mod_cast hd
+    have h1 := hn
+    rw [sum_const,card_univ,nsmul_eq_mul] at h1
+    nlinarith only [h1,mul_lt_mul_of_pos_right hc hu,hu]
+  have hp := mul_pos hu (sub_pos.mpr h)
+  apply reset_floor e hu hn hd (by positivity)
+  rw [mul_pow,sq_sqrt hp.le]
+  exact le_of_eq (by ring)
 
 end QuantumRelaxation.UniformReset

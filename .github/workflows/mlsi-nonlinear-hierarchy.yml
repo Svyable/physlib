@@ -1,7 +1,7 @@
-name: MLSI nonlinear-hierarchy replay
+name: MLSI stationary-floor replay
 on:
   push:
-    branches: ['research/mlsi-nonlinear-hierarchy']
+    branches: ['research/mlsi-stationary-floor', 'research/mlsi-nonlinear-hierarchy']
 permissions:
   contents: read
 jobs:
@@ -62,12 +62,15 @@ jobs:
           #print axioms QuantumRelaxation.UniformReset.log_secant
           #print axioms QuantumRelaxation.UniformReset.stationary_floor
           #print axioms QuantumRelaxation.UniformReset.reset_floor
+          #print axioms QuantumRelaxation.UniformReset.reset_floor_sqrt
           #print axioms QuantumRelaxation.Grid.stationary_mass
           #print axioms QuantumRelaxation.Grid.stationary_six
           #print axioms QuantumRelaxation.Grid.product_ceiling
           #print axioms QuantumRelaxation.Grid.rejectsSix_iff
           #print axioms QuantumRelaxation.Grid.rejectsSix_sound
           #print axioms QuantumRelaxation.Grid.rejects_caps
+          #print axioms QuantumRelaxation.Grid.power_ceiling
+          #print axioms QuantumRelaxation.Grid.all_powers_miss
           #print axioms QuantumRelaxation.Grid.eval_cast
           #print axioms QuantumRelaxation.Grid.eval_continuous
           #print axioms QuantumRelaxation.Grid.eval_order
@@ -103,7 +106,7 @@ jobs:
           python3 - <<'PY'
           import re
           rows = re.findall(r"depends on axioms:\s*\[([^\]]*)\]", open("audit.log").read())
-          assert len(rows) == 39, rows
+          assert len(rows) == 42, rows
           for row in rows:
               assert set(map(str.strip, row.split(","))) <= {"propext", "Classical.choice", "Quot.sound"}
           PY

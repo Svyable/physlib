@@ -120,6 +120,7 @@ lemma rejects_caps (D O : ℚ) :
     norm_num [ceilingSix,caps]
     ring_nf
     simp
+    ring
   rw [h]
   push_cast
   rfl
