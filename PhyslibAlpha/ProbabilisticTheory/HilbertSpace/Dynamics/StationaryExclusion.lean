@@ -124,4 +124,45 @@ lemma rejects_caps (D O : ℚ) :
   push_cast
   rfl
 
+/-- Even the entire family of power majorants misses a common box. -/
+lemma power_ceiling {b : ℝ} {m : ℕ} (hb : 1 < b) (hle : 3 ≤ b^m) :
+    3*(1+1/((m:ℝ)*(b-1)+1)) ≤ 24/5 := by
+  have hp := zero_lt_one.trans hb
+  have hl := log_le_log (by norm_num : (0:ℝ) < 3) hle
+  rw [log_pow] at hl
+  have hu := hl.trans (mul_le_mul_of_nonneg_left (log_le_sub_one_of_pos hp)
+    (Nat.cast_nonneg m))
+  have hh := log_le_sub_one_of_pos (by norm_num : (0:ℝ) < 3⁻¹)
+  rw [log_inv] at hh
+  have ht : 2/3 ≤ (m:ℝ)*(b-1) := by linarith only [hu,hh]
+  have hd : 0 < (m:ℝ)*(b-1)+1 := by linarith only [ht]
+  have hx : 1/((m:ℝ)*(b-1)+1) ≤ 3/5 :=
+    (div_le_iff₀ hd).mpr (by linarith only [ht])
+  linarith only [hx]
+
+lemma all_powers_miss :
+    (∃ y ∈ Set.Icc 0 (fun i => (caps (8/15) (8/15) i : ℝ)),
+      models tightRules y ∧ ∀ (b : ℝ) (m : ℕ), 1 < b → 3 ≤ b^m →
+        3*(1+1/((m:ℝ)*(b-1)+1)) ≤ totalSix y) ∧
+    rejectsSix (caps (8/15) (8/15)) = true := by
+  constructor
+  · refine ⟨fun _ => 8/15,⟨?_,?_⟩,?_,?_⟩
+    · intro i
+      norm_num
+    · intro i
+      fin_cases i <;> norm_num [caps]
+    · rw [tight_models_iff,row_models_iff]
+      refine ⟨by norm_num,by norm_num,by norm_num,by norm_num,?_⟩
+      intro p hp
+      simp [productRules] at hp
+      rcases hp with rfl|rfl
+      · norm_num [massRule,sumP,twiceP,evalR]
+      apply (productRule_iff _).mpr
+      exact ⟨0,0,0,0,by norm_num,by norm_num,by norm_num⟩
+    intro b m hb hle
+    exact (power_ceiling hb hle).trans (by norm_num [totalSix])
+  rw [rejectsSix_iff]
+  norm_num [ceilingSix,caps]
+  nlinarith [sq_sqrt (by norm_num : (0:ℝ) ≤ 8),sqrt_nonneg (8:ℝ)]
+
 end QuantumRelaxation.Grid
