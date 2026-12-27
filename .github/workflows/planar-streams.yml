@@ -1,15 +1,22 @@
 name: Planar streams kernel replay
 on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    branches: [research/cubic-obstruction, research/rank-stability, research/pulse-optimality, research/voltage-offset, research/free-offset]
   push:
     branches: ['research/planar-two-stream', 'research/cathode-boundary', 'research/cathode-stability', 'research/reflection-ambiguity', 'research/join-identification', 'research/field-zero-dynamics', 'research/ballistic-field-zero', 'research/kinetic-zero-drift', 'research/voltage-tracking', 'research/singular-tracking', 'research/kinetic-tracking', 'research/zero-persistence', 'research/charge-transport', 'research/cubic-transport', 'research/current-extrema', 'research/ordered-expansion', 'research/current-obstruction', 'research/cold-pulse', 'research/pulse-voltage', 'research/cubic-obstruction', 'research/rank-stability', 'research/pulse-optimality']
 permissions:
   contents: read
 jobs:
   verify:
+    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
+    env:
+      EXPECTED_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
         with:
+          ref: ${{ env.EXPECTED_SHA }}
           persist-credentials: false
       - name: Install Lean
         run: |
@@ -22,7 +29,7 @@ jobs:
       - name: Compile, replay and audit the checked-out commit
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "${{ github.sha }}"
+          test "$(git rev-parse HEAD)" = "$EXPECTED_SHA"
           export LEAN_PATH="$PWD:$(lake env printenv LEAN_PATH)"
           dir=PhyslibAlpha/Plasma
           for m in TwoStream TurningPoint VirtualCathode BoundaryReflection CathodeStability ReflectionAmbiguity JoinIdentification FieldZero BallisticZero KineticDrift VoltageTracking SingularTracking KineticTracking ZeroPersistence ChargeTransport CubicTransport CurrentExtrema OrderedExpansion CurrentObstruction ColdPulse PulseVoltage CubicObstruction RankStability PulseOptimality; do
