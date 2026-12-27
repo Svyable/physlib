@@ -78,7 +78,7 @@ private lemma size (hh : h ∈ Ioc (0:ℝ) 1) (y : Shift (h^3/16) b v) :
   have m : StrictMono (fun x : ℝ => x^3) := (Odd.strictMono_pow (by decide : Odd 3))
   constructor <;> apply m.le_iff_le.mp <;> linarith [pow_pos hh.1 3]
 
-private lemma loss_cost {x z : ℝ} (hz : 0 < z)
+lemma loss_cost {x z : ℝ} (hz : 0 < z)
     (zx : z < x) (hx : x ≤ h) (small : z ≤ h^2) :
     x^3 - 3*h^4 ≤ (x-z)^3 := by
   have a := mul_le_mul (pow_le_pow_left₀ (hz.trans zx).le hx 2) small hz.le (sq_nonneg h)
