@@ -581,6 +581,8 @@ public import PhyslibAlpha.Plasma.FreeOffset
 public import PhyslibAlpha.Plasma.JoinIdentification
 public import PhyslibAlpha.Plasma.KineticDrift
 public import PhyslibAlpha.Plasma.KineticTracking
+public import PhyslibAlpha.Plasma.OpenEntry
+public import PhyslibAlpha.Plasma.OpenTransport
 public import PhyslibAlpha.Plasma.OrderedExpansion
 public import PhyslibAlpha.Plasma.PulseOptimality
 public import PhyslibAlpha.Plasma.PulseVoltage
