@@ -598,8 +598,13 @@ public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.CellPrecisi
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.CellSearch
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.CostGeometry
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.CutAlgorithm
+public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.CutCheck
+public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.CutGradient
+public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.CutMixing
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.CutPoincare
+public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.CutSharpness
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.CutStopping
+public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.CutVariation
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.DirectedTest
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.EntropyBlindness
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.EntropyBracket
