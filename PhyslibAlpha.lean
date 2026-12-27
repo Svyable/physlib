@@ -577,6 +577,7 @@ public import PhyslibAlpha.Plasma.CubicEscape
 public import PhyslibAlpha.Plasma.CubicTransport
 public import PhyslibAlpha.Plasma.CurrentExtrema
 public import PhyslibAlpha.Plasma.CurrentObstruction
+public import PhyslibAlpha.Plasma.DoubleShift
 public import PhyslibAlpha.Plasma.EscapeMoment
 public import PhyslibAlpha.Plasma.EscapeTurning
 public import PhyslibAlpha.Plasma.ExitExposure
