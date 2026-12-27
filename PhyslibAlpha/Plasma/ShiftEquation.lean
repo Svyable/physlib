@@ -56,7 +56,7 @@ lemma base_lower {t i : ℝ} (ht : t ∈ I) (hi : 0 ≤ i) : i^3/8 ≤ base t i 
   unfold base
   linarith [ht.2,mul_nonneg ht.1 (pow_nonneg hi 3),mul_nonneg (sq_nonneg (1/2-t)) hi]
 
-private lemma mean {f : ℝ → ℝ} {a b M : ℝ} (c : Continuous f) (ab : a ≤ b)
+lemma mean {f : ℝ → ℝ} {a b M : ℝ} (c : Continuous f) (ab : a ≤ b)
     (u : ∀ i ∈ Icc a b, |f i| ≤ M) : |∫ i in a..b, f i| ≤ (b-a)*M :=
   (intervalIntegral.abs_integral_le_integral_abs ab).trans
     (Kinetic.integralBound ab (c.intervalIntegrable _ _) u)
@@ -99,15 +99,23 @@ private lemma diff {f : ℝ → ℝ} (c : Continuous f) (t : ℝ) :
 private lemma pc {f : ℝ → ℝ} (c : Continuous f) : Continuous (prim f) :=
   continuous_iff_continuousAt.mpr fun t => (diff c t).continuousAt
 
-private def acc (x : C(↥I, ℝ)) (t : ℝ) :=
-  force t (x (projIcc 0 τ (by norm_num) t))
+/-- Scalar feedback continuous on paths and nonexpansive in displacement. -/
+structure Feedback (F : ℝ → ℝ → ℝ) : Prop where
+  cont : ∀ {b : ℝ → ℝ}, Continuous b → Continuous (fun t => F t (b t))
+  lip : ∀ t x y, |F t x-F t y| ≤ |x-y|
 
-private lemma ac (x : C(↥I, ℝ)) : Continuous (acc x) :=
-  continuous_force (x.continuous.comp continuous_projIcc)
+variable {F : ℝ → ℝ → ℝ} (H : Feedback F)
+
+private def acc (F : ℝ → ℝ → ℝ) (x : C(↥I, ℝ)) (t : ℝ) :=
+  F t (x (projIcc 0 τ (by norm_num) t))
+
+include H in
+private lemma ac (x : C(↥I, ℝ)) : Continuous (acc F x) :=
+  H.cont (x.continuous.comp continuous_projIcc)
 
 private def step (p : ℝ) (x : C(↥I, ℝ)) : C(↥I, ℝ) :=
-  ⟨fun t => p + prim (prim (acc x)) t,
-    continuous_const.add ((pc (pc (ac x))).comp continuous_subtypeVal)⟩
+  ⟨fun t => p + prim (prim (acc F x)) t,
+    continuous_const.add ((pc (pc (ac H x))).comp continuous_subtypeVal)⟩
 
 private lemma close {f g : ℝ → ℝ} {M : ℝ} (a : Continuous f) (b : Continuous g)
     (h : ∀ t ∈ I, |f t-g t| ≤ M) (t : ℝ) (ht : t ∈ I) :
@@ -118,45 +126,54 @@ private lemma close {f g : ℝ → ℝ} {M : ℝ} (a : Continuous f) (b : Contin
   exact (mean (a.fun_sub b) ht.1 (fun i hi => h i ⟨hi.1,hi.2.trans ht.2⟩)).trans
     (by linarith [mul_le_mul_of_nonneg_right ht.2 z])
 
-private lemma contract (p : ℝ) : ContractingWith (1/4) (step p) := by
+private lemma contract (p : ℝ) : ContractingWith (1/4) (step H p) := by
   refine ⟨by norm_num,LipschitzWith.of_dist_le_mul fun x y => ?_⟩
   simp only [NNReal.coe_div,NNReal.coe_one,NNReal.coe_ofNat]
   apply (ContinuousMap.dist_le (by positivity)).mpr
   intro t
-  have u (s : ℝ) (_ : s ∈ I) : |acc x s-acc y s| ≤ dist x y := by
-    apply (lip _ _ _).trans
+  have u (s : ℝ) (_ : s ∈ I) : |acc F x s-acc F y s| ≤ dist x y := by
+    apply (H.lip _ _ _).trans
     rw [← Real.dist_eq]
     exact ContinuousMap.dist_apply_le_dist _
-  change dist (p + prim (prim (acc x)) t) (p + prim (prim (acc y)) t) ≤ _
+  change dist (p + prim (prim (acc F x)) t) (p + prim (prim (acc F y)) t) ≤ _
   rw [Real.dist_eq,add_sub_add_left_eq_sub]
-  exact (close (pc (ac x)) (pc (ac y)) (close (ac x) (ac y) u) t t.property).trans
+  exact (close (pc (ac H x)) (pc (ac H y)) (close (ac H x) (ac H y) u) t t.property).trans
     (by linarith)
+
+include H in
+/-- Solve the initial value problem for any nonexpansive force on the half interval. -/
+lemma Feedback.solve (p : ℝ) : ∃ b v : ℝ → ℝ, b 0 = p ∧ v 0 = 0 ∧
+    (∀ t ∈ I, HasDerivWithinAt b (v t) I t) ∧
+    ∀ t ∈ I, HasDerivWithinAt v (F t (b t)) I t := by
+  let x := ContractingWith.fixedPoint (step H p) (contract H p)
+  have eq : step H p x = x := (contract H p).fixedPoint_isFixedPt
+  refine ⟨fun t => p + prim (prim (acc F x)) t,prim (acc F x),by simp [prim],by simp [prim],
+    fun t _ => ((diff (pc (ac H x)) t).const_add p).hasDerivWithinAt,?_⟩
+  intro t ht
+  have z : acc F x t = F t (p + prim (prim (acc F x)) t) := by
+    unfold acc
+    rw [projIcc_of_mem _ ht]
+    exact congrArg (F t) (DFunLike.congr_fun eq.symm ⟨t,ht⟩)
+  rw [← z]
+  exact (diff (ac H x) t).hasDerivWithinAt
+
 
 /-- The integral equation has a solution through the absorbing contact. -/
 lemma solve (p : ℝ) : ∃ b v, Shift p b v := by
-  let x := ContractingWith.fixedPoint (step p) (contract p)
-  have eq : step p x = x := (contract p).fixedPoint_isFixedPt
-  refine ⟨fun t => p + prim (prim (acc x)) t,prim (acc x),by simp [prim],by simp [prim],
-    fun t _ => ((diff (pc (ac x)) t).const_add p).hasDerivWithinAt,?_⟩
-  intro t ht
-  have z : acc x t = force t (p + prim (prim (acc x)) t) := by
-    unfold acc
-    rw [projIcc_of_mem _ ht]
-    exact congrArg (force t) (DFunLike.congr_fun eq.symm ⟨t,ht⟩)
-  rw [← z]
-  exact (diff (ac x) t).hasDerivWithinAt
-
+  have H : Feedback force := ⟨continuous_force,lip⟩
+  obtain ⟨b,v,s,r,m,a⟩ := H.solve p
+  exact ⟨b,v,s,r,m,a⟩
 
 /-! ## C. Comparison -/
 
-private lemma half {x v : ℝ → ℝ} {M : ℝ} (dx : ∀ t ∈ I, HasDerivWithinAt x (v t) I t)
+lemma half {x v : ℝ → ℝ} {M : ℝ} (dx : ∀ t ∈ I, HasDerivWithinAt x (v t) I t)
     (bd : ∀ t ∈ I, |v t| ≤ M) (t : ℝ) (ht : t ∈ I) : |x t| ≤ |x 0| + M/2 := by
   have j := Icc_subset_Icc (le_refl (0:ℝ)) ht.2
   have a := prefixIntegral ht.1 (fun s hs => (dx s (j hs)).mono j)
     (fun s _ => (hasDerivAt_id' s).mul_const M) (by simpa using fun s hs => bd s (j hs))
   linarith [mul_le_mul_of_nonneg_right ht.2 ((abs_nonneg _).trans (bd t ht))]
 
-private lemma compare {x v a : ℝ → ℝ} {M : ℝ}
+lemma compare {x v a : ℝ → ℝ} {M : ℝ}
     (dx : ∀ t ∈ I, HasDerivWithinAt x (v t) I t)
     (dv : ∀ t ∈ I, HasDerivWithinAt v (a t) I t) (rest : v 0 = 0)
     (bd : ∀ t ∈ I, |a t| ≤ |x t| + M) (t : ℝ) (ht : t ∈ I) :

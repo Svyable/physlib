@@ -607,6 +607,7 @@ public import PhyslibAlpha.Plasma.SheetTurning
 public import PhyslibAlpha.Plasma.ShiftEquation
 public import PhyslibAlpha.Plasma.SingularTracking
 public import PhyslibAlpha.Plasma.TurningPoint
+public import PhyslibAlpha.Plasma.TwoEndFeedback
 public import PhyslibAlpha.Plasma.TwoStream
 public import PhyslibAlpha.Plasma.VirtualCathode
 public import PhyslibAlpha.Plasma.VoltageTracking
