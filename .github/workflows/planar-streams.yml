@@ -1,7 +1,7 @@
 name: Planar streams kernel replay
 on:
   push:
-    branches: ['research/planar-two-stream', 'research/cathode-boundary', 'research/cathode-stability', 'research/reflection-ambiguity', 'research/join-identification', 'research/field-zero-dynamics', 'research/ballistic-field-zero', 'research/kinetic-zero-drift', 'research/voltage-tracking', 'research/singular-tracking', 'research/kinetic-tracking', 'research/zero-persistence', 'research/charge-transport', 'research/cubic-transport', 'research/current-extrema', 'research/ordered-expansion', 'research/current-obstruction', 'research/ranked-charge', 'research/ordered-motion', 'research/sheet-gauss', 'research/sheet-turning', 'research/escape-moment', 'research/escape-turning', 'research/exit-windows', 'research/paired-escape', 'research/paired-motion', 'research/paired-turning', 'research/absorbed-motion', 'research/absorbed-turning', 'research/initial-loss', 'research/reference-loss', 'research/cubic-escape', 'research/loss-sharpness', 'research/loss-constant', 'research/loss-extremizer', 'research/moving-loss']
+    branches: ['research/planar-two-stream', 'research/cathode-boundary', 'research/cathode-stability', 'research/reflection-ambiguity', 'research/join-identification', 'research/field-zero-dynamics', 'research/ballistic-field-zero', 'research/kinetic-zero-drift', 'research/voltage-tracking', 'research/singular-tracking', 'research/kinetic-tracking', 'research/zero-persistence', 'research/charge-transport', 'research/cubic-transport', 'research/current-extrema', 'research/ordered-expansion', 'research/current-obstruction', 'research/ranked-charge', 'research/ordered-motion', 'research/sheet-gauss', 'research/sheet-turning', 'research/escape-moment', 'research/escape-turning', 'research/exit-windows', 'research/paired-escape', 'research/paired-motion', 'research/paired-turning', 'research/absorbed-motion', 'research/absorbed-turning', 'research/initial-loss', 'research/reference-loss', 'research/cubic-escape', 'research/loss-sharpness', 'research/loss-constant', 'research/loss-extremizer', 'research/moving-loss', 'research/shift-limit']
 permissions:
   contents: read
 jobs:
@@ -18,14 +18,14 @@ jobs:
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
       - name: Cache dependencies
         run: |
-          lake exe cache get Mathlib.Analysis.SpecialFunctions.Sqrt Mathlib.Analysis.Calculus.Deriv.Inv Mathlib.Analysis.Calculus.Deriv.MeanValue Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus Mathlib.Tactic.LinearCombination Mathlib.Tactic.Positivity Mathlib.Tactic.FieldSimp Mathlib.Tactic.NormNum Mathlib.Tactic.Linarith Mathlib.Tactic.Ring Mathlib.Analysis.SpecialFunctions.ExpDeriv Mathlib.MeasureTheory.Measure.Haar.NormedSpace Mathlib.MeasureTheory.Integral.Prod
+          lake exe cache get Mathlib.Topology.MetricSpace.Contracting Mathlib.Analysis.SpecialFunctions.Sqrt Mathlib.Analysis.Calculus.Deriv.Inv Mathlib.Analysis.Calculus.Deriv.MeanValue Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus Mathlib.Tactic.LinearCombination Mathlib.Tactic.Positivity Mathlib.Tactic.FieldSimp Mathlib.Tactic.NormNum Mathlib.Tactic.Linarith Mathlib.Tactic.Ring Mathlib.Analysis.SpecialFunctions.ExpDeriv Mathlib.MeasureTheory.Measure.Haar.NormedSpace Mathlib.MeasureTheory.Integral.Prod
       - name: Compile, replay and audit the checked-out commit
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "${{ github.sha }}"
           export LEAN_PATH="$PWD:$(lake env printenv LEAN_PATH)"
           dir=PhyslibAlpha/Plasma
-          for m in TwoStream TurningPoint VirtualCathode BoundaryReflection CathodeStability ReflectionAmbiguity JoinIdentification FieldZero BallisticZero KineticDrift VoltageTracking SingularTracking KineticTracking ZeroPersistence ChargeTransport CubicTransport CurrentExtrema OrderedExpansion CurrentObstruction OrderedCharge OrderedMotion SheetGauss SheetTurning EscapeMoment EscapeTurning ExitWindows PairedEscape RecordedCharge PairedMotion PairedTurning AbsorbedMotion AbsorbedTurning ExitExposure InitialLoss ReferenceLoss MirrorSheet CubicEscape LossSharpness LossConstant LossExtremizer MovingLoss; do
+          for m in TwoStream TurningPoint VirtualCathode BoundaryReflection CathodeStability ReflectionAmbiguity JoinIdentification FieldZero BallisticZero KineticDrift VoltageTracking SingularTracking KineticTracking ZeroPersistence ChargeTransport CubicTransport CurrentExtrema OrderedExpansion CurrentObstruction OrderedCharge OrderedMotion SheetGauss SheetTurning EscapeMoment EscapeTurning ExitWindows PairedEscape RecordedCharge PairedMotion PairedTurning AbsorbedMotion AbsorbedTurning ExitExposure InitialLoss ReferenceLoss MirrorSheet CubicEscape LossSharpness LossConstant LossExtremizer MovingLoss ShiftEquation MovingSharpness; do
             src="$dir/$m.lean"
             if ! test -f "$src"; then continue; fi
             grep -Fx "public import PhyslibAlpha.Plasma.$m" PhyslibAlpha.lean

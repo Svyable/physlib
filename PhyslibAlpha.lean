@@ -591,6 +591,7 @@ public import PhyslibAlpha.Plasma.LossExtremizer
 public import PhyslibAlpha.Plasma.LossSharpness
 public import PhyslibAlpha.Plasma.MirrorSheet
 public import PhyslibAlpha.Plasma.MovingLoss
+public import PhyslibAlpha.Plasma.MovingSharpness
 public import PhyslibAlpha.Plasma.OrderedCharge
 public import PhyslibAlpha.Plasma.OrderedMotion
 public import PhyslibAlpha.Plasma.OrderedExpansion
@@ -602,6 +603,7 @@ public import PhyslibAlpha.Plasma.ReferenceLoss
 public import PhyslibAlpha.Plasma.ReflectionAmbiguity
 public import PhyslibAlpha.Plasma.SheetGauss
 public import PhyslibAlpha.Plasma.SheetTurning
+public import PhyslibAlpha.Plasma.ShiftEquation
 public import PhyslibAlpha.Plasma.SingularTracking
 public import PhyslibAlpha.Plasma.TurningPoint
 public import PhyslibAlpha.Plasma.TwoStream
