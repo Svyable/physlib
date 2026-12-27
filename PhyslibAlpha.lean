@@ -583,6 +583,7 @@ public import PhyslibAlpha.Plasma.OrderedMotion
 public import PhyslibAlpha.Plasma.OrderedExpansion
 public import PhyslibAlpha.Plasma.ReflectionAmbiguity
 public import PhyslibAlpha.Plasma.SheetGauss
+public import PhyslibAlpha.Plasma.SheetTurning
 public import PhyslibAlpha.Plasma.SingularTracking
 public import PhyslibAlpha.Plasma.TurningPoint
 public import PhyslibAlpha.Plasma.TwoStream
