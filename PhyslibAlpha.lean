@@ -657,6 +657,7 @@ public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ResetWidth
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.SeparationDimension
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.SharpEntropy
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.SplitEntropy
+public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.StationaryExclusion
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.SwapStopping
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.WeightExclusion
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.JointSpectral.Basic

@@ -21,19 +21,21 @@ jobs:
         run: |
           set -euo pipefail
           lake exe cache get
-          if grep -nE '\b(sorry|admit|native_decide)\b|^[[:space:]]*axiom ' PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/RationalSubdivision.lean PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/ProductRelaxation.lean PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/WeightExclusion.lean PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/QutritHierarchy.lean PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/ResetFloor.lean; then exit 1; fi
-          lake build PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.RationalSubdivision PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ProductRelaxation PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.WeightExclusion PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.QutritHierarchy PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ResetFloor
+          if grep -nE '\b(sorry|admit|native_decide)\b|^[[:space:]]*axiom ' PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/RationalSubdivision.lean PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/ProductRelaxation.lean PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/WeightExclusion.lean PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/QutritHierarchy.lean PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/ResetFloor.lean PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/StationaryExclusion.lean; then exit 1; fi
+          lake build PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.RationalSubdivision PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ProductRelaxation PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.WeightExclusion PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.QutritHierarchy PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ResetFloor PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.StationaryExclusion
           lake env lean -DwarningAsError=true PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/RationalSubdivision.lean
           lake env lean -DwarningAsError=true PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/ProductRelaxation.lean
           lake env lean -DwarningAsError=true PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/WeightExclusion.lean
           lake env lean -DwarningAsError=true PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/QutritHierarchy.lean
           lake env lean -DwarningAsError=true PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/ResetFloor.lean
+          lake env lean -DwarningAsError=true PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/StationaryExclusion.lean
           cat > /tmp/Regression.lean <<'LEAN'
           import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.RationalSubdivision
           import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ProductRelaxation
           import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.WeightExclusion
           import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.QutritHierarchy
           import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ResetFloor
+          import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.StationaryExclusion
           open QuantumRelaxation.Grid PosPoly
           #eval excluded [(num 2, var (0 : Fin 1))] (fun _ => 1) 2
           #eval excluded [(num 1, var (0 : Fin 1))] (fun _ => 1) 2
@@ -43,18 +45,29 @@ jobs:
           #eval excluded rowRules (spike (17/40)) 1
           #eval decide ((survivors [tightMass,massRule,(var 0, pairP 3 5),(var 1, pairP 3 4),(var 2, pairP 4 5)] (caps 0 (18/25)) 19).card > 0)
           #eval (survivors tightRules (caps 0 (18/25)) 19).card
+          #eval rejectsSix (caps (12/25) (12/25))
+          #eval rejectsSix (caps (8/15) (8/15))
+          #eval rejectsSix (caps 0 (29/20))
+          #eval rejectsSix (caps 0 (73/50))
           LEAN
           lake env lean /tmp/Regression.lean | tee regression.log
-          test "$(cat regression.log)" = "$(printf 'true\nfalse\ntrue\nfalse\ntrue\nfalse\ntrue\n0')"
+          test "$(cat regression.log)" = "$(printf 'true\nfalse\ntrue\nfalse\ntrue\nfalse\ntrue\n0\ntrue\ntrue\ntrue\nfalse')"
           cat > /tmp/Audit.lean <<'LEAN'
           import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.RationalSubdivision
           import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ProductRelaxation
           import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.WeightExclusion
           import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.QutritHierarchy
           import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ResetFloor
+          import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.StationaryExclusion
           #print axioms QuantumRelaxation.UniformReset.log_secant
           #print axioms QuantumRelaxation.UniformReset.stationary_floor
           #print axioms QuantumRelaxation.UniformReset.reset_floor
+          #print axioms QuantumRelaxation.Grid.stationary_mass
+          #print axioms QuantumRelaxation.Grid.stationary_six
+          #print axioms QuantumRelaxation.Grid.product_ceiling
+          #print axioms QuantumRelaxation.Grid.rejectsSix_iff
+          #print axioms QuantumRelaxation.Grid.rejectsSix_sound
+          #print axioms QuantumRelaxation.Grid.rejects_caps
           #print axioms QuantumRelaxation.Grid.eval_cast
           #print axioms QuantumRelaxation.Grid.eval_continuous
           #print axioms QuantumRelaxation.Grid.eval_order
@@ -90,10 +103,10 @@ jobs:
           python3 - <<'PY'
           import re
           rows = re.findall(r"depends on axioms:\s*\[([^\]]*)\]", open("audit.log").read())
-          assert len(rows) == 33, rows
+          assert len(rows) == 39, rows
           for row in rows:
               assert set(map(str.strip, row.split(","))) <= {"propext", "Classical.choice", "Quot.sound"}
           PY
-          for mod in PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.RationalSubdivision PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ProductRelaxation PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.WeightExclusion PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.QutritHierarchy PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ResetFloor; do
+          for mod in PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.RationalSubdivision PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ProductRelaxation PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.WeightExclusion PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.QutritHierarchy PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ResetFloor PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.StationaryExclusion; do
             lake env leanchecker --verbose "$mod"
           done
