@@ -21,8 +21,8 @@ jobs:
         run: |
           set -euo pipefail
           lake exe cache get
-          if grep -nE '\b(sorry|admit|native_decide)\b|^[[:space:]]*axiom ' PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/RationalSubdivision.lean PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/ProductRelaxation.lean PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/WeightExclusion.lean PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/QutritHierarchy.lean PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/ResetFloor.lean PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/ResetContact.lean PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/ResetBisection.lean PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/ResetBracket.lean PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/ResetPrecision.lean PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/QutritRate.lean PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/StationaryExclusion.lean; then exit 1; fi
-          lake build PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.RationalSubdivision PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ProductRelaxation PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.WeightExclusion PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.QutritHierarchy PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ResetFloor PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ResetContact PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ResetBisection PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ResetBracket PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ResetPrecision PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.QutritRate PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.StationaryExclusion
+          if grep -nE '\b(sorry|admit|native_decide)\b|^[[:space:]]*axiom ' PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/RationalSubdivision.lean PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/ProductRelaxation.lean PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/WeightExclusion.lean PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/QutritHierarchy.lean PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/ResetFloor.lean PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/ResetContact.lean PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/ResetBisection.lean PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/ResetBracket.lean PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/ResetPrecision.lean PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/QutritRate.lean PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/StationaryExclusion.lean PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/ResetLog.lean PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/ResetSign.lean PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/ResetSearch.lean PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/ResetOdds.lean PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/MovingLog.lean PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/ResetAlgorithm.lean PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/BiasedContact.lean PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/BiasedCut.lean PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/CutAlgorithm.lean; then exit 1; fi
+          lake build PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.RationalSubdivision PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ProductRelaxation PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.WeightExclusion PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.QutritHierarchy PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ResetFloor PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ResetContact PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ResetBisection PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ResetBracket PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ResetPrecision PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.QutritRate PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.StationaryExclusion PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ResetLog PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ResetSign PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ResetSearch PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ResetOdds PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.MovingLog PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ResetAlgorithm PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.BiasedContact PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.BiasedCut PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.CutAlgorithm
           lake env lean -DwarningAsError=true PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/RationalSubdivision.lean
           lake env lean -DwarningAsError=true PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/ProductRelaxation.lean
           lake env lean -DwarningAsError=true PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/WeightExclusion.lean
@@ -34,6 +34,15 @@ jobs:
           lake env lean -DwarningAsError=true PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/ResetPrecision.lean
           lake env lean -DwarningAsError=true PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/QutritRate.lean
           lake env lean -DwarningAsError=true PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/StationaryExclusion.lean
+          lake env lean -DwarningAsError=true PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/ResetLog.lean
+          lake env lean -DwarningAsError=true PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/ResetSign.lean
+          lake env lean -DwarningAsError=true PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/ResetSearch.lean
+          lake env lean -DwarningAsError=true PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/ResetOdds.lean
+          lake env lean -DwarningAsError=true PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/MovingLog.lean
+          lake env lean -DwarningAsError=true PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/ResetAlgorithm.lean
+          lake env lean -DwarningAsError=true PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/BiasedContact.lean
+          lake env lean -DwarningAsError=true PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/BiasedCut.lean
+          lake env lean -DwarningAsError=true PhyslibAlpha/ProbabilisticTheory/HilbertSpace/Dynamics/CutAlgorithm.lean
           cat > /tmp/Regression.lean <<'LEAN'
           import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.RationalSubdivision
           import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ProductRelaxation
@@ -46,6 +55,15 @@ jobs:
           import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ResetPrecision
           import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.QutritRate
           import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.StationaryExclusion
+          import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ResetLog
+          import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ResetSign
+          import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ResetSearch
+          import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ResetOdds
+          import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.MovingLog
+          import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ResetAlgorithm
+          import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.BiasedContact
+          import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.BiasedCut
+          import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.CutAlgorithm
           open QuantumRelaxation.Grid PosPoly
           #eval excluded [(num 2, var (0 : Fin 1))] (fun _ => 1) 2
           #eval excluded [(num 1, var (0 : Fin 1))] (fun _ => 1) 2
@@ -63,9 +81,26 @@ jobs:
           #eval rejectsSharp (caps (13/20) (13/20))
           #eval rejectsSharp (caps 0 (1472/1000))
           #eval QuantumRelaxation.UniformReset.bisect (fun x => decide (x ≤ 1/2)) 0 1 4 == (1/2,9/16)
+          open QuantumRelaxation.UniformReset
+          def scaled (n : ℕ) :=
+            let z := resetInterval n (1/1000) (by norm_num)
+            (⌊1000000*z.1⌋,⌈1000000*z.2⌉)
+          #eval scaled 0
+          #eval scaled 1
+          #eval scaled 7
+          open QuantumRelaxation.Cut
+          def exampleData := cutData ![(2/5:ℚ),7/20,1/4]
+            (fun i j => (if i = 0 ∨ j = 0 then 2 else 3) * ![(2/5:ℚ),7/20,1/4] j)
+            (fun i => decide (i = 0))
+          #eval exampleData
+          def scaledCut :=
+            let z := cutInterval (2/5) (24/25) (1/100) (by norm_num) (by norm_num) (by norm_num)
+            (⌊1000000*z.1⌋,⌈1000000*z.2⌉)
+          #eval scaledCut
+          #eval cutInterval (1/4) 0 (1/10) (by norm_num) (by norm_num) (by norm_num)
           LEAN
           lake env lean /tmp/Regression.lean | tee regression.log
-          test "$(cat regression.log)" = "$(printf 'true\nfalse\ntrue\nfalse\ntrue\nfalse\ntrue\n0\ntrue\ntrue\ntrue\nfalse\nfalse\ntrue\nfalse\ntrue')"
+          test "$(cat regression.log)" = "$(printf 'true\nfalse\ntrue\nfalse\ntrue\nfalse\ntrue\n0\ntrue\ntrue\ntrue\nfalse\nfalse\ntrue\nfalse\ntrue\n(1961201, 1962106)\n(1909055, 1909769)\n(1719823, 1720598)\n(2 / 5, 24 / 25)\n(3970183, 3975853)\n(0, 0)')"
           cat > /tmp/Audit.lean <<'LEAN'
           import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.RationalSubdivision
           import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ProductRelaxation
@@ -78,6 +113,59 @@ jobs:
           import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ResetPrecision
           import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.QutritRate
           import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.StationaryExclusion
+          import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ResetLog
+          import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ResetSign
+          import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ResetSearch
+          import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ResetOdds
+          import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.MovingLog
+          import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ResetAlgorithm
+          import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.BiasedContact
+          import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.BiasedCut
+          import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.CutAlgorithm
+          #print axioms QuantumRelaxation.UniformReset.cayley_mem
+          #print axioms QuantumRelaxation.UniformReset.log_bounds
+          #print axioms QuantumRelaxation.UniformReset.log_limits
+          #print axioms QuantumRelaxation.UniformReset.weighted_eq
+          #print axioms QuantumRelaxation.UniformReset.probe_bounds
+          #print axioms QuantumRelaxation.UniformReset.probe_limits
+          #print axioms QuantumRelaxation.UniformReset.weighted_sign
+          #print axioms QuantumRelaxation.UniformReset.inside
+          #print axioms QuantumRelaxation.UniformReset.race_terminates
+          #print axioms QuantumRelaxation.UniformReset.advance_contains
+          #print axioms QuantumRelaxation.UniformReset.locate_spec
+          #print axioms QuantumRelaxation.UniformReset.uniform_searchable
+          #print axioms QuantumRelaxation.UniformReset.ratio_cast
+          #print axioms QuantumRelaxation.UniformReset.ratio_one
+          #print axioms QuantumRelaxation.UniformReset.ratio_mono
+          #print axioms QuantumRelaxation.UniformReset.odds_rate
+          #print axioms QuantumRelaxation.UniformReset.enclose_sound
+          #print axioms QuantumRelaxation.UniformReset.moving_power
+          #print axioms QuantumRelaxation.UniformReset.moving_log
+          #print axioms QuantumRelaxation.UniformReset.window_limits
+          #print axioms QuantumRelaxation.UniformReset.ratio_limit
+          #print axioms QuantumRelaxation.UniformReset.rate_limits
+          #print axioms QuantumRelaxation.UniformReset.stops
+          #print axioms QuantumRelaxation.UniformReset.solveReset_spec
+          #print axioms QuantumRelaxation.UniformReset.resetInterval_spec
+          #print axioms QuantumRelaxation.UniformReset.slack_at_base
+          #print axioms QuantumRelaxation.UniformReset.slack_at_reflection
+          #print axioms QuantumRelaxation.UniformReset.below_reflection
+          #print axioms QuantumRelaxation.UniformReset.above_near_base
+          #print axioms QuantumRelaxation.UniformReset.trial_positive
+          #print axioms QuantumRelaxation.UniformReset.continuous_trial
+          #print axioms QuantumRelaxation.UniformReset.reflection_rate
+          #print axioms QuantumRelaxation.UniformReset.biased_contact
+          #print axioms QuantumRelaxation.UniformReset.biased_searchable
+          #print axioms QuantumRelaxation.UniformReset.opposite_bias
+          #print axioms QuantumRelaxation.UniformReset.binary_global
+          #print axioms QuantumRelaxation.Cut.split_sum
+          #print axioms QuantumRelaxation.Cut.split_entropy
+          #print axioms QuantumRelaxation.Cut.split_loss
+          #print axioms QuantumRelaxation.Cut.cut_greatest
+          #print axioms QuantumRelaxation.Cut.quantum_cut_bound
+          #print axioms QuantumRelaxation.Cut.cutData_cast
+          #print axioms QuantumRelaxation.Cut.scaled_interval
+          #print axioms QuantumRelaxation.Cut.cutInterval_spec
           #print axioms QuantumRelaxation.UniformReset.log_secant
           #print axioms QuantumRelaxation.UniformReset.stationary_floor
           #print axioms QuantumRelaxation.UniformReset.reset_floor
@@ -165,10 +253,10 @@ jobs:
           python3 - <<'PY'
           import re
           rows = re.findall(r"depends on axioms:\s*\[([^\]]*)\]", open("audit.log").read())
-          assert len(rows) == 82, rows
+          assert len(rows) == 126, rows
           for row in rows:
               assert set(map(str.strip, row.split(","))) <= {"propext", "Classical.choice", "Quot.sound"}
           PY
-          for mod in PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.RationalSubdivision PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ProductRelaxation PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.WeightExclusion PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.QutritHierarchy PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ResetFloor PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ResetContact PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ResetBisection PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ResetBracket PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ResetPrecision PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.QutritRate PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.StationaryExclusion; do
+          for mod in PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.RationalSubdivision PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ProductRelaxation PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.WeightExclusion PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.QutritHierarchy PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ResetFloor PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ResetContact PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ResetBisection PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ResetBracket PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ResetPrecision PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.QutritRate PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.StationaryExclusion PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ResetLog PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ResetSign PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ResetSearch PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ResetOdds PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.MovingLog PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ResetAlgorithm PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.BiasedContact PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.BiasedCut PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.CutAlgorithm; do
             lake env leanchecker --verbose "$mod"
           done

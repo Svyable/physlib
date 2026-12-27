@@ -590,11 +590,14 @@ public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.AdaptiveWid
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.AdditiveStopping
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.AllCutStopping
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.Automorphism
+public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.BiasedContact
+public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.BiasedCut
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.BoxSeparation
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.CalibratedStopping
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.CellPrecision
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.CellSearch
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.CostGeometry
+public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.CutAlgorithm
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.CutPoincare
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.CutStopping
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.DirectedTest
@@ -621,6 +624,7 @@ public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.LindbladNet
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.LindbladReset
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.LindbladSpectrum
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.LindbladTransport
+public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.MovingLog
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.MultiscaleBounds
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.NetworkHierarchy
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.OptimalEntropy
@@ -642,6 +646,7 @@ public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.RationalCos
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.RationalEntropy
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.RationalFrames
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.RationalSubdivision
+public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ResetAlgorithm
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ResetBisection
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ResetBracket
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ResetCompactness
@@ -649,12 +654,16 @@ public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ResetContac
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ResetDecision
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ResetFloor
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ResetHierarchy
+public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ResetLog
+public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ResetOdds
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ResetPrecision
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ResetQutrit
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ResetRay
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ResetRestriction
+public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ResetSearch
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ResetShape
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ResetSharpWidth
+public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ResetSign
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ResetSpectrum
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ResetThreshold
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Dynamics.ResetVariation
