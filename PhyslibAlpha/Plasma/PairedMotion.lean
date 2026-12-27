@@ -44,9 +44,27 @@ open Set Real
 
 /-! ## A. Shared dynamics -/
 
+/-- Positions are recorded at the electrodes after exit. Only the incoming
+derivatives are prescribed when a surviving trajectory reaches the final time. -/
+structure LivePrefix (M d T : ℝ) (u l h : ℝ → ℝ)
+    (A P V J : ℝ → ℝ → ℝ) : Prop where
+  data : ∀ t ∈ Icc 0 T, Escape M d (u t) (l t) (h t) (A t) (P t) (J t)
+  left : MonotoneOn l (Icc 0 T)
+  right : AntitoneOn h (Icc 0 T)
+  order : ∀ t ∈ Icc 0 T, StrictMonoOn (P t) (Icc (l t) (h t))
+  cont : ContinuousOn (fun z : ℝ × ℝ => P z.1 z.2) (Icc 0 T ×ˢ Icc 0 M)
+  motion : ∀ i ∈ Icc (l T) (h T), ∀ t ∈ Icc 0 T, HasDerivWithinAt (fun s => P s i) (V t i) (Icc 0 T) t
+  newton : ∀ i ∈ Icc (l T) (h T), ∀ t ∈ Icc 0 T,
+    HasDerivWithinAt (fun s => V s i) (J t (P t i)) (Icc 0 T) t
+
+lemma LivePrefix.labels {M d T : ℝ} {u l h : ℝ → ℝ} {A P V J : ℝ → ℝ → ℝ}
+    (f : LivePrefix M d T u l h A P V J) (ht : 0 ≤ T) : Icc (l T) (h T) ⊆ Icc 0 M := by
+  have o := f.data T (right_mem_Icc.mpr ht)
+  exact Icc_subset_Icc o.nonneg o.cap
+
 /-- The law holds through each label's last live time. -/
 def Absorbing (M d T : ℝ) (u l h : ℝ → ℝ) (A P V J : ℝ → ℝ → ℝ) : Prop :=
-  ∀ t ∈ Icc 0 T, EscapeFlow M d t u l h A P V J
+  ∀ t ∈ Icc 0 T, LivePrefix M d t u l h A P V J
 
 /-- Intersection of the live label intervals at time t. -/
 def shared (l h m n : ℝ → ℝ) (t : ℝ) := Icc (max (l t) (m t)) (min (h t) (n t))
@@ -58,6 +76,32 @@ variable {M d T t i r p v δ : ℝ} {u l h m n : ℝ → ℝ}
     (loss : ∀ s ∈ Icc 0 T, |l s - m s| + |h s - n s| ≤ r^2 * δ)
     (pos : ∀ j ∈ Icc 0 M, |P 0 j - Q 0 j| ≤ p)
     (vel : ∀ j ∈ Icc 0 M, |V 0 j - W 0 j| ≤ v)
+
+private lemma prefixGrowth {f g : ℝ → ℝ}
+    (ht : 0 ≤ t) (df : ∀ u ∈ Icc 0 t, HasDerivWithinAt f (g u) (Icc 0 t) u)
+    (bound : ∀ u ∈ Icc 0 t, 0 ≤ g u) : f 0 ≤ f t := by
+  rcases ht.eq_or_lt with e | l
+  · subst t; exact le_rfl
+  obtain ⟨u,hu,h⟩ := exists_hasDerivAt_eq_slope f g l
+    (fun z hz => (df z hz).continuousWithinAt)
+    (fun z hz => (df z (Ioo_subset_Icc_self hz)).hasDerivAt (Icc_mem_nhds hz.1 hz.2))
+  have q := bound u (Ioo_subset_Icc_self hu)
+  rw [h, le_div_iff₀ (sub_pos.mpr l)] at q
+  linarith
+
+/-- Derivative domination preserves the initial slack on both sides. -/
+private lemma prefixIntegral {f g a b : ℝ → ℝ} (ht : 0 ≤ t)
+    (df : ∀ u ∈ Icc 0 t, HasDerivWithinAt f (a u) (Icc 0 t) u)
+    (dg : ∀ u ∈ Icc 0 t, HasDerivAt g (b u) u)
+    (hb : ∀ u ∈ Icc 0 t, |a u| ≤ b u) :
+    |f t| ≤ g t - g 0 + |f 0| := by
+  have l := prefixGrowth (g := fun z => b z + a z) ht
+    (fun z hz => (dg z hz).hasDerivWithinAt.fun_add (df z hz))
+    (fun z hz => by linarith [(abs_le.mp (hb z hz)).1])
+  have h := prefixGrowth (g := fun z => b z - a z) ht
+    (fun z hz => (dg z hz).hasDerivWithinAt.fun_sub (df z hz))
+    (fun z hz => by linarith [(abs_le.mp (hb z hz)).2])
+  exact abs_le.mpr ⟨by linarith [neg_le_abs (f 0)], by linarith [le_abs_self (f 0)]⟩
 
 private lemma parts (hi : i ∈ shared l h m n t) :
     i ∈ Icc (l t) (h t) ∧ i ∈ Icc (m t) (n t) :=
@@ -100,7 +144,7 @@ private lemma speedBound {b : ℝ}
     have su : s ∈ Icc 0 T := ⟨hs.1,hs.2.trans st.2⟩
     exact residual f g hd ht freq loss su
       ((max_le x.1 y.1).trans (le_min x.2 y.2)) (trial s su)
-  have e := integrate (f := fun s => V s i - W s i) (g := rate r b v) st.1
+  have e := prefixIntegral (f := fun s => V s i - W s i) (g := rate r b v) st.1
     (fun s hs => (a.newton i ia s hs).fun_sub (c.newton i ic s hs))
     (fun s _ => (envelopes hr b v s).2) bound
   rw [show rate r b v 0 = v by simp [rate]] at e
@@ -121,7 +165,7 @@ private lemma improvePair {b : ℝ}
   have live (s : ℝ) (hs : s ∈ Icc 0 t) : i ∈ shared l h m n s :=
     ⟨max_le ((a.left hs et hs.2).trans ia.1) ((c.left hs et hs.2).trans ic.1),
       le_min (ia.2.trans (a.right hs et hs.2)) (ic.2.trans (c.right hs et hs.2))⟩
-  have e := integrate (f := fun s => P s i - Q s i) (g := radius r b v) st.1
+  have e := prefixIntegral (f := fun s => P s i - Q s i) (g := radius r b v) st.1
     (fun s hs => (a.motion i ia s hs).fun_sub (c.motion i ic s hs))
     (fun s _ => (envelopes hr b v s).1)
     (fun s hs => speedBound f g hd ht hr freq loss vel trial
