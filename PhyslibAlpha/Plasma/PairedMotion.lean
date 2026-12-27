@@ -92,7 +92,7 @@ private lemma prefixGrowth {f g : ℝ → ℝ}
   linarith
 
 /-- Derivative domination preserves the initial slack on both sides. -/
-private lemma prefixIntegral {f g a b : ℝ → ℝ} (ht : 0 ≤ t)
+lemma prefixIntegral {f g a b : ℝ → ℝ} (ht : 0 ≤ t)
     (df : ∀ u ∈ Icc 0 t, HasDerivWithinAt f (a u) (Icc 0 t) u)
     (dg : ∀ u ∈ Icc 0 t, HasDerivAt g (b u) u)
     (hb : ∀ u ∈ Icc 0 t, |a u| ≤ b u) :
