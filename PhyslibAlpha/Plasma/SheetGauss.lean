@@ -154,4 +154,14 @@ lemma PlanarFlow.sheet {T : ℝ} {u : ℝ → ℝ} {G Y V H : ℝ → ℝ → �
     unfold force
     ring
 
+/-- At common voltage the label-independent force difference at zero label
+is exactly the difference of electrode fields. -/
+lemma PlanarFlow.offset_bound {T t R : ℝ} {u : ℝ → ℝ} {A B P Q V W H K : ℝ → ℝ → ℝ}
+    (f : PlanarFlow M d T u A P V H) (g : PlanarFlow M d T u B Q W K)
+    (hd : 0 < d) (hm : 0 ≤ M) (ht : t ∈ Icc 0 T)
+    (move : ∀ i ∈ Icc 0 M, |P t i - Q t i| ≤ R) : |H t 0 - K t 0| ≤ M/d * R := by
+  rw [(f.data t ht).offset hd, (g.data t ht).offset hd]
+  simpa only [force, zero_add] using
+    (f.sheet hd).force_bound (g.sheet hd) hd hm ht move 0
+
 end TwoStream.Charge
