@@ -53,7 +53,8 @@ structure LivePrefix (M d T : ℝ) (u l h : ℝ → ℝ)
   right : AntitoneOn h (Icc 0 T)
   order : ∀ t ∈ Icc 0 T, StrictMonoOn (P t) (Icc (l t) (h t))
   cont : ContinuousOn (fun z : ℝ × ℝ => P z.1 z.2) (Icc 0 T ×ˢ Icc 0 M)
-  motion : ∀ i ∈ Icc (l T) (h T), ∀ t ∈ Icc 0 T, HasDerivWithinAt (fun s => P s i) (V t i) (Icc 0 T) t
+  motion : ∀ i ∈ Icc (l T) (h T), ∀ t ∈ Icc 0 T,
+    HasDerivWithinAt (fun s => P s i) (V t i) (Icc 0 T) t
   newton : ∀ i ∈ Icc (l T) (h T), ∀ t ∈ Icc 0 T,
     HasDerivWithinAt (fun s => V s i) (J t (P t i)) (Icc 0 T) t
 
