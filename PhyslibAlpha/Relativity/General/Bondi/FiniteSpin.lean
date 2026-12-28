@@ -69,7 +69,8 @@ private lemma rotation_dot (x y a b t : ℝ) :
     _ = (Real.sin t ^ 2 + Real.cos t ^ 2) * (x * a + y * b) := by ring
     _ = _ := by rw [Real.sin_sq_add_cos_sq, one_mul]
 
-private lemma roll_frame {v : Entries} (hv : IsFrame v) (t : ℝ) : IsFrame (roll v t) := by
+/-- Rotating the tangent axes preserves the orthonormal frame equations. -/
+lemma roll_frame {v : Entries} (hv : IsFrame v) (t : ℝ) : IsFrame (roll v t) := by
   intro i j
   rw [← hv i j]
   simp only [gram, coord, east, north, MvPolynomial.mkDerivation_X, map_add, map_mul,
