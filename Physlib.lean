@@ -789,6 +789,13 @@ public import Physlib.StatisticalMechanics.ActivatedEscape.Basic
 public import Physlib.StatisticalMechanics.ActivatedEscape.Variance
 public import Physlib.StatisticalMechanics.BoltzmannConstant
 public import Physlib.StatisticalMechanics.CanonicalEnsemble.Basic
+public import Physlib.StatisticalMechanics.CanonicalEnsemble.BoundedSpectrum.Basic
+public import Physlib.StatisticalMechanics.CanonicalEnsemble.BoundedSpectrum.CapThreshold
+public import Physlib.StatisticalMechanics.CanonicalEnsemble.BoundedSpectrum.Exchange
+public import Physlib.StatisticalMechanics.CanonicalEnsemble.BoundedSpectrum.HeatCapacity
+public import Physlib.StatisticalMechanics.CanonicalEnsemble.BoundedSpectrum.Optimizer
+public import Physlib.StatisticalMechanics.CanonicalEnsemble.BoundedSpectrum.Staircase
+public import Physlib.StatisticalMechanics.CanonicalEnsemble.BoundedSpectrum.ThirdLevel
 public import Physlib.StatisticalMechanics.CanonicalEnsemble.EntropyProduction
 public import Physlib.StatisticalMechanics.CanonicalEnsemble.Finite
 public import Physlib.StatisticalMechanics.CanonicalEnsemble.Lemmas
