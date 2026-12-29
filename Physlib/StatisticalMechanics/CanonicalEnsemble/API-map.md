@@ -53,6 +53,13 @@ probabilities and its mean energy. [14] Its thermodynamic entropy has a closed f
 Its Helmholtz free energy has a closed form. [16] Its energy variance has a closed form, [17]
 and at positive temperature so does its heat capacity. [18]
 
+### Bounded spectra
+
+The heat capacity of a finite ensemble is the Boltzmann constant times the variance of its
+dimensionless energies under their own Gibbs weights. [19] When the energies span a bounded
+width this variance is at most a quarter of the squared width, with a criterion for equality, and
+without a bound on the width it is limited by the number of levels. [20]
+
 ## Lean References
 
 1. Physlib/StatisticalMechanics/CanonicalEnsemble/Basic.lean — `CanonicalEnsemble`,
@@ -83,6 +90,10 @@ and at positive temperature so does its heat capacity. [18]
 16. Physlib/StatisticalMechanics/CanonicalEnsemble/SpecificCases/TwoState.lean — `twoState_helmholtzFreeEnergy_eq`
 17. Physlib/StatisticalMechanics/CanonicalEnsemble/SpecificCases/TwoState.lean — `twoState_energyVariance_eq`
 18. Physlib/StatisticalMechanics/CanonicalEnsemble/SpecificCases/TwoState.lean — `twoState_heatCapacity_eq`
+19. Physlib/StatisticalMechanics/CanonicalEnsemble/BoundedSpectrum/HeatCapacity.lean — `heatCapacity_eq_gibbsVariance`,
+   `heatCapacity_le_sq_div_four`
+20. Physlib/StatisticalMechanics/CanonicalEnsemble/BoundedSpectrum/Basic.lean — `gibbsVariance_le_sq_div_four_of_width`,
+   `gibbsVariance_eq_sq_div_four_iff`, `gibbsVariance_le_uncapped`
 
 ## References
 
