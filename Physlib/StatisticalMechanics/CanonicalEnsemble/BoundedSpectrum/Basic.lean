@@ -9,8 +9,6 @@ public import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 public import Mathlib.Analysis.Complex.ExponentialBounds
 public import Mathlib.Analysis.Calculus.Deriv.MeanValue
 public import Mathlib.Analysis.Calculus.DerivativeTest
-public import Mathlib.Analysis.Calculus.DerivativeTest
-public import Mathlib.Analysis.Calculus.DerivativeTest
 public import Mathlib.Tactic
 
 /-!
