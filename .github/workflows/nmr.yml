@@ -1,0 +1,46 @@
+name: NMR proof and replay
+on:
+  pull_request:
+    paths: ['Physlib/NMR/Refocusing.lean', '.github/workflows/nmr.yml', 'docs/nmr/**']
+permissions:
+  contents: read
+jobs:
+  kernel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha }}
+      - name: Verify commit and install Lean
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "${{ github.event.pull_request.head.sha }}"
+          curl -fsSL --retry 4 https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Build
+        run: |
+          set -euo pipefail
+          lake exe cache get
+          lake build +Physlib.NMR.Refocusing
+      - name: Audit every lemma
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import re, subprocess
+          s=open('Physlib/NMR/Refocusing.lean').read()
+          assert not re.search(r'\b(sorry|axiom|admit|native_decide)\b',s)
+          names=re.findall(r'^(?:lemma|theorem) (\w+)',s,re.M)
+          ns=re.search(r'^namespace (\S+)',s,re.M)[1]
+          assert names
+          open('/tmp/Audit.lean','w').write('import Physlib.NMR.Refocusing\n'+''.join(f'#print axioms {ns}.{x}\n' for x in names))
+          a=subprocess.check_output(['lake','env','lean','/tmp/Audit.lean'],text=True)
+          print(a)
+          rows=re.findall(r"depends on axioms: \[([^\]]*)\]|does not depend on any axioms",a)
+          assert len(rows)==len(names)
+          for row in rows:
+              assert set(row.replace(',',' ').split()) <= {'propext','Classical.choice','Quot.sound'}
+          PY
+      - name: Fresh kernel replay
+        run: lake env leanchecker --fresh Physlib.NMR.Refocusing
