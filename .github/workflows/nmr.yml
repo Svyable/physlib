@@ -1,7 +1,7 @@
 name: NMR proof and replay
 on:
-  pull_request:
-    paths: ['Physlib/NMR/Refocusing.lean', '.github/workflows/nmr.yml', 'docs/nmr/**']
+  push:
+    branches: [research/nmr-sharp-cpmg]
 permissions:
   contents: read
 jobs:
@@ -12,11 +12,10 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
-          ref: ${{ github.event.pull_request.head.sha }}
       - name: Verify commit and install Lean
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "${{ github.event.pull_request.head.sha }}"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           curl -fsSL --retry 4 https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
       - name: Build
