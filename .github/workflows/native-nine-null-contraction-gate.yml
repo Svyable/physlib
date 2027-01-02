@@ -1,0 +1,102 @@
+name: Native nine-null-contraction focused kernel gate
+on:
+  push:
+    branches: ['research/native-nine-null-contraction-gate']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  focused:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      LAKE_CACHE_DIR: .lake/cache
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Exact semantic source and locks
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = "3358bf23d00f9165e08006a60c86741d556dd648"
+          test "$(git rev-parse HEAD^^)" = "c998a537b81322e35af78a2465f0e9de2b4d6252"
+          test "$(git hash-object 'PhyslibAlpha/Relativity/General/NullContraction.lean')" = "2d60fceb3f0d036dc1cbbe20157bcd48d0e552de"
+          test "$(git hash-object 'PhyslibAlpha/Relativity/General/NullContractionTest.lean')" = "0ef42de9c9b92ffafe262da68abc2a0e5011c312"
+          test "$(git hash-object 'Physlib/Relativity/MinkowskiMatrix.lean')" = "62bd2f4fedd7fb6de5e83649d6a787aba40e0f97"
+          test "$(git hash-object 'PhyslibAlpha/Relativity/General/Einstein/Basic.lean')" = "966a30fffd05d05152cf904a14e9db2feed64e7e"
+          test "$(git hash-object 'lean-toolchain')" = "9f7b54986aeff6d07e0df2565475398be8438771"
+          test "$(git hash-object 'lake-manifest.json')" = "c796a9b2ee7a8ffc3917e0a1de9b719374a10240"
+          test "$(git hash-object 'lakefile.toml')" = "195ae2cf2401b0c14a95e9b5beb257e8edbfd43c"
+          test "$(git hash-object 'PhyslibAlpha/Relativity/General/Ricci/Basic.lean')" = "40daaf5a1d60c933b9278592c563af93f2fed6ec"
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/a39a93da45933cf1244b1cda1a300b5804366a15/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Native pinned dependencies and cache
+        run: |
+          set -euo pipefail
+          lean --version
+          lake exe cache get
+          LAKE_CONFIG="$PWD/lake-cache.toml" lake cache get --scope="physlib-master/$(tr '/:' '--' < lean-toolchain | tr -d '[:space:]')/physlib" || echo "Building dependency closure locally"
+          rm -rf "$LAKE_CACHE_DIR/revisions/Physlib"
+          LAKE_CONFIG="$PWD/lake-cache.toml" lake cache get --scope="physlib-master/$(tr '/:' '--' < lean-toolchain | tr -d '[:space:]')/alpha" || echo "Building Alpha dependency closure locally"
+          test "$(git hash-object lake-manifest.json)" = "c796a9b2ee7a8ffc3917e0a1de9b719374a10240"
+      - name: Focused strict proof and regression
+        run: |
+          set -euo pipefail
+          if grep -nE '\b(sorry|admit|native_decide|axiom)\b' 'PhyslibAlpha/Relativity/General/NullContraction.lean' 'PhyslibAlpha/Relativity/General/NullContractionTest.lean'; then exit 1; fi
+          lake build PhyslibAlpha.Relativity.General.NullContraction PhyslibAlpha.Relativity.General.NullContractionTest
+          lake env lean -DwarningAsError=true 'PhyslibAlpha/Relativity/General/NullContraction.lean'
+          lake env lean -DwarningAsError=true 'PhyslibAlpha/Relativity/General/NullContractionTest.lean'
+      - name: Exact named dependency audit
+        run: |
+          set -euo pipefail
+          cat > /tmp/NullAudit.lean <<'LEAN'
+          import PhyslibAlpha.Relativity.General.NullContractionTest
+          #print axioms GeneralRelativity.NullContraction.Index
+          #print axioms GeneralRelativity.NullContraction.t
+          #print axioms GeneralRelativity.NullContraction.x
+          #print axioms GeneralRelativity.NullContraction.y
+          #print axioms GeneralRelativity.NullContraction.z
+          #print axioms GeneralRelativity.NullContraction.contract
+          #print axioms GeneralRelativity.NullContraction.IsNull
+          #print axioms GeneralRelativity.NullContraction.probe
+          #print axioms GeneralRelativity.NullContraction.probe_future_null
+          #print axioms GeneralRelativity.NullContraction.contract_metric_multiple
+          #print axioms GeneralRelativity.NullContraction.contract_sub
+          #print axioms GeneralRelativity.NullContraction.kernel_nine
+          #print axioms GeneralRelativity.NullContraction.nine_eq_iff
+          #print axioms GeneralRelativity.NullContraction.nine_eq_iff_all_null
+          #print axioms GeneralRelativity.NullContraction.lorentzTrace
+          #print axioms GeneralRelativity.NullContraction.trace_metric_multiple
+          #print axioms GeneralRelativity.NullContraction.nine_and_trace_eq
+          #print axioms GeneralRelativity.NullContraction.einstein_eq_of_nine_and_trace
+          #print axioms GeneralRelativity.NullContraction.ricci_residual_metric
+          #print axioms GeneralRelativity.NullContraction.metric_ambiguity
+          #print axioms GeneralRelativity.NullContraction.coordinate
+          #print axioms GeneralRelativity.NullContraction.reconstruct
+          #print axioms GeneralRelativity.NullContraction.reconstruct_symm
+          #print axioms GeneralRelativity.NullContraction.reconstruct_reading
+          #print axioms GeneralRelativity.NullContraction.omitted_probe
+          #print axioms GeneralRelativity.NullContraction.nonsymmetric_ambiguity
+          #print axioms GeneralRelativity.NullContraction.eight_not_enough
+          #print axioms minkowskiMatrix
+          #print axioms GeneralRelativity.RicciTensor.comp_symm
+          #print axioms GeneralRelativity.EinsteinTensor.comp_symm
+          #print axioms GeneralRelativity.EinsteinTensor.ext_comp
+          LEAN
+          lake env lean -DwarningAsError=true /tmp/NullAudit.lean | tee audit.log
+          python3 - <<'PY'
+          import re
+          rows = re.findall(r"'([^']+)' (?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)", open("audit.log").read())
+          expected = set(["GeneralRelativity.NullContraction.Index","GeneralRelativity.NullContraction.t","GeneralRelativity.NullContraction.x","GeneralRelativity.NullContraction.y","GeneralRelativity.NullContraction.z","GeneralRelativity.NullContraction.contract","GeneralRelativity.NullContraction.IsNull","GeneralRelativity.NullContraction.probe","GeneralRelativity.NullContraction.probe_future_null","GeneralRelativity.NullContraction.contract_metric_multiple","GeneralRelativity.NullContraction.contract_sub","GeneralRelativity.NullContraction.kernel_nine","GeneralRelativity.NullContraction.nine_eq_iff","GeneralRelativity.NullContraction.nine_eq_iff_all_null","GeneralRelativity.NullContraction.lorentzTrace","GeneralRelativity.NullContraction.trace_metric_multiple","GeneralRelativity.NullContraction.nine_and_trace_eq","GeneralRelativity.NullContraction.einstein_eq_of_nine_and_trace","GeneralRelativity.NullContraction.ricci_residual_metric","GeneralRelativity.NullContraction.metric_ambiguity","GeneralRelativity.NullContraction.coordinate","GeneralRelativity.NullContraction.reconstruct","GeneralRelativity.NullContraction.reconstruct_symm","GeneralRelativity.NullContraction.reconstruct_reading","GeneralRelativity.NullContraction.omitted_probe","GeneralRelativity.NullContraction.nonsymmetric_ambiguity","GeneralRelativity.NullContraction.eight_not_enough","minkowskiMatrix","GeneralRelativity.RicciTensor.comp_symm","GeneralRelativity.EinsteinTensor.comp_symm","GeneralRelativity.EinsteinTensor.ext_comp"])
+          assert len(rows) == len(expected), rows
+          assert {name for name, _ in rows} == expected, rows
+          for name, axioms in rows:
+              assert set(filter(None, map(str.strip, axioms.split(",")))) <= {"propext", "Classical.choice", "Quot.sound"}, (name, axioms)
+          PY
+      - name: Independent empty-kernel replay
+        run: |
+          set -euo pipefail
+          lake env leanchecker --fresh PhyslibAlpha.Relativity.General.NullContraction
+          lake env leanchecker --fresh PhyslibAlpha.Relativity.General.NullContractionTest
